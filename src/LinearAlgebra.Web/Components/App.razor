@@ -1,0 +1,39 @@
+@inject IOptions<SiteOptions> Site
+@inject NavigationManager Navigation
+<!DOCTYPE html>
+<html lang="@Address.Lang.Code()">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    @* Every link in the app is relative to this address: "en/arrows", never "/en/arrows". *@
+    <base href="@Site.Value.BaseHref" />
+    @if (HttpContext.Response.StatusCode == StatusCodes.Status200OK)
+    {
+        @* Search engines accept only complete addresses here. *@
+        <link rel="alternate" hreflang="en" href="@(Navigation.BaseUri + Address.In(Lang.En))" />
+        <link rel="alternate" hreflang="de" href="@(Navigation.BaseUri + Address.In(Lang.De))" />
+    }
+    <ResourcePreloader />
+    <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["LinearAlgebraForBeginners.styles.css"]" />
+    <ImportMap />
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script type="module" src="@Assets["js/menu.js"]"></script>
+    <script type="module" src="@Assets["js/fold.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private PageAddress Address => PageAddress.Of(HttpContext);
+}

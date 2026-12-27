@@ -1,0 +1,18 @@
+@page "/not-found"
+
+<PageTitle>@Lang.Pick("Page not found", "Seite nicht gefunden")</PageTitle>
+
+<h1>@Lang.Pick("There is no page at this address", "Unter dieser Adresse gibt es keine Seite")</h1>
+<p>
+    <L Lang="Lang">
+        <En>Check the address for a typing error, or start from <a href="en">the start page</a>, which lists every chapter.</En>
+        <De>Prüfe die Adresse auf Tippfehler oder geh zur <a href="de">Startseite</a>. Dort findest du alle Kapitel.</De>
+    </L>
+</p>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private Lang Lang => PageAddress.Of(HttpContext).Lang;
+}

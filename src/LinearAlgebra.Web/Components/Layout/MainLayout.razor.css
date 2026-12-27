@@ -1,0 +1,116 @@
+header, footer {
+    max-width: calc(var(--width-wide) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: var(--space-m) var(--gutter);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+}
+
+header {
+    position: relative; /* the chapter list is placed below the header */
+    display: flex;
+    align-items: baseline;
+    gap: clamp(var(--space-s), 3vw, var(--space-m));
+}
+
+/* High enough for a finger. The margin takes the space back, so the words stay where they are. */
+.home, summary, .language, footer a {
+    --more: 0.8rem;
+    padding-block: var(--more);
+    margin-block: calc(-1 * var(--more));
+}
+
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-l);
+}
+
+.home {
+    margin-right: auto;
+    color: var(--ink);
+    font-size: clamp(1rem, 0.8rem + 0.8vw, 1.15rem); /* one line on a phone */
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+}
+
+/* "Lineare Algebra für Einsteiger" does not fit on one line with the menu and the language here. */
+@media (max-width: 30rem) {
+    .home span {
+        display: none;
+    }
+}
+
+summary {
+    color: var(--link);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+nav {
+    position: absolute;
+    top: 100%;
+    right: var(--gutter);
+    z-index: 5;
+    width: min(26rem, 100% - 2 * var(--gutter));
+    padding: 0.65rem var(--space-m);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--paper);
+    box-shadow: 0 0.75rem 2rem rgb(8 16 34 / 0.25);
+}
+
+ol {
+    padding-left: 1.6rem;
+}
+
+nav a {
+    display: block;
+    padding-block: 0.6rem; /* high enough for a finger */
+}
+
+nav a:focus-visible {
+    outline-offset: 0; /* or the frame would lie on the number */
+}
+
+/* Announced, but not there yet. As high as the links, so that the list keeps its rhythm. */
+li span {
+    display: block;
+    padding-block: 0.6rem;
+    color: var(--ink-soft);
+}
+
+small {
+    font-size: var(--text-s);
+}
+
+small::before {
+    content: "(";
+}
+
+small::after {
+    content: ")";
+}
+
+/* Not a chapter, so it has no number and stands below a line. */
+.glossary {
+    margin: 0.4rem 0 0 1.6rem;
+    border-top: 1px solid var(--rule);
+}
+
+li::marker {
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+[aria-current] {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+footer {
+    padding-block: var(--space-l);
+    font-size: var(--text-s);
+}

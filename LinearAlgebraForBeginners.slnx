@@ -1,8 +1,11 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/LinearAlgebra.Core/LinearAlgebra.Core.csproj" />
+    <Project Path="src/LinearAlgebra.Web.Client/LinearAlgebra.Web.Client.csproj" />
+    <Project Path="src/LinearAlgebra.Web/LinearAlgebra.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/LinearAlgebra.Core.Tests/LinearAlgebra.Core.Tests.csproj" />
+    <Project Path="tests/LinearAlgebra.Web.Tests/LinearAlgebra.Web.Tests.csproj" />
   </Folder>
 </Solution>

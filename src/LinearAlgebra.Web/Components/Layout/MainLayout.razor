@@ -1,0 +1,71 @@
+@inherits LayoutComponentBase
+
+<header>
+    @* On a phone the full name does not fit next to the menu, so the second part is hidden there. *@
+    <a class="home" href="@Lang.Code()">@Lang.Pick("Linear Algebra", "Lineare Algebra")<span>@Lang.Pick(" for Beginners", " für Einsteiger")</span></a>
+
+    @* <details> opens and closes without JavaScript. *@
+    <details>
+        <summary>@Lang.Pick("Chapters", "Kapitel")</summary>
+        <nav aria-label="@Lang.Pick("Chapters", "Kapitel")">
+            <ol>
+                @foreach (var chapter in Chapters.All)
+                {
+                    <li>
+                        @if (chapter.IsPublished)
+                        {
+                            <a href="@chapter.Href(Lang)" aria-current="@(chapter.Slug == Address.Rest ? "page" : null)">@chapter.Title(Lang)</a>
+                        }
+                        else
+                        {
+                            <span>@chapter.Title(Lang) <small>@Lang.Pick("coming soon", "demnächst")</small></span>
+                        }
+                    </li>
+                }
+            </ol>
+            @if (HasGlossary)
+            {
+                <a class="glossary" href="@Glossary" aria-current="@(IsGlossary ? "page" : null)">@Lang.Pick("Glossary", "Glossar")</a>
+            }
+        </nav>
+    </details>
+
+    @* A full page load: Blazor's own navigation would leave the language in the <html> tag unchanged. *@
+    <a class="language" href="@Address.In(Lang.Other())" lang="@Lang.Other().Code()" hreflang="@Lang.Other().Code()"
+       data-enhance-nav="false">@Lang.Pick("Deutsch", "English")</a>
+</header>
+
+<main class="page">
+    @Body
+</main>
+
+<footer>
+    @if (HasGlossary)
+    {
+        <a href="@Glossary">@Lang.Pick("Glossary", "Glossar")</a>
+    }
+    <a href="https://www.ch4mundi.net">@Lang.Pick("Back to ch4mundi.net", "Zurück zu ch4mundi.net")</a>
+</footer>
+
+<div id="blazor-error-ui" data-nosnippet>
+    <L Lang="Lang">
+        <En>This experiment has stopped because of an error.</En>
+        <De>Dieses Experiment wurde durch einen Fehler angehalten.</De>
+    </L>
+    <a href="." class="reload">@Lang.Pick("Reload the page", "Seite neu laden")</a>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private PageAddress Address => PageAddress.Of(HttpContext);
+
+    private Lang Lang => Address.Lang;
+
+    private static bool HasGlossary => Content.Glossary.All.Count > 0;
+
+    private bool IsGlossary => Address.Rest == Content.Glossary.Slug;
+
+    private string Glossary => $"{Lang.Code()}/{Content.Glossary.Slug}";
+}

@@ -1,0 +1,637 @@
+using System.Globalization;
+using System.Net;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using LinearAlgebra.Core;
+using LinearAlgebra.Web.Client;
+using LinearAlgebra.Web.Client.Localization;
+using LinearAlgebra.Web.Content;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Options;
+
+namespace LinearAlgebra.Web.Tests;
+
+/// <summary>
+/// Runs the app as on the server, in the Production environment under /LinearAlgebra, and guards the two things that every page
+/// depends on: the base path and the language in the address.
+/// </summary>
+public class ShellTests
+{
+    private static readonly string[] StartPages = ["/LinearAlgebra/en", "/LinearAlgebra/de"];
+
+    private static readonly string[] ChapterPages =
+    [
+        .. Chapters.All.Where(chapter => chapter.IsPublished)
+            .SelectMany(chapter => Enum.GetValues<Lang>().Select(lang => $"/LinearAlgebra/{chapter.Href(lang)}")),
+    ];
+
+    private static readonly string[] GlossaryPages = ["/LinearAlgebra/en/glossary", "/LinearAlgebra/de/glossary"];
+
+    /// <summary>The pages that somebody may share.</summary>
+    private static readonly string[] VisitorPages = [.. StartPages, .. ChapterPages, .. GlossaryPages];
+
+    // Texts that need no translation: "220 px" and formulas such as "2 x + 3 y". They contain single letters, but no other words.
+    private static readonly Regex Untranslatable = new(@"^(\b(px|ms)\b|(?<!\p{L})\p{L}(?!\p{L})|\P{L})*$");
+
+    private WebApplicationFactory<Program> _app = null!;
+    private HttpClient _client = null!;
+
+    [OneTimeSetUp]
+    public void StartApp()
+    {
+        _app = new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.UseEnvironment("Production"));
+        _client = _app.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+        });
+    }
+
+    [OneTimeTearDown]
+    public void StopApp()
+    {
+        _client.Dispose();
+        _app.Dispose();
+    }
+
+    [TestCase("de-DE,de;q=0.9,en;q=0.8", "de")]
+    [TestCase("de-AT", "de")]
+    [TestCase("en-GB,en;q=0.9,de;q=0.8", "en")]
+    [TestCase("en;q=0.3,de;q=0.8", "de", TestName = "Redirect: the weight counts, not the order")]
+    [TestCase("fr-FR,fr;q=0.9,de;q=0.5", "de", TestName = "Redirect: German before the default")]
+    [TestCase("de;q=0,fr", "en", TestName = "Redirect: q=0 means \"not this one\"")]
+    [TestCase("fr", "en")]
+    [TestCase("*", "en")]
+    [TestCase(null, "en")]
+    public async Task BareAddressRedirectsToTheBrowsersLanguage(string? acceptLanguage, string expected)
+    {
+        using HttpResponseMessage response = await Get("/LinearAlgebra/", acceptLanguage);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found));
+        Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo($"/LinearAlgebra/{expected}"));
+        Assert.That(response.Headers.Vary, Is.EqualTo(new[] { "Accept-Language" }));
+    }
+
+    [Test]
+    public async Task AddressWithoutTheLastSlashRedirectsToo()
+    {
+        using HttpResponseMessage response = await Get("/LinearAlgebra");
+
+        Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo("/LinearAlgebra/en"));
+    }
+
+    // "/LinearAlgebra/" with a slash at the end looks right, but then no address on the page would be.
+    [TestCase("/LinearAlgebra/")]
+    [TestCase("LinearAlgebra")]
+    public void AWrongBasePathStopsTheAppAtOnce(string pathBase)
+    {
+        using WebApplicationFactory<Program> app = new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.UseSetting("PathBase", pathBase));
+
+        Assert.That(() => app.CreateClient(), Throws.InstanceOf<OptionsValidationException>().With.Message.Contains("PathBase must be empty or look like"));
+    }
+
+    [TestCase("/LinearAlgebra/en", "en", "Two arrows lead, and the whole plane follows")]
+    [TestCase("/LinearAlgebra/de", "de", "Zwei Pfeile gehen voran, und die ganze Ebene folgt")]
+    [TestCase("/LinearAlgebra/DE", "de", "Zwei Pfeile gehen voran, und die ganze Ebene folgt")]
+    public async Task StartPageHasItsLanguage(string address, string lang, string heading)
+    {
+        // The address decides, whatever the browser prefers.
+        using HttpResponseMessage response = await Get(address, lang == "en" ? "de" : "en");
+        string html = await ReadHtml(response);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain($"<html lang=\"{lang}\">"));
+        Assert.That(html, Does.Contain("<base href=\"/LinearAlgebra/\" />"));
+        Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { heading }));
+    }
+
+    [TestCase("/LinearAlgebra/fr", "de", "de")]
+    [TestCase("/LinearAlgebra/fr", null, "en")]
+    [TestCase("/LinearAlgebra/de/no-such-chapter", "en", "de")]
+    [TestCase("/LinearAlgebra/en/no-such-chapter", "de", "en")]
+    public async Task UnknownAddressIsNotFoundInTheRightLanguage(string address, string? acceptLanguage, string lang)
+    {
+        using HttpResponseMessage response = await Get(address, acceptLanguage);
+        string html = await ReadHtml(response);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(html, Does.Contain($"<html lang=\"{lang}\">"));
+        Assert.That(html, Does.Contain(lang == "de" ? "Unter dieser Adresse" : "There is no page at this address"));
+        Assert.That(html, Does.Not.Contain("hreflang=\"en\" href=\"http"), "no alternates for a page that does not exist");
+    }
+
+    [TestCaseSource(nameof(VisitorPages))]
+    [TestCase("/LinearAlgebra/fr")]
+    [TestCase("/LinearAlgebra/de/no-such-chapter")]
+    public async Task NoLinkLeavesTheBasePath(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        string withoutBase = Regex.Replace(html, "<base [^>]*>", "");
+
+        // "/en/arrows" would leave /LinearAlgebra. "//server/..." is a complete address and handled below.
+        string[] leaving = Matches(withoutBase, "(?:href|src|srcset|action)\\s*=\\s*[\"']?(/(?!/)[^\"'\\s>]*)");
+
+        Assert.That(Matches(html, "<base [^>]*>"), Has.Length.EqualTo(1));
+        Assert.That(Matches(withoutBase, "(?:href|src)=\"([^\"]+)\""), Is.Not.Empty);
+        Assert.That(leaving, Is.Empty);
+    }
+
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task NothingIsLoadedFromAnotherServer(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+
+        // Everything a browser loads by itself, which excludes <a> and the alternates for search engines.
+        string[] loaded =
+        [
+            .. Matches(html, "<(?:script|img|iframe|source|audio|video)\\b[^>]*\\ssrc=\"([^\"]+)\""),
+            .. Matches(html, "<link\\b(?![^>]*rel=\"alternate\")[^>]*\\shref=\"([^\"]+)\""),
+        ];
+
+        Assert.That(loaded, Is.Not.Empty);
+        Assert.That(loaded.Where(url => url.Contains("//", StringComparison.Ordinal)), Is.Empty);
+    }
+
+    [TestCase("/LinearAlgebra/en", "de")]
+    [TestCase("/LinearAlgebra/de", "en")]
+    [TestCase("/LinearAlgebra/en/glossary", "de/glossary")]
+    [TestCase("/LinearAlgebra/en/no-such-chapter", "de/no-such-chapter")]
+    [TestCase("/LinearAlgebra/fr", "de")]
+    public async Task LanguageSwitchStaysOnThePage(string address, string target)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+
+        string link = Matches(html, "(<a class=\"language\"[^>]*>)").Single();
+
+        Assert.That(link, Does.Contain($"href=\"{target}\""));
+        Assert.That(link, Does.Contain("data-enhance-nav=\"false\""));
+    }
+
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task AllOtherLinksLeadToPagesInTheSameLanguage(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string language = address.Split('/')[2];
+
+        // "Reload" in the error message is no way to another page.
+        string html = Regex.Replace(await ReadHtml(response), "<a (?:class=\"language\"|[^>]*class=\"reload\")[^>]*>", "");
+
+        string[] links = [.. Matches(html, "<a\\b[^>]*\\shref=\"([^\"]*)\"")
+            .Where(link => !link.StartsWith("https://", StringComparison.Ordinal))
+            .Select(link => "/LinearAlgebra/" + link.Split('#')[0])
+            .Distinct()];
+
+        Assert.That(links, Is.Not.Empty);
+        Assert.That(links, Is.SubsetOf(VisitorPages.Where(page => page.Split('/')[2] == language)));
+    }
+
+    [TestCaseSource(nameof(StartPages))]
+    public async Task SearchEnginesFindBothLanguages(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+
+        Assert.That(html, Does.Contain("<link rel=\"alternate\" hreflang=\"en\" href=\"https://localhost/LinearAlgebra/en\" />"));
+        Assert.That(html, Does.Contain("<link rel=\"alternate\" hreflang=\"de\" href=\"https://localhost/LinearAlgebra/de\" />"));
+    }
+
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task SearchEnginesMayIndexThePage(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+
+        Assert.That(await ReadHtml(response), Does.Not.Contain("noindex"));
+    }
+
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task ASharedLinkHasAPreviewInTheLanguageOfThePage(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        bool isGerman = address.Split('/')[2] == "de";
+
+        Assert.That(Property("title"), Is.EqualTo(Texts(html, "title").Single()));
+        Assert.That(Property("description"), Is.EqualTo(Matches(html, "<meta name=\"description\" content=\"([^\"]*)\"").Single()).And.Length.InRange(50, 300));
+        Assert.That(Property("locale"), Is.EqualTo(isGerman ? "de_DE" : "en_GB"));
+        Assert.That(Property("site_name"), Is.EqualTo(isGerman ? "Lineare Algebra für Einsteiger" : "Linear Algebra for Beginners"));
+
+        string Property(string name) => Matches(html, $"<meta property=\"og:{name}\" content=\"([^\"]*)\"").Single();
+    }
+
+    // The other tests take the chapters from the list, so without this one a missing chapter would go unnoticed.
+    [Test]
+    public void AllThirteenChaptersAreInTheList()
+    {
+        string[] slugs = [.. Chapters.All.Select(chapter => chapter.Slug)];
+
+        Assert.That(slugs, Is.EqualTo(new[]
+        {
+            "arrows", "mixing", "shadows",
+            "moving", "in-a-row", "area", "way-back", "equations",
+            "own-directions", "space", "best-line", "layers",
+            "lab",
+        }));
+        Assert.That(Chapters.All.GroupBy(chapter => chapter.Part).Select(part => (part.Key, part.Count())), Is.EqualTo(new[]
+        {
+            (Part.Arrows, 3), (Part.Matrices, 5), (Part.Further, 4), (Part.OwnPictures, 1),
+        }));
+        Assert.That(Chapters.Number("lab"), Is.EqualTo(13));
+    }
+
+    [TestCase(Lang.En, "coming soon")]
+    [TestCase(Lang.De, "demnächst")]
+    public async Task StartPageAndMenuListEveryChapterAndLinkOnlyPublishedOnes(Lang lang, string announcement)
+    {
+        using HttpResponseMessage response = await Get($"/LinearAlgebra/{lang.Code()}");
+        string html = await ReadHtml(response);
+        string menu = Matches(html, "(?s)<header[^>]*>(.*?)</header>").Single();
+        string list = Matches(html, "(?s)<section class=\"chapters[^>]*>(.*?)</section>").Single();
+
+        Assert.Multiple(() =>
+        {
+            foreach (Chapter chapter in Chapters.All)
+            {
+                Assert.That(list, Does.Contain(chapter.Summary(lang)));
+                foreach (string place in new[] { menu, list })
+                {
+                    Assert.That(place, Does.Contain($">{chapter.Title(lang)}"));
+                    Assert.That(place.Contains($"href=\"{chapter.Href(lang)}\"", StringComparison.Ordinal), Is.EqualTo(chapter.IsPublished), chapter.Slug);
+                }
+            }
+
+            int announced = Chapters.All.Count(chapter => !chapter.IsPublished);
+            Assert.That(Regex.Count(menu, announcement), Is.EqualTo(announced));
+            Assert.That(Regex.Count(list, announcement), Is.EqualTo(announced));
+        });
+    }
+
+    [Test]
+    public async Task EveryPublishedChapterHasAPageInBothLanguages()
+    {
+        foreach (string address in ChapterPages)
+        {
+            using HttpResponseMessage response = await Get(address);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), address);
+        }
+    }
+
+    // The same order in every chapter: experiments, three questions with closed answers, a closed formula, and a short summary.
+    [TestCaseSource(nameof(ChapterPages))]
+    public async Task EveryChapterHasExperimentsQuestionsAndAClosedFormula(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        bool isGerman = address.Split('/')[2] == "de";
+        Chapter chapter = Chapters.All.Single(chapter => address.EndsWith("/" + chapter.Slug, StringComparison.Ordinal));
+
+        Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { chapter.Title(isGerman ? Lang.De : Lang.En) }));
+
+        string[] demos = Matches(html, "(<fieldset[^>]*data-demo[^>]*>)");
+        Assert.That(demos, Is.Not.Empty);
+        Assert.That(demos, Has.All.Contain("data-ready=\"false\"").And.All.Contain(" disabled"), "nothing works before WebAssembly has started");
+        Assert.That(demos, Has.All.Match($"aria-label=\"Experiment: {(isGerman ? "[A-ZÄÖÜ]" : "[a-z]")}"));
+        Assert.That(Matches(html, "(<noscript>)"), Has.Length.GreaterThanOrEqualTo(demos.Length));
+
+        string main = Matches(html, "(?s)<main[^>]*>(.*)</main>").Single();
+        string questions = Matches(main, "(?s)<ol class=\"questions\">(.*?)</ol>").Single();
+        Assert.That(Matches(questions, "(<li>)"), Has.Length.EqualTo(3));
+        Assert.That(Texts(questions, "summary"), Is.EqualTo(Enumerable.Repeat(isGerman ? "Antwort" : "Answer", 3)));
+        Assert.That(main, Does.Not.Match("<details[^>]*\\sopen"));
+
+        string open = Regex.Replace(main, "(?s)<details.*?</details>", "");
+        Assert.That(main, Does.Contain("<math display=\"block\""));
+        Assert.That(open, Does.Not.Contain("<math display=\"block\""), "formulas are folded up");
+        Assert.That(Texts(main, "h2")[^1], Is.EqualTo(isGerman ? "Kurz gesagt" : "In short"));
+    }
+
+    // Nothing in this course is a matter of course, and nothing is magic. And visitors read "experiment", never "demo".
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task NoTextMakesTheReaderFeelSmall(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string text = Regex.Replace(Matches(await ReadHtml(response), "(?s)<main[^>]*>(.*)</main>").Single(), "<[^>]*>", " ");
+
+        Assert.That(text, Does.Not.Match(address.Split('/')[2] == "de"
+            ? @"(?i)\b(einfach|natürlich|offensichtlich|selbstverständlich|bekanntlich|trivial|trick\w*|magi\w*|zauber\w*|demos?)\b"
+            : @"(?i)\b(simply|obviously|of course|clearly|trivial|easy|tricks?|magic\w*|demos?)\b"));
+    }
+
+    [Test]
+    public async Task EveryNewWordIsInTheGlossaryAndTheOtherWayRound()
+    {
+        foreach (Lang lang in Enum.GetValues<Lang>())
+        {
+            var explained = new List<string>();
+            foreach (Chapter chapter in Chapters.All.Where(chapter => chapter.IsPublished))
+            {
+                using HttpResponseMessage response = await Get($"/LinearAlgebra/{chapter.Href(lang)}");
+                string html = await ReadHtml(response);
+                Assert.That(Regex.Count(html, "<dfn"), Is.EqualTo(Regex.Count(html, "<dfn id=\"[a-z-]+\">")), "every word has a name to link to");
+                explained.AddRange(Matches(html, "<dfn id=\"([^\"]+)\"").Select(id => $"{chapter.Slug}#{id}"));
+            }
+
+            Assert.That(Glossary.All.Select(entry => $"{entry.Slug}#{entry.Id}"), Is.EquivalentTo(explained));
+            Assert.That(Glossary.All.Select(entry => entry.Text(lang).Split(' ').Length), Has.All.InRange(8, 35));
+        }
+    }
+
+    [Test]
+    public void EveryPageAddressStartsWithTheLanguage()
+    {
+        string[] errorPages = ["/not-found", "/Error"];
+        string[] addresses = typeof(Program).Assembly.GetTypes()
+            .SelectMany(type => type.GetCustomAttributes<RouteAttribute>())
+            .Select(route => route.Template)
+            .Except(errorPages)
+            .ToArray();
+
+        Assert.That(addresses, Is.Not.Empty);
+        Assert.That(addresses, Has.All.Match("^" + Regex.Escape("/{LangCode:regex(^(en|de)$)}") + "(/|$)"));
+    }
+
+    // A description says what the visitor does there, and nobody has to know the technical words before the chapter has explained them.
+    [Test]
+    public void NoDescriptionUsesAWordThatOnlyTheChapterExplains()
+    {
+        Assert.That(Chapters.All.Select(chapter => chapter.SummaryEn), Has.None.Match(@"(?i)vector|matri|determinant|invers|eigen|singular|\bSVD|dot product|perspective|least squares|dimension"));
+        Assert.That(Chapters.All.Select(chapter => chapter.SummaryDe), Has.None.Match(@"(?i)vektor|matri|determinante|invers|eigen(?!es Foto)|singulär|\bSVD|skalarprodukt|perspektiv|kleinste\w* quadrat|dimension"));
+    }
+
+    [Test]
+    public void ChapterAddressesAreUniqueAndSimple()
+    {
+        string[] slugs = Chapters.All.Select(chapter => chapter.Slug).ToArray();
+
+        Assert.That(slugs, Is.Unique);
+        Assert.That(slugs, Has.All.Match("^[a-z]+(-[a-z]+)*$"));
+    }
+
+    [Test]
+    public void PreviousAndNextSkipUnpublishedChapters()
+    {
+        Chapter[] list = [Example("a", true), Example("b", false), Example("c", true), Example("d", false)];
+
+        Assert.That(Chapters.Neighbour(list, "c", -1)?.Slug, Is.EqualTo("a"));
+        Assert.That(Chapters.Neighbour(list, "a", +1)?.Slug, Is.EqualTo("c"));
+        Assert.That(Chapters.Neighbour(list, "a", -1), Is.Null);
+        Assert.That(Chapters.Neighbour(list, "c", +1), Is.Null);
+        Assert.That(() => Chapters.Neighbour(list, "typo", +1), Throws.InvalidOperationException);
+
+        static Chapter Example(string slug, bool isPublished) => new(slug, Part.Arrows, slug, slug, slug, slug, isPublished);
+    }
+
+    // An empty glossary would disappoint everybody who follows a link to it.
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task TheGlossaryIsLinkedAsSoonAsItHasWords(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+        string link = $"href=\"{address.Split('/')[2]}/glossary\"";
+        bool hasWords = Glossary.All.Count > 0;
+
+        Assert.That(Matches(html, "(?s)<header[^>]*>(.*?)</header>").Single().Contains(link, StringComparison.Ordinal), Is.EqualTo(hasWords));
+        Assert.That(Matches(html, "(?s)<footer[^>]*>(.*?)</footer>").Single().Contains(link, StringComparison.Ordinal), Is.EqualTo(hasWords));
+        if (StartPages.Contains(address))
+        {
+            Assert.That(Matches(html, "(?s)<section class=\"chapters[^>]*>(.*?)</section>").Single().Contains(link, StringComparison.Ordinal), Is.EqualTo(hasWords));
+        }
+    }
+
+    [Test]
+    public async Task NoTextIsTheSameInBothLanguages()
+    {
+        foreach (string page in VisitorPages.Where(address => address.Split('/')[2] == "en"))
+        {
+            string[] english = await ReadTexts(page);
+            string[] german = await ReadTexts(page.Replace("/en", "/de"));
+
+            Assert.That(english, Is.Not.Empty);
+            Assert.That(german, Has.Length.EqualTo(english.Length), "every text exists in both languages");
+            Assert.That(english.Intersect(german).Where(text => !Untranslatable.IsMatch(text)), Is.Empty, page);
+            // Also a sentence in the middle of a text that is translated otherwise. One word, like "Experiment:", is no sentence.
+            Assert.That(Sentences(english).Intersect(Sentences(german)).Where(text => !Untranslatable.IsMatch(text)), Is.Empty, page);
+        }
+
+        static IEnumerable<string> Sentences(string[] texts) => texts
+            .SelectMany(text => Regex.Split(text, @"(?<=[.!?:])\s+")).Where(sentence => sentence.Contains(' '));
+
+        async Task<string[]> ReadTexts(string address)
+        {
+            using HttpResponseMessage response = await Get(address);
+            string html = Matches(await ReadHtml(response), "(?s)<main[^>]*>(.*)</main>").Single();
+            html = Regex.Replace(html, "(?s)<span lang=\"en\"[^>]*>.*?</span>", ""); // the German glossary also names the English word
+            string[] tags = ["h1", "h2", "h3", "p", "li", "dt", "dd", "summary", "label", "legend", "button", "figcaption", "strong", "small", "dfn"];
+            return [.. tags.SelectMany(tag => Texts(html, tag)), .. Matches(html, "aria-(?:label|valuetext)=\"([^\"]*)\"")];
+        }
+    }
+
+    // It is there at once because it needs nothing from WebAssembly, and it has to stay like that.
+    [TestCaseSource(nameof(StartPages))]
+    [TestCaseSource(nameof(GlossaryPages))]
+    public async Task PagesWithoutAnExperimentNeedNoWebAssembly(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+
+        Assert.That(await ReadHtml(response), Does.Not.Contain("<!--Blazor:{\"type\":\"webassembly\""));
+    }
+
+    // The picture is the promise of the whole course: the columns of the matrix say where the two arrows go. So numbers, drawing and
+    // sentence have to agree, whatever matrix is shown.
+    [TestCase(Lang.En)]
+    [TestCase(Lang.De)]
+    public async Task ThePictureOnTheStartPageShowsWhatItsMatrixSays(Lang lang)
+    {
+        using HttpResponseMessage response = await Get($"/LinearAlgebra/{lang.Code()}");
+        string html = await ReadHtml(response);
+        string matrix = Matches(html, "(?s)<div class=\"matrix\"[^>]*>(.*?)</div>").Single();
+        Vector2D first = Column("first"), second = Column("second");
+        string[] pictures = Matches(html, "(?s)<svg viewBox=.*?</svg>");
+        string caption = Texts(html, "figcaption").Single();
+
+        Assert.That(pictures, Has.Length.EqualTo(2));
+        Assert.That(first, Is.Not.EqualTo(new Vector2D(1, 0)), "the picture has to show a movement");
+        Assert.That((Tip(pictures[0], "first"), Tip(pictures[0], "second")), Is.EqualTo((new Vector2D(1, 0), new Vector2D(0, 1))));
+        Assert.That((Tip(pictures[1], "first"), Tip(pictures[1], "second")), Is.EqualTo((first, second)));
+
+        // Every corner of the house and both ends of every line of the grid are where the matrix takes them. Below the moved grid lies
+        // the resting one.
+        Vector2D[] resting = Places(pictures[0], "house"), moved = Places(pictures[1], "house");
+        string[] grids = Matches(pictures[1], "(<path class=\"grid\"[^>]*>)");
+        Assert.That(grids, Has.Length.EqualTo(2));
+        Assert.That(Places(grids[0], "grid"), Is.EqualTo(Places(pictures[0], "grid")));
+        AssertMoved(resting, moved);
+        AssertMoved(Places(pictures[0], "grid"), Places(grids[1], "grid"));
+
+        // The houses lie inside the frame, with some room around them.
+        double[] frame = [.. Matches(pictures[1], "<svg viewBox=\"([^\"]*)\"").Single().Split(' ').Select(Number)];
+
+        Assert.That(Matches(pictures[0], "<svg viewBox=\"([^\"]*)\""), Is.EqualTo(Matches(pictures[1], "<svg viewBox=\"([^\"]*)\"")), "a step has the same length in both");
+        Assert.That(resting.Concat(moved).Select(place => place.X), Has.All.InRange(frame[0] + 0.3, frame[0] + frame[2] - 0.3));
+        Assert.That(resting.Concat(moved).Select(place => -place.Y), Has.All.InRange(frame[1] + 0.3, frame[1] + frame[3] - 0.3));
+
+        Assert.That(caption, Does.Contain(Way(first)).And.Contain(Way(second)));
+        Assert.That(caption.IndexOf(Way(first), StringComparison.Ordinal), Is.LessThan(caption.IndexOf(Way(second), StringComparison.Ordinal)), "yellow comes first");
+
+        void AssertMoved(Vector2D[] from, Vector2D[] to)
+        {
+            Assert.That(to, Has.Length.EqualTo(from.Length).And.Length.GreaterThan(8));
+            Assert.That(from.Zip(to, (a, b) => (b - new Matrix2D(first, second) * a).Length), Has.All.LessThan(0.01));
+        }
+
+        // Both numbers of a column stand below each other, so row by row this is first, second, first, second.
+        Vector2D Column(string name)
+        {
+            Assert.That(Matches(matrix, "<span class=\"([^\"]*)\""), Is.EqualTo(new[] { "first", "second", "first", "second" }));
+            double[] numbers = [.. Matches(matrix, $"<span class=\"{name}\"[^>]*>([^<]*)</span>").Select(number => double.Parse(number, lang.Culture()))];
+            return new Vector2D(numbers[0], numbers[1]);
+        }
+
+        string Way(Vector2D arrow) => lang.Pick(
+            $"{Size(arrow.X)} to the {(arrow.X < 0 ? "left" : "right")} and {Size(arrow.Y)} {(arrow.Y < 0 ? "down" : "up")}",
+            $"{Size(arrow.X)} nach {(arrow.X < 0 ? "links" : "rechts")} und {Size(arrow.Y)} nach {(arrow.Y < 0 ? "unten" : "oben")}");
+
+        string Size(double value) => lang.Format(Math.Abs(value));
+
+        static Vector2D Tip(string picture, string name) => Places(picture, $"arrow {name}")[1];
+
+        // "M0 0L1.5 -0.5": in an SVG, y goes down.
+        static Vector2D[] Places(string picture, string name) =>
+            [.. Matches(Matches(picture, $"<path class=\"{name}\"[^>]* d=\"([^\"]*)\"").Single(), "[ML]([^MLZ]+)")
+                .Select(place => place.Split(' ')).Select(place => new Vector2D(Number(place[0]), 0 - Number(place[1])))];
+
+        static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
+    }
+
+    // It moves once from rest to its place. The style sheet starts it with the way back, so the two together must change nothing.
+    [Test]
+    public async Task TheMovementOnTheStartPageBeginsAtRest()
+    {
+        using HttpResponseMessage response = await Get("/LinearAlgebra/en");
+        string html = await ReadHtml(response);
+        double[] back = [.. Matches(html, "--rest:matrix\\(([^)]*)\\)").Single().Split(',').Select(number => double.Parse(number, CultureInfo.InvariantCulture))];
+        string[] numbers = Matches(html, "<span class=\"(?:first|second)\"[^>]*>([^<]*)</span>");
+        double[] matrix = [.. numbers.Select(number => double.Parse(number, Lang.En.Culture()))];
+
+        // The matrix of a style sheet is written column by column, and y goes down.
+        var wayBack = new Matrix2D(new Vector2D(back[0], 0 - back[1]), new Vector2D(0 - back[2], back[3]));
+        Matrix2D start = wayBack * Matrix2D.FromRows(matrix[0], matrix[1], matrix[2], matrix[3]);
+
+        Assert.That((start.First - Matrix2D.Resting.First).Length, Is.LessThan(0.001));
+        Assert.That((start.Second - Matrix2D.Resting.Second).Length, Is.LessThan(0.001));
+        Assert.That(back[4..], Is.EqualTo(new double[] { 0, 0 }));
+        Assert.That(html, Has.Length.LessThan(40_000), "the lines of the grids are most of the page");
+    }
+
+    [TestCase("js/menu.js")]
+    [TestCase("js/fold.js")]
+    public async Task ScriptsAreServedUnderTheAddressInTheImportMap(string file)
+    {
+        using HttpResponseMessage page = await Get("/LinearAlgebra/en");
+        string html = await ReadHtml(page);
+
+        // "./js/menu.js": "./js/menu.abc123.js". The browser looks here when C# or a script asks for the file.
+        string address = Matches(html, $"\"\\./{Regex.Escape(file)}\":\\s*\"\\./([^\"]+)\"").Single();
+        using HttpResponseMessage script = await Get($"/LinearAlgebra/{address}");
+
+        Assert.That(address, Is.Not.EqualTo(file), "the name contains the hash, so that an update reaches every browser");
+        Assert.That(script.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(script.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/javascript"));
+        Assert.That(await script.Content.ReadAsStringAsync(), Does.Not.Match("(?:from|import)\\s*\\(?[\"']https?:"));
+    }
+
+    // The menu opens without any script. The script only adds how it closes, so it must neither be missing nor hold up the page.
+    [TestCaseSource(nameof(VisitorPages))]
+    public async Task EveryPageHasTheMenuAndTheScriptsForMenuAndFolds(string address)
+    {
+        using HttpResponseMessage response = await Get(address);
+        string html = await ReadHtml(response);
+
+        Assert.That(Matches(html, "(?s)<header[^>]*>.*?<details[^>]*>\\s*<summary[^>]*>[^<]+</summary>\\s*(<nav)"), Has.Length.EqualTo(1));
+        Assert.That(Matches(html, "<script type=\"module\" src=\"(js/menu\\.[^\"]+\\.js)\"></script>"), Has.Length.EqualTo(1));
+        Assert.That(Matches(html, "<script type=\"module\" src=\"(js/fold\\.[^\"]+\\.js)\"></script>"), Has.Length.EqualTo(1));
+    }
+
+    [Test]
+    public void ServerAndClientHaveTheSameVersion()
+    {
+        string version = AppVersion.Of(typeof(Program).Assembly);
+
+        Assert.That(version, Does.Match(@"^\d+\.\d+\.\d+( \([0-9a-f]{7}\))?$"));
+        Assert.That(AppVersion.Of(typeof(AppVersion).Assembly), Is.EqualTo(version));
+    }
+
+    [Test]
+    public void NumbersFollowTheLanguageOfThePage()
+    {
+        Assert.That(Lang.En.Format(1234.5, "N2"), Is.EqualTo("1,234.50"));
+        Assert.That(Lang.De.Format(1234.5, "N2"), Is.EqualTo("1.234,50"));
+        Assert.That(Lang.En.Format(0.5), Is.EqualTo("0.5"));
+        Assert.That(Lang.De.Format(0.5), Is.EqualTo("0,5"));
+        Assert.That(Lang.En.Format(-2) + Lang.De.Format(-0.5, "0.0"), Is.EqualTo("\u22122\u22120,5"), "a real minus sign, not a hyphen");
+    }
+
+    [TestCase(0, "0", "0")]
+    [TestCase(9_999, "9999", "9999")]
+    [TestCase(10_000, "10,000", "10.000")]
+    [TestCase(268_435_456, "268,435,456", "268.435.456")]
+    public void OnlyNumbersWithFiveDigitsHaveASeparator(long value, string english, string german)
+    {
+        Assert.That(Lang.En.Count(value), Is.EqualTo(english));
+        Assert.That(Lang.De.Count(value), Is.EqualTo(german));
+    }
+
+    [TestCase(0, "0")]
+    [TestCase(0.0714, "0.071")]
+    [TestCase(0.0996, "0.10")]
+    [TestCase(0.35, "0.35")]
+    [TestCase(1, "1.0")]
+    [TestCase(1.449, "1.4")]
+    [TestCase(9.96, "10")]
+    [TestCase(15.4, "15")]
+    [TestCase(99.6, "100")]
+    [TestCase(1_234, "1200")]
+    [TestCase(23_456, "23,000")]
+    public void MeasuredNumbersHaveTwoDigits(double value, string expected) =>
+        Assert.That(Lang.En.Rough(value), Is.EqualTo(expected));
+
+    [TestCase(0.0714, "0.071 ms", "0,071 ms")]
+    [TestCase(994, "990 ms", "990 ms")]
+    [TestCase(996, "1.0 seconds", "1,0 Sekunden")]
+    [TestCase(100_000, "100 seconds", "100 Sekunden")]
+    [TestCase(180_000, "3.0 minutes", "3,0 Minuten")]
+    public void TimesHaveTheUnitThatSuitsThem(double milliseconds, string english, string german)
+    {
+        Assert.That(Lang.En.Duration(milliseconds).Replace('\u00A0', ' '), Is.EqualTo(english));
+        Assert.That(Lang.De.Duration(milliseconds).Replace('\u00A0', ' '), Is.EqualTo(german));
+    }
+
+    private async Task<HttpResponseMessage> Get(string address, string? acceptLanguage = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, address);
+        if (acceptLanguage is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Accept-Language", acceptLanguage);
+        }
+
+        return await _client.SendAsync(request);
+    }
+
+    /// <summary>The page with "&amp;#xFC;" and the like turned back into "ü".</summary>
+    private static async Task<string> ReadHtml(HttpResponseMessage response) =>
+        WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+    /// <summary>What a visitor reads in every element of this kind, without the tags inside it.</summary>
+    private static string[] Texts(string html, string tag) =>
+        Matches(html, $"(?s)<{tag}\\b[^>]*>(.*?)</{tag}>")
+            .Select(content => Regex.Replace(Regex.Replace(content, "(?s)<!--.*?-->|<[^>]*>", " "), "\\s+", " ").Trim())
+            .ToArray();
+
+    /// <summary>The last group of every match.</summary>
+    private static string[] Matches(string text, string pattern) =>
+        Regex.Matches(text, pattern).Select(match => match.Groups[^1].Value).ToArray();
+}

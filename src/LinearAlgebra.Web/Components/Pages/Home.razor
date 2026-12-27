@@ -1,0 +1,163 @@
+@page "/{LangCode:regex(^(en|de)$)}"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Linear Algebra for Beginners", "Lineare Algebra für Einsteiger")"
+          Description="@Lang.Pick(
+              "Learn what a matrix does: from a single arrow to straightening a photo of your own, with experiments in your browser and no university maths.",
+              "Lerne, was eine Matrix macht: von einem einzelnen Pfeil bis zum eigenen Foto, das du gerade ziehst, mit Experimenten im Browser und ohne Mathematikstudium.")" />
+
+<section class="hero board full">
+    <div class="words">
+        <h1>
+            <L Lang="Lang">
+                <En>Two arrows lead, and the whole plane follows</En>
+                <De>Zwei Pfeile gehen voran, und die ganze Ebene folgt</De>
+            </L>
+        </h1>
+        <p>
+            <L Lang="Lang">
+                <En>
+                    Draw something on a grid. Then turn the grid, stretch it or pull it askew, and your drawing goes along. Four
+                    numbers are enough to say where every single point ends up. A table of numbers like this is called a matrix. Here
+                    you learn to read matrices and to calculate with them, and at the end you use them to straighten a photo of your
+                    own.
+                </En>
+                <De>
+                    Zeichne etwas auf ein Gitter. Wenn du das Gitter dann drehst, dehnst oder schräg ziehst, geht deine Zeichnung mit.
+                    Vier Zahlen reichen, um für jeden einzelnen Punkt zu sagen, wo er landet. So eine Tabelle aus Zahlen heißt Matrix.
+                    Hier lernst du, Matrizen zu lesen und mit ihnen zu rechnen, und am Ende ziehst du damit ein eigenes Foto gerade.
+                </De>
+            </L>
+        </p>
+        @if (First.IsPublished)
+        {
+            <div class="start">
+                <a class="begin" href="@First.Href(Lang)">@Lang.Pick("Start with chapter 1", "Mit Kapitel 1 anfangen")</a>
+                @if (Lab.IsPublished)
+                {
+                    <a href="@Lab.Href(Lang)">@Lang.Pick("Straight to the Picture Lab", "Gleich ins Bildlabor")</a>
+                }
+            </div>
+        }
+    </div>
+    <MovedPlane Lang="Lang" />
+</section>
+
+<div class="about wide">
+    <section>
+        <h2>@Lang.Pick("What you will be able to do", "Was du am Ende kannst")</h2>
+        <ul>
+            <L Lang="Lang">
+                <En>
+                    <li>Look at a table of four numbers and say what it does to a drawing: turn it, stretch it, mirror it, slant it or squash it flat.</li>
+                    <li>Explain why it matters which of two moves comes first, and why some moves cannot be undone.</li>
+                    <li>Say whether two equations have one solution, none or endlessly many, and find it if there is one.</li>
+                    <li>Straighten a sheet that you photographed at an angle, change the colours of the photo, build it up from layers, and save the result.</li>
+                </En>
+                <De>
+                    <li>Eine Tabelle aus vier Zahlen ansehen und sagen, was sie mit einer Zeichnung macht: drehen, dehnen, spiegeln, schräg ziehen oder platt drücken.</li>
+                    <li>Erklären, warum es bei zwei Bewegungen auf die Reihenfolge ankommt und warum sich manche nicht rückgängig machen lassen.</li>
+                    <li>Sagen, ob zwei Gleichungen eine Lösung haben, keine oder unendlich viele, und sie finden, wenn es eine gibt.</li>
+                    <li>Ein schräg fotografiertes Blatt gerade ziehen, die Farben des Fotos ändern, es aus Schichten aufbauen und das Ergebnis speichern.</li>
+                </De>
+            </L>
+        </ul>
+    </section>
+    <section>
+        <h2>@Lang.Pick("Who it is for", "Für wen das ist")</h2>
+        <L Lang="Lang">
+            <En>
+                <p>
+                    For anyone who only knows matrices as tables with strange rules, or does not know them at all. You should be able to
+                    calculate with negative numbers and to find a point on a grid, such as 3 to the right and 2 up. Everything else is
+                    explained when you need it.
+                </p>
+                <p>
+                    Each chapter starts with something from everyday life and soon lets you try things out yourself. The formulas come
+                    last, folded up. If you don’t want them, leave them closed.
+                </p>
+                <p>
+                    There is nothing to install and no account. All the calculating happens in your browser, so your photos never leave
+                    your device.
+                </p>
+            </En>
+            <De>
+                <p>
+                    Für alle, die Matrizen nur als Tabellen mit seltsamen Regeln kennen oder noch gar nicht. Du solltest mit negativen
+                    Zahlen rechnen können und einen Punkt in einem Gitter finden, zum Beispiel 3 nach rechts und 2 nach oben. Alles andere
+                    wird erklärt, sobald du es brauchst.
+                </p>
+                <p>
+                    Jedes Kapitel beginnt mit etwas aus dem Alltag, und bald darauf probierst du selbst etwas aus. Die Formeln kommen zum
+                    Schluss und sind eingeklappt. Wenn du sie nicht sehen willst, lass sie zu.
+                </p>
+                <p>
+                    Du musst nichts installieren und dich nirgends anmelden. Gerechnet wird in deinem Browser, deine Fotos bleiben also
+                    auf deinem Gerät.
+                </p>
+            </De>
+        </L>
+    </section>
+</div>
+
+<section class="chapters wide">
+    <h2>@Lang.Pick("Chapters", "Kapitel")</h2>
+    @if (!Chapters.All.Any(chapter => chapter.IsPublished))
+    {
+        <p class="note">
+            <L Lang="Lang">
+                <En>The first chapters are being written. They will appear here one by one.</En>
+                <De>Die ersten Kapitel entstehen gerade. Sie erscheinen hier nach und nach.</De>
+            </L>
+        </p>
+    }
+    @foreach (var part in Chapters.All.Index().GroupBy(entry => entry.Item.Part))
+    {
+        <h3>@PartTitle(part.Key)</h3>
+        <ol start="@(part.First().Index + 1)">
+            @foreach (var (_, chapter) in part)
+            {
+                <li>
+                    <div class="chapter">
+                        <div class="title">
+                            @if (chapter.IsPublished)
+                            {
+                                <a href="@chapter.Href(Lang)">@chapter.Title(Lang)</a>
+                            }
+                            else
+                            {
+                                <strong>@chapter.Title(Lang)</strong>
+                                <small>@Lang.Pick("coming soon", "demnächst")</small>
+                            }
+                        </div>
+                        <p>@chapter.Summary(Lang)</p>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+    @if (Content.Glossary.All.Count > 0)
+    {
+        <p class="look-up">
+            <L Lang="Lang">
+                <En>Forgotten what a word means? The <a href="en/glossary">glossary</a> explains the technical words of all chapters.</En>
+                <De>Hast du vergessen, was ein Wort bedeutet? Das <a href="de/glossary">Glossar</a> erklärt die Fachwörter aus allen Kapiteln.</De>
+            </L>
+        </p>
+    }
+</section>
+
+@code {
+    private static Chapter First => Chapters.All[0];
+
+    private static Chapter Lab => Chapters.All[^1];
+
+    private string PartTitle(Part part) => part switch
+    {
+        Part.Arrows => Lang.Pick("Arrows", "Pfeile"),
+        Part.Matrices => Lang.Pick("Matrices", "Matrizen"),
+        Part.Further => Lang.Pick("Going further", "Und noch weiter"),
+        Part.OwnPictures => Lang.Pick("Your own pictures", "Deine eigenen Bilder"),
+        _ => throw new ArgumentOutOfRangeException(nameof(part), part, null),
+    };
+}

@@ -1,0 +1,186 @@
+figure {
+    display: grid;
+    gap: var(--space-m);
+    margin: 0;
+}
+
+/* From one side of the window to the other: the plane has no edge, so the lines run off the screen. */
+.planes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    background: var(--board);
+    forced-color-adjust: none; /* the colours are the names of the arrows */
+}
+
+.plane {
+    position: relative;
+    height: clamp(17rem, 29vw, 26rem);
+    overflow: hidden;
+
+    /* The lines fade away wherever they do not reach the edge of the window. */
+    --fade: linear-gradient(transparent, #000 2rem calc(100% - 2rem), transparent);
+    mask-image: var(--fade), linear-gradient(to right, #000 calc(100% - min(5rem, 10%)), transparent);
+    mask-composite: intersect;
+}
+
+.plane:last-child {
+    mask-image: var(--fade), linear-gradient(to left, #000 calc(100% - min(5rem, 10%)), transparent);
+}
+
+/* On a very wide window both houses stay beside the matrix. Only the lines go on. */
+svg {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(100%, 34rem);
+    height: 100%;
+    overflow: visible;
+}
+
+.plane:last-child svg {
+    inset: 0 auto 0 0;
+}
+
+path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.grid {
+    stroke: var(--board-grid);
+    stroke-width: 1;
+}
+
+.moved .grid {
+    stroke: var(--board-grid-moved);
+}
+
+.house {
+    fill: color-mix(in srgb, var(--chalk) 14%, transparent);
+    stroke: var(--chalk);
+    stroke-width: 2;
+}
+
+.arrow {
+    stroke-width: 5;
+}
+
+.arrow.first {
+    stroke: var(--first);
+}
+
+.arrow.second {
+    stroke: var(--second);
+}
+
+circle {
+    fill: var(--chalk);
+}
+
+.plane strong {
+    position: absolute;
+    top: var(--space-l);
+    left: max(var(--gutter), (100vw - var(--width-wide)) / 2);
+    padding: 0.2rem 0.6rem;
+    margin-left: -0.6rem;
+    background: var(--board);
+    font: 600 var(--text-s)/1.4 var(--font-ui);
+}
+
+.plane:last-child strong {
+    left: auto;
+    right: max(var(--gutter), (100vw - var(--width-wide)) / 2);
+    margin: 0 -0.6rem 0 0;
+}
+
+.matrix {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-self: center;
+    gap: var(--space-s) var(--space-m);
+    margin-inline: var(--space-l);
+    padding: var(--space-s) var(--space-m);
+    font: 600 2.1rem/1.1 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+/* The two brackets, as high as the numbers. */
+.matrix::before, .matrix::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    width: 0.9rem;
+    border: 0.17rem solid var(--chalk);
+}
+
+.matrix::before {
+    left: 0;
+    border-right: 0;
+    border-radius: 0.9rem 0 0 0.9rem / 50%;
+}
+
+.matrix::after {
+    right: 0;
+    border-left: 0;
+    border-radius: 0 0.9rem 0.9rem 0 / 50%;
+}
+
+.first {
+    color: var(--first);
+}
+
+.second {
+    color: var(--second);
+}
+
+figcaption {
+    padding-inline: max(var(--gutter), (100% - var(--width-wide)) / 2);
+    color: var(--chalk-soft);
+    font: 1rem/1.5 var(--font-ui);
+}
+
+b {
+    font-weight: 600;
+}
+
+/* Below each other: first the plane at rest, then the matrix, then the moved plane. */
+@media (max-width: 45rem) {
+    .planes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .plane svg, .plane:last-child svg {
+        width: 100%;
+    }
+
+    .plane, .plane:last-child {
+        mask-image: var(--fade);
+    }
+
+    .plane:last-child strong {
+        left: var(--gutter);
+        right: auto;
+        margin: 0 0 0 -0.6rem;
+    }
+
+    .matrix {
+        justify-self: center;
+        margin-block: var(--space-m);
+    }
+}
+
+/* The plane moves once, as in the caption: the arrows lead, and everything else follows. */
+@media (prefers-reduced-motion: no-preference) {
+    .moved {
+        animation: move 1.6s 0.6s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+    }
+
+    @keyframes move {
+        from {
+            transform: var(--rest);
+        }
+    }
+}

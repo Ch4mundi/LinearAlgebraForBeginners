@@ -1,0 +1,18 @@
+@page "/Error"
+
+<PageTitle>@Lang.Pick("Error", "Fehler")</PageTitle>
+
+<h1>@Lang.Pick("The server could not build this page", "Der Server konnte diese Seite nicht erzeugen")</h1>
+<p>
+    <L Lang="Lang">
+        <En>Reload the page in a moment. If the error is still there, go back to <a href="en">the start page</a>.</En>
+        <De>Lade die Seite gleich noch einmal. Bleibt der Fehler, geh zurück zur <a href="de">Startseite</a>.</De>
+    </L>
+</p>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private Lang Lang => PageAddress.Of(HttpContext).Lang;
+}

@@ -40,7 +40,7 @@ First a tested C# library, the bilingual app taken over from the Fractals projec
 
 Plans:
 - [x] 01-01: Solution and C# library: arrows, 2 x 2 matrices with the way from here to there, matrices of any size, solving with steps, with tests
-- [ ] 01-02: Web shell: host, `/LinearAlgebra` base path, English and German, layout, start page
+- [x] 01-02: Web shell: host, `/LinearAlgebra` base path, English and German, layout, start page
 - [ ] 01-03: The plane: arrows to drag, a grid that a matrix moves, endless lines, a figure, movement
 - [ ] 01-04: The matrix box, numbers in both languages, shared controls, self-check page and probe
 - [ ] 01-05: Publish script and deployment guide
@@ -115,7 +115,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 1/5 | In progress | - |
+| 1. Foundation | 2/5 | In progress | - |
 | 2. Arrows | 0/3 | Not started | - |
 | 3. Matrices | 0/5 | Not started | - |
 | 4. Further | 0/4 | Not started | - |

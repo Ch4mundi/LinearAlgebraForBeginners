@@ -1,0 +1,26 @@
+@* What a page says about itself in its <head>: its title and description, also for the preview that appears when somebody shares the
+   link. <PageHead Lang="Lang" Title="..." Description="..." />
+   A page that nobody should share, such as the self-check, has only a <PageTitle>. *@
+
+<PageTitle>@Title</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Description" />
+    <meta property="og:title" content="@Title" />
+    <meta property="og:description" content="@Description" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="@Lang.Pick("en_GB", "de_DE")" />
+    <meta property="og:site_name" content="@SiteName" />
+</HeadContent>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = "";
+
+    private string SiteName => Lang.Pick("Linear Algebra for Beginners", "Lineare Algebra für Einsteiger");
+}

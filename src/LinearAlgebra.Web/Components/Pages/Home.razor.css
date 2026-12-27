@@ -1,0 +1,149 @@
+/* The picture reaches from one side of the window to the other, so only the words keep to the column. */
+.hero {
+    display: grid;
+    gap: var(--space-l);
+    margin-top: calc(-1 * var(--space-xl)); /* directly below the header */
+    padding-block: var(--space-xl) var(--space-l);
+}
+
+.words {
+    display: grid;
+    gap: var(--space-m) var(--space-xl);
+    padding-inline: max(var(--gutter), (100% - var(--width-wide)) / 2);
+}
+
+/* So that the grid already begins on the first screen of a phone. */
+@media (max-width: 45rem) {
+    .hero {
+        gap: var(--space-m);
+        padding-top: var(--space-l);
+    }
+}
+
+.hero p {
+    max-width: var(--width-text);
+}
+
+.start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-m);
+    font: 1rem/1.2 var(--font-ui);
+}
+
+.start a {
+    padding-block: 0.8rem; /* high enough for a finger */
+}
+
+.start .begin {
+    padding: 0.9rem var(--space-m);
+    border-radius: 6px;
+    background: var(--chalk);
+    color: var(--board);
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.start .begin:hover {
+    filter: brightness(0.92);
+}
+
+.about {
+    display: grid;
+    gap: var(--space-xl);
+    margin-top: var(--space-xl);
+}
+
+.about h2 {
+    margin-bottom: var(--space-m);
+}
+
+.about p + p, .about li + li {
+    margin-top: var(--space-s);
+}
+
+ul {
+    padding-left: 1.2em;
+}
+
+ul ::marker {
+    color: var(--accent);
+}
+
+.chapters {
+    margin-top: var(--space-xl);
+}
+
+h3 {
+    margin-top: var(--space-l);
+    padding-bottom: var(--space-xs);
+    border-bottom: 1px solid var(--rule);
+}
+
+ol {
+    padding-left: 1.7em; /* puts the numbers with two digits on the left edge of the page */
+}
+
+ol li {
+    padding-top: var(--space-m);
+}
+
+ol ::marker {
+    color: var(--ink-soft);
+    font-family: var(--font-ui);
+    font-variant-numeric: tabular-nums;
+}
+
+.look-up {
+    margin-top: var(--space-l);
+}
+
+.note {
+    margin-top: var(--space-s);
+}
+
+.title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-s);
+    font-family: var(--font-ui);
+    font-weight: 600;
+}
+
+.title strong {
+    font-weight: inherit;
+}
+
+.title small {
+    color: var(--ink-soft);
+    font-size: var(--text-s);
+    font-weight: 400;
+}
+
+@media (min-width: 60rem) {
+    /* The button stands below the heading, so that the picture does not move further down. */
+    .words {
+        grid-template-columns: 6fr 7fr;
+    }
+
+    .words:has(.start) {
+        grid-template-rows: auto 1fr;
+    }
+
+    .words:has(.start) p {
+        grid-row: span 2;
+    }
+
+    .about {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .chapter {
+        display: grid;
+        grid-template-columns: 4fr 7fr;
+        gap: var(--space-m);
+    }
+}

@@ -1,0 +1,17 @@
+@* A text in both languages, side by side: <L Lang="Lang"><En>Arrow</En><De>Pfeil</De></L>
+   A missing language stops the build (RZ2012). *@
+@Lang.Pick(En, De)
+
+@code {
+    /// <summary>The language to show.</summary>
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>The English text.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment En { get; set; } = default!;
+
+    /// <summary>The German text.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment De { get; set; } = default!;
+}

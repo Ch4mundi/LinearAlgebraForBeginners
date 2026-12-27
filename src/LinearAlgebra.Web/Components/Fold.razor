@@ -1,0 +1,15 @@
+@* A closed section that opens with a click, for formulas and answers. Works without JavaScript.
+   <Fold Title="@Lang.Pick("Answer", "Antwort")">...</Fold> *@
+
+<details>
+    <summary>@Title</summary>
+    <div>@ChildContent</div>
+</details>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = default!;
+}

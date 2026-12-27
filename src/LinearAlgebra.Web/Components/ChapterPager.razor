@@ -1,0 +1,30 @@
+@* The links to the previous and the next published chapter, for the end of a chapter page. *@
+
+@if (Chapters.Previous(Slug) is not null || Chapters.Next(Slug) is not null)
+{
+    <nav aria-label="@Lang.Pick("Previous and next chapter", "Voriges und nächstes Kapitel")">
+        @if (Chapters.Previous(Slug) is { } previous)
+        {
+            <a href="@previous.Href(Lang)" rel="prev">
+                <span>@Lang.Pick("Previous chapter", "Voriges Kapitel")</span>
+                <strong>@previous.Title(Lang)</strong>
+            </a>
+        }
+        @if (Chapters.Next(Slug) is { } next)
+        {
+            <a href="@next.Href(Lang)" rel="next">
+                <span>@Lang.Pick("Next chapter", "Nächstes Kapitel")</span>
+                <strong>@next.Title(Lang)</strong>
+            </a>
+        }
+    </nav>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>The chapter that is being shown.</summary>
+    [Parameter, EditorRequired]
+    public string Slug { get; set; } = "";
+}

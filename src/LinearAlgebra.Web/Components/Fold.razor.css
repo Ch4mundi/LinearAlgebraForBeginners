@@ -1,0 +1,21 @@
+summary {
+    width: fit-content;
+    padding-block: var(--space-s);
+    color: var(--link);
+    font: 600 1rem/1.4 var(--font-ui);
+    cursor: pointer;
+}
+
+summary:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 0.1em;
+    text-underline-offset: 0.2em;
+}
+
+div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* a long formula scrolls instead of widening the section */
+    gap: var(--space-m);
+    padding-bottom: var(--space-m);
+}

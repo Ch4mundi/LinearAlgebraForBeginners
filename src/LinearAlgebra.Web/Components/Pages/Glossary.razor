@@ -1,0 +1,58 @@
+@page "/{LangCode:regex(^(en|de)$)}/glossary"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Glossary", "Glossar")"
+          Description="@Lang.Pick(
+              "What was a vector, a determinant or an eigenvector? The most important words of linear algebra, each explained in one or two sentences.",
+              "Was war noch mal ein Vektor, eine Determinante oder ein Eigenvektor? Die wichtigsten Wörter der linearen Algebra, jedes in ein oder zwei Sätzen erklärt.")" />
+
+<h1>@Lang.Pick("Glossary", "Glossar")</h1>
+@if (Content.Glossary.All.Count == 0)
+{
+    <p>
+        <L Lang="Lang">
+            <En>There are no words here yet. They will appear together with the <a href="en">chapters</a> that explain them.</En>
+            <De>Hier steht noch kein Wort. Die Wörter erscheinen zusammen mit den <a href="de">Kapiteln</a>, die sie erklären.</De>
+        </L>
+    </p>
+}
+else
+{
+    <p>
+        <L Lang="Lang">
+            <En>
+                Forgotten what a word means? Here are the technical words of all chapters in alphabetical order, each explained
+                in one or two sentences. The link leads to the place in the chapter where you can read more.
+            </En>
+            <De>
+                Hast du vergessen, was ein Wort bedeutet? Hier stehen die Fachwörter aus allen Kapiteln nach dem Alphabet, jedes
+                in ein oder zwei Sätzen erklärt. Der Link führt an die Stelle im Kapitel, an der du mehr darüber lesen kannst.
+            </De>
+        </L>
+    </p>
+}
+
+<dl class="wide">
+    @foreach (var entry in Content.Glossary.Sorted(Lang))
+    {
+        <div>
+            <dt>
+                @entry.Word(Lang)
+                @* Most of what there is to find about the subject is in English. *@
+                @if (Lang == Lang.De && !entry.WordDe.Equals(entry.WordEn, StringComparison.OrdinalIgnoreCase))
+                {
+                    @(" ")<span>englisch: <span lang="en">@entry.WordEn</span></span>
+                }
+            </dt>
+            <dd>
+                <p>@entry.Text(Lang)</p>
+                @* A full page load: only then does the browser open a fold that contains the word. *@
+                <a href="@entry.Href(Lang)" aria-label="@($"{ChapterName(entry)}: {entry.Word(Lang)}")" data-enhance-nav="false">@ChapterName(entry)</a>
+            </dd>
+        </div>
+    }
+</dl>
+
+@code {
+    private string ChapterName(GlossaryEntry entry) => $"{Lang.Pick("Chapter", "Kapitel")}\u00A0{Chapters.Number(entry.Slug)}";
+}

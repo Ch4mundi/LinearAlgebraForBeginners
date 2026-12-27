@@ -1,0 +1,154 @@
+@* The picture on the start page: the plane at rest, a matrix, and the same plane where the matrix has taken it. Everything is calculated
+   once on the server with Matrix2D; there is nothing to operate. The lines go on past the frame, as the plane does. *@
+@using System.Globalization
+@using System.Text
+@using LinearAlgebra.Core
+
+<figure>
+    <div class="planes">
+        <div class="plane">
+            <svg viewBox="@ViewBox" role="img" aria-label="@Lang.Pick(
+                "The grid at rest, with a house on it. A yellow arrow lies along the floor and leads one step to the right, a red arrow stands at the wall and leads one step up.",
+                "Das Gitter in Ruhe, darauf ein Haus. Ein gelber Pfeil liegt am Boden und führt einen Schritt nach rechts, ein roter steht an der Wand und führt einen Schritt nach oben.")">
+                <path class="grid" d="@RestingGrid" />
+                @Drawing(Matrix2D.Resting)
+            </svg>
+            <strong>@Lang.Pick("At rest", "In Ruhe")</strong>
+        </div>
+
+        <div class="matrix" role="img" aria-label="@Lang.Pick(
+            $"The matrix. First column: {Number(Move.First.X)} and {Number(Move.First.Y)}. Second column: {Number(Move.Second.X)} and {Number(Move.Second.Y)}.",
+            $"Die Matrix. Erste Spalte: {Number(Move.First.X)} und {Number(Move.First.Y)}. Zweite Spalte: {Number(Move.Second.X)} und {Number(Move.Second.Y)}.")">
+            <span class="first">@Number(Move.First.X)</span> <span class="second">@Number(Move.Second.X)</span>
+            <span class="first">@Number(Move.First.Y)</span> <span class="second">@Number(Move.Second.Y)</span>
+        </div>
+
+        <div class="plane">
+            <svg viewBox="@ViewBox" role="img" aria-label="@Lang.Pick(
+                "The same grid after the move. Its squares have become slanted parallelograms, and the house has grown and leans. The two arrows still lie along its floor and its wall.",
+                "Dasselbe Gitter nach der Bewegung. Aus den Quadraten sind schräge Parallelogramme geworden, das Haus ist gewachsen und steht schief. Die beiden Pfeile liegen immer noch an seinem Boden und seiner Wand.")">
+                <path class="grid" d="@RestingGrid" />
+                <g class="moved" style="@BackToRest">
+                    <path class="grid" d="@MovedGrid" />
+                    @Drawing(Move)
+                </g>
+            </svg>
+            <strong>@Lang.Pick("Moved", "Bewegt")</strong>
+        </div>
+    </div>
+
+    <figcaption>
+        <L Lang="Lang">
+            <En>
+                At first, the <b class="first">yellow</b> arrow leads one step to the right and the <b class="second">red</b> one a step
+                up. Then both arrows move, and the grid and the house go with them. The matrix in the middle says where the arrows lead
+                now: the yellow one @Way(Move.First), the red one @Way(Move.Second).
+            </En>
+            <De>
+                Zuerst führt der <b class="first">gelbe</b> Pfeil einen Schritt nach rechts und der <b class="second">rote</b> einen
+                Schritt nach oben. Dann bewegen sich beide, und das Gitter und das Haus gehen mit. Die Matrix in der Mitte sagt, wohin die
+                Pfeile jetzt führen: der gelbe @Way(Move.First), der rote @Way(Move.Second).
+            </De>
+        </L>
+    </figcaption>
+</figure>
+
+@code {
+    private const int Reach = 24;           // lines in each direction, enough for the widest screens
+    private const double Margin = 0.7;      // around everything that has to be seen
+
+    private static readonly Matrix2D Move = Matrix2D.FromRows(1.5, -0.5, 0.5, 1);
+
+    // The first arrow lies along the floor, the second one stands at the wall. The chimney shows that nothing has been mirrored.
+    private static readonly Vector2D[] House =
+        [new(0, 0), new(2, 0), new(2, 2), new(1.75, 2.25), new(1.75, 2.9), new(1.4, 2.9), new(1.4, 2.6), new(1, 3), new(0, 2)];
+
+    private static readonly Vector2D[] Door = [new(1.2, 0), new(1.2, 1.1), new(1.7, 1.1), new(1.7, 0)];
+
+    private static readonly Vector2D[] Window = [new(0.4, 0.8), new(0.9, 0.8), new(0.9, 1.4), new(0.4, 1.4)];
+
+    private static readonly string ViewBox = Frame();
+
+    private static readonly string RestingGrid = Grid(Matrix2D.Resting);
+
+    private static readonly string MovedGrid = Grid(Move);
+
+    private static readonly string BackToRest = WayBack();
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Number(double value) => Lang.Format(value, "0.##");
+
+    // "2 to the right and 1 up"
+    private string Way(Vector2D arrow) => Lang.Pick(
+        $"{Number(Math.Abs(arrow.X))}\u00A0to the {(arrow.X < 0 ? "left" : "right")} and {Number(Math.Abs(arrow.Y))}\u00A0{(arrow.Y < 0 ? "down" : "up")}",
+        $"{Number(Math.Abs(arrow.X))}\u00A0nach {(arrow.X < 0 ? "links" : "rechts")} und {Number(Math.Abs(arrow.Y))}\u00A0nach {(arrow.Y < 0 ? "unten" : "oben")}");
+
+    // The house and the two arrows, both where the matrix takes them.
+    private static RenderFragment Drawing(Matrix2D matrix) =>
+        @<g>
+            <path class="house" d="@(Shape(matrix, House) + Shape(matrix, Door) + Shape(matrix, Window))" />
+            <path class="arrow second" d="@Arrow(matrix.Second)" />
+            <path class="arrow first" d="@Arrow(matrix.First)" />
+            <circle r="0.07" />
+        </g>;
+
+    // The same lines for every matrix: it takes both ends of a line somewhere, and straight lines stay straight.
+    private static string Grid(Matrix2D matrix)
+    {
+        var path = new StringBuilder();
+        for (int i = -Reach; i <= Reach; i++)
+        {
+            Append(path, 'M', matrix * new Vector2D(i, -Reach));
+            Append(path, 'L', matrix * new Vector2D(i, Reach));
+            Append(path, 'M', matrix * new Vector2D(-Reach, i));
+            Append(path, 'L', matrix * new Vector2D(Reach, i));
+        }
+
+        return path.ToString();
+    }
+
+    private static string Shape(Matrix2D matrix, Vector2D[] corners)
+    {
+        var path = new StringBuilder();
+        for (int i = 0; i < corners.Length; i++)
+        {
+            Append(path, i == 0 ? 'M' : 'L', matrix * corners[i]);
+        }
+
+        return path.Append('Z').ToString();
+    }
+
+    // From 0 to the tip, and then the two short lines of the head.
+    private static string Arrow(Vector2D tip)
+    {
+        var path = new StringBuilder();
+        Vector2D back = -0.24 / tip.Length * tip;
+        Append(path, 'M', Vector2D.Zero);
+        Append(path, 'L', tip);
+        Append(path, 'M', tip + Matrix2D.Turn(30) * back);
+        Append(path, 'L', tip);
+        Append(path, 'L', tip + Matrix2D.Turn(-30) * back);
+        return path.ToString();
+    }
+
+    // In an SVG, y goes down.
+    private static void Append(StringBuilder path, char command, Vector2D place) =>
+        path.Append(CultureInfo.InvariantCulture, $"{command}{place.X:0.##} {0 - place.Y:0.##}");
+
+    // The same frame for both pictures, so that a step is equally long in both.
+    private static string Frame()
+    {
+        Vector2D[] seen = [.. House, .. House.Select(corner => Move * corner)];
+        double left = seen.Min(place => place.X) - Margin, right = seen.Max(place => place.X) + Margin;
+        double bottom = seen.Min(place => place.Y) - Margin, top = seen.Max(place => place.Y) + Margin;
+        return string.Create(CultureInfo.InvariantCulture, $"{left:0.##} {-top:0.##} {right - left:0.##} {top - bottom:0.##}");
+    }
+
+    // The way back, for the style sheet: with it, the moved plane looks as if it were still at rest. From there it moves once.
+    private static string WayBack() => Move.TryInvert(out Matrix2D back)
+        ? string.Create(CultureInfo.InvariantCulture,
+            $"--rest:matrix({back.First.X:0.####},{0 - back.First.Y:0.####},{0 - back.Second.X:0.####},{back.Second.Y:0.####},0,0)")
+        : throw new InvalidOperationException("This matrix flattens the plane, and a flat plane is a poor picture for the start page.");
+}

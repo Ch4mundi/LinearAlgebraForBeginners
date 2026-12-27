@@ -1,0 +1,22 @@
+@* The board around a demo: <Demo Lang="Lang"><ArrowDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+   Without JavaScript it shows a sentence instead; app.css then hides the demo. *@
+
+<div class="board demo wide">
+    @ChildContent
+    <noscript>
+        <p>
+            <L Lang="Lang">
+                <En>There is an experiment here, but it needs JavaScript, and your browser has JavaScript switched off. You can read the text without it.</En>
+                <De>Hier ist ein Experiment, aber es braucht JavaScript, und das ist in deinem Browser abgeschaltet. Den Text kannst du trotzdem lesen.</De>
+            </L>
+        </p>
+    </noscript>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = default!;
+}

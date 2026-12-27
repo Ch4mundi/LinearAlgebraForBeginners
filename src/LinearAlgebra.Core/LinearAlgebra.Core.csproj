@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pure C# without any packages. Shared settings are in Directory.Build.props. -->
+
+</Project>

@@ -460,6 +460,13 @@ button:disabled {
     background: radial-gradient(circle, var(--chalk) 45%, transparent 55%);
 }
 
+/* A line above something that has no name of its own, such as a box with numbers. */
+.caption {
+    margin-bottom: var(--space-xs);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
 /* Something that can be switched on and off: <label class="switch"> with a checkbox. */
 .switch {
     font-weight: 600;
@@ -668,6 +675,18 @@ button:disabled {
 
 .plane-handle:is(:hover, .held)::before {
     scale: 1.25;
+}
+
+/* It cannot be moved at the moment, and it looks like that: no filling, and nothing happens below the pointer. */
+.plane-handle.fixed {
+    cursor: default;
+    touch-action: auto;
+}
+
+.plane-handle.fixed::before {
+    border-style: dotted;
+    background: none;
+    scale: 1;
 }
 
 .board .plane-handle:focus-visible {

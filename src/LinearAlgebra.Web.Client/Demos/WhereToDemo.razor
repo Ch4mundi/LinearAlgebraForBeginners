@@ -1,0 +1,123 @@
+@* "Where does this place go?": the visitor chooses a place, says where it will go, and then lets the plane move. Two dashed arrows show its
+   address, before and after. The rules are in WhereTo.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="where-to" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: where does this place go?", "Experiment: Wo landet dieser Ort?")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div>
+            <p class="caption">@Caption</p>
+            <MatrixBox Lang="Lang" Label="@Caption" First="a" Second="b" Value="WhereTo.Matrix" />
+        </div>
+        <div>
+            @* One button that changes its name, and not two of which one is switched off: so the keyboard never loses its place. *@
+            <button type="button" class="run" @onclick="Toggle">@(_state.IsMoved ? Lang.Pick("Back", "Zurück") : Lang.Pick("Move", "Bewegen"))</button>
+            <p class="refused" role="status">@_state.Hint(Lang)</p>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _state.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "where-to-plane";
+
+    private WhereTo _state = WhereTo.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _place;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Caption => Lang.Pick("The matrix", "Die Matrix");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, WhereTo.Area, Lang.Pick(
+            "A grid with a place on it. Two dashed arrows lead from 0 to the place: first along a, then along b. When the plane moves, the place goes along. A ring marks the goal, 2 to the right and 3 up.",
+            "Ein Gitter mit einem Ort darauf. Zwei gestrichelte Pfeile führen von 0 zum Ort: erst an a entlang, dann an b. Bewegt sich die Ebene, geht der Ort mit. Ein Ring zeigt das Ziel, 2 nach rechts und 3 nach oben."),
+            LinesApart: 1));
+        Draw(Matrix2D.Resting, _state.IsGoalReached);
+        _place = _plane.AddHandle(Lang.Pick("place", "Ort"), _state.Place, Colour.Chalk, Track.Free(WhereTo.Snap, WhereTo.Limits), place => Set(_state with { Place = place }));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // Only while the plane is at rest: otherwise the handle is fixed.
+    private void Set(WhereTo state)
+    {
+        _motion?.Stop();
+        _state = state;
+        Draw(Matrix2D.Resting, state.IsGoalReached);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // The place goes along with the grid. The numbers are those of the end all the time.
+    private void Toggle()
+    {
+        _motion?.Finish();
+        WhereTo before = _state;
+        _state = before.Toggle();
+        (bool isMoved, bool isReached) = (_state.IsMoved, _state.IsGoalReached);
+        _place?.Fix(isMoved);
+        _motion?.Run(1.6, share => Draw(WhereTo.Matrix.TurningWay(isMoved ? share : 1 - share), share == 1 ? isReached : before.IsGoalReached));
+    }
+
+    // The goal is filled when the place has arrived, and not when it starts.
+    private void Draw(Matrix2D matrix, bool isGoalReached)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // They have to go first: what is replaced keeps its layer.
+        foreach (string name in (string[])["goal", "along a", "along b", "a", "b", "place"])
+        {
+            _plane.Remove(name);
+        }
+
+        (Vector2D corner, Vector2D place) = (_state.Place.X * matrix.First, matrix * _state.Place);
+        _plane.DrawMovedGrid("grid", matrix);
+        _plane.DrawGoal("goal", WhereTo.Goal, Lang.Pick("goal", "Ziel"), isGoalReached);
+        if (_state.Place.X != 0)
+        {
+            _plane.DrawArrow("along a", Vector2D.Zero, corner, Colour.First, isFaint: true);
+        }
+
+        if (_state.Place.Y != 0)
+        {
+            _plane.DrawArrow("along b", corner, place, Colour.Second, isFaint: true);
+        }
+
+        // Their names stand at the middle: beyond their points, the dashed arrows and the ring need the room.
+        _plane.DrawArrow("a", Vector2D.Zero, matrix.First, Colour.First, "a", labelAt: LabelAt.Left);
+        _plane.DrawArrow("b", Vector2D.Zero, matrix.Second, Colour.Second, "b", labelAt: LabelAt.Left);
+        _plane.DrawLabel("place", place, "", Colour.Chalk);
+        _place?.MoveTo(place);
+    }
+}

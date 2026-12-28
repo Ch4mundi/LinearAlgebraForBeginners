@@ -1,0 +1,92 @@
+@* "Which move was that?": five moves to copy. A dashed outline shows where each of them takes the square and the F. The rules are in Copy.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="copy" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: which move was that?", "Experiment: Welche Bewegung war das?")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <fieldset class="choice" style="column-gap: var(--space-m)">
+            <legend>@Lang.Pick("Which goal?", "Welches Ziel?")</legend>
+            @for (int i = 0; i < Copy.Goals.Count; i++)
+            {
+                int goal = i;
+                <label>
+                    <input type="radio" name="copy-goal" checked="@(_copy.Goal == goal)" @onchange="() => Set(_copy.Choose(goal))" />
+                    @* The place of the tick is there from the beginning, so that nothing jumps. *@
+                    <span style="min-width: 2rem">@(goal + 1) @(_copy.Reached.Contains(goal) ? "✓" : "")</span>
+                </label>
+            }
+        </fieldset>
+        <div>
+            <p class="caption">@Caption</p>
+            <MatrixBox Lang="Lang" Label="@Caption" First="a" Second="b" Value="_copy.Matrix" />
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _copy.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "copy-plane";
+
+    private Copy _copy = Copy.Beginning;
+    private Plane? _plane;
+    private Handle? _a, _b;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Caption => Lang.Pick("Where your arrows end", "Wo deine Pfeile enden");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, TakeAlong.Area, Lang.Pick(
+            "A grid that the arrows a and b take with them, together with a square and the letter F in it. A dashed outline shows where the square and the F should lie.",
+            "Ein Gitter, das die Pfeile a und b mitnehmen, samt einem Quadrat und dem Buchstaben F darin. Ein gestrichelter Umriss zeigt, wo Quadrat und F liegen sollen."),
+            LinesApart: 1));
+        Draw();
+        _a = _plane.AddHandle(Lang.Pick("tip of a", "Spitze von a"), _copy.Matrix.First, Colour.First, Track.Free(TakeAlong.Snap, TakeAlong.Reach), a => Set(_copy.Move(_copy.Matrix with { First = a })));
+        _b = _plane.AddHandle(Lang.Pick("tip of b", "Spitze von b"), _copy.Matrix.Second, Colour.Second, Track.Free(TakeAlong.Snap, TakeAlong.Reach), b => Set(_copy.Move(_copy.Matrix with { Second = b })));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(Copy copy)
+    {
+        _copy = copy;
+        Draw();
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        (Vector2D a, Vector2D b) = _copy.Matrix;
+        Moved.DrawOutline(_plane, _copy.Wanted);
+        Moved.Draw(_plane, _copy.Matrix);
+        NamedArrow.Draw(_plane, new("a", a, Colour.First), new("b", b, Colour.Second));
+        _a?.MoveTo(a);
+        _b?.MoveTo(b);
+    }
+}

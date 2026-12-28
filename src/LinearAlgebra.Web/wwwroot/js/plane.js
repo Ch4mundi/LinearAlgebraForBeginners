@@ -12,6 +12,7 @@ const ENDLESS_LINE = 2;
 const ARROW_LINE = 3;
 const FAINT_LINE = 2;
 const FAINT_DASHES = [6, 5];
+const OUTLINE_DASHES = [4, 4]; // shorter, because a letter F has short sides
 const BROAD_LINE = 9;
 const HEAD_LENGTH = 14;
 const HEAD_WIDTH = 0.42; // half of it, compared with its length
@@ -86,8 +87,9 @@ export function updatePath(id, name, points, colour, hasLine, hasDots, thickness
     planes.get(id)?.set(name, { kind: 'path', points: points.slice(), colour, hasLine, hasDots, thickness });
 }
 
-export function updateShape(id, name, corners, colour) {
-    planes.get(id)?.set(name, { kind: 'shape', points: corners.slice(), colour });
+/** With a pale filling, or only as a dashed outline. */
+export function updateShape(id, name, corners, colour, isOutline) {
+    planes.get(id)?.set(name, { kind: 'shape', points: corners.slice(), colour, isOutline });
 }
 
 /** "from" and "to" are in radians, against the clock. "radius" is in pixels. */
@@ -132,6 +134,11 @@ export function addHandle(id, name, kind, colour, drag, step) {
 
 export function moveHandle(id, name, x, y, text) {
     planes.get(id)?.moveHandle(name, x, y, text);
+}
+
+/** Whether the visitor cannot move it at the moment. A finger on it scrolls the page then, as it does beside it. */
+export function fixHandle(id, name, isFixed) {
+    planes.get(id)?.fixHandle(name, isFixed);
 }
 
 /** The part that can be seen now: xMin, yMin, xMax, yMax. */
@@ -232,11 +239,11 @@ class Plane {
         if (kind) {
             element.setAttribute('aria-roledescription', kind);
         }
-        const handle = { element, at: [0, 0], wanted: null, drag };
+        const handle = { element, at: [0, 0], wanted: null, drag, isFixed: false };
         this.#handles.set(name, handle);
         this.#listenToPointer(handle);
         element.addEventListener('keydown', event => {
-            const steps = stepsOf(event);
+            const steps = handle.isFixed ? null : stepsOf(event);
             if (steps) {
                 event.preventDefault(); // the page would scroll
                 step(...steps);
@@ -257,6 +264,15 @@ class Plane {
             // At once, and not only in the next frame: until then, a finger would find it at its old place, or at none.
             this.#putInPlace(handle, this.#layout());
             this.#request();
+        }
+    }
+
+    fixHandle(name, isFixed) {
+        const handle = this.#handles.get(name);
+        if (handle) {
+            handle.isFixed = isFixed;
+            handle.element.classList.toggle('fixed', isFixed);
+            handle.element.setAttribute('aria-disabled', isFixed);
         }
     }
 
@@ -335,7 +351,7 @@ class Plane {
             return [event.clientX - left, event.clientY - top];
         };
         element.addEventListener('pointerdown', event => {
-            if (event.button === 0 && !grip) {
+            if (event.button === 0 && !grip && !handle.isFixed) {
                 const { scale, left, top } = this.#layout();
                 const [x, y] = place(event);
                 grip = { pointer: event.pointerId, x: x - (left + handle.at[0] * scale), y: y - (top - handle.at[1] * scale) };
@@ -344,7 +360,7 @@ class Plane {
             }
         });
         element.addEventListener('pointermove', event => {
-            if (event.pointerId === grip?.pointer) {
+            if (event.pointerId === grip?.pointer && !handle.isFixed) {
                 const { scale, left, top } = this.#layout();
                 const [x, y] = place(event);
                 handle.wanted = [(x - grip.x - left) / scale, (top - (y - grip.y)) / scale];
@@ -685,15 +701,17 @@ class Plane {
         }
     }
 
-    #drawShape({ points, colour }, place) {
+    #drawShape({ points, colour, isOutline }, place) {
         const context = this.#context;
-        this.#pen(colour, ANGLE_LINE);
+        this.#pen(colour, ANGLE_LINE, isOutline ? OUTLINE_DASHES : []);
         this.#trace(points, place);
         context.closePath();
-        context.fillStyle = this.#css(colour);
-        context.globalAlpha = 0.22;
-        context.fill();
-        context.globalAlpha = 1;
+        if (!isOutline) {
+            context.fillStyle = this.#css(colour);
+            context.globalAlpha = 0.22;
+            context.fill();
+            context.globalAlpha = 1;
+        }
         context.stroke();
     }
 

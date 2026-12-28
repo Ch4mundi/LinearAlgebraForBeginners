@@ -1,0 +1,83 @@
+@* "Take the plane along": the two unit arrows with a ring at each tip. Whoever drags one takes the grid, the square and the F with it.
+   The rules are in TakeAlong.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="take-along" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: take the plane along", "Experiment: Nimm die Ebene mit")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div>
+            <p class="caption">@Caption</p>
+            <MatrixBox Lang="Lang" Label="@Caption" First="a" Second="b" Value="_state.Matrix" ValueChanged="Set" Within="TakeAlong.Reach" />
+            <div class="presets">
+                <button type="button" class="quiet" @onclick="() => Set(Matrix2D.Resting)">@Lang.Pick("Back to rest", "Zurück zur Ruhe")</button>
+            </div>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 4">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _state.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "take-along-plane";
+
+    private TakeAlong _state = TakeAlong.Beginning;
+    private Plane? _plane;
+    private Handle? _a, _b;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Caption => Lang.Pick("Where the two arrows end", "Wo die beiden Pfeile enden");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, TakeAlong.Area, Lang.Pick(
+            "A grid that the arrows a and b take with them. Between them lies a square with a letter F in it.",
+            "Ein Gitter, das die Pfeile a und b mitnehmen. Zwischen ihnen liegt ein Quadrat mit einem Buchstaben F darin."),
+            LinesApart: 1));
+        Draw();
+        _a = _plane.AddHandle(Lang.Pick("tip of a", "Spitze von a"), _state.Matrix.First, Colour.First, Track.Free(TakeAlong.Snap, TakeAlong.Reach), a => Set(_state.Matrix with { First = a }));
+        _b = _plane.AddHandle(Lang.Pick("tip of b", "Spitze von b"), _state.Matrix.Second, Colour.Second, Track.Free(TakeAlong.Snap, TakeAlong.Reach), b => Set(_state.Matrix with { Second = b }));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(Matrix2D matrix)
+    {
+        _state = new TakeAlong(matrix);
+        Draw();
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        (Vector2D a, Vector2D b) = _state.Matrix;
+        Moved.Draw(_plane, _state.Matrix);
+        NamedArrow.Draw(_plane, new("a", a, Colour.First), new("b", b, Colour.Second));
+        _a?.MoveTo(a);
+        _b?.MoveTo(b);
+    }
+}

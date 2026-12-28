@@ -140,7 +140,17 @@ public sealed partial class Plane : IDisposable
     /// <param name="corners">Its corners. The last one is connected to the first.</param>
     /// <param name="colour">Its colour.</param>
     public void DrawShape(string name, Span<Vector2D> corners, Colour colour) =>
-        UpdateShape(_id, name, AsDoubles(corners), colour.CssVariable());
+        UpdateShape(_id, name, AsDoubles(corners), colour.CssVariable(), isOutline: false);
+
+    /// <summary>
+    /// Draws a shape as a dashed outline without a filling, for something that is not there yet, or not any more: it can be told apart from
+    /// <see cref="DrawShape"/> without looking at the colour.
+    /// </summary>
+    /// <param name="name">For replacing or removing it later.</param>
+    /// <param name="corners">Its corners. The last one is connected to the first.</param>
+    /// <param name="colour">Its colour.</param>
+    public void DrawOutline(string name, Span<Vector2D> corners, Colour colour) =>
+        UpdateShape(_id, name, AsDoubles(corners), colour.CssVariable(), isOutline: true);
 
     /// <summary>Draws an angle as an arc with a small point that shows the direction. It has the same size at every scale.</summary>
     /// <param name="name">For replacing or removing it later.</param>
@@ -213,6 +223,8 @@ public sealed partial class Plane : IDisposable
 
     internal void MoveHandle(string name, Vector2D place, string text) => MoveHandle(_id, name, place.X, place.Y, text);
 
+    internal void FixHandle(string name, bool isFixed) => FixHandle(_id, name, isFixed);
+
     private static string NameOf(Grid grid) => grid == Grid.Plane ? "plane" : "none";
 
     private static string NameOf(LabelAt labelAt) => labelAt switch { LabelAt.Beside => "beside", LabelAt.Left => "left", LabelAt.Right => "right", _ => "beyond" };
@@ -239,7 +251,7 @@ public sealed partial class Plane : IDisposable
         bool hasLine, bool hasDots, double thickness);
 
     [JSImport("updateShape", "plane")]
-    private static partial void UpdateShape(string id, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> corners, string colour);
+    private static partial void UpdateShape(string id, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> corners, string colour, bool isOutline);
 
     [JSImport("updateAngle", "plane")]
     private static partial void UpdateAngle(string id, string name, double x, double y, double from, double to, double radius, string colour, string label);
@@ -270,6 +282,9 @@ public sealed partial class Plane : IDisposable
     [JSImport("moveHandle", "plane")]
     private static partial void MoveHandle(string id, string name, double x, double y, string text);
 
+    [JSImport("fixHandle", "plane")]
+    private static partial void FixHandle(string id, string name, bool isFixed);
+
     [JSImport("visible", "plane")]
     private static partial double[] GetVisible(string id);
 
@@ -297,6 +312,22 @@ public sealed class Handle
 
     public Vector2D Place { get; private set; }
 
+    /// <summary>
+    /// True while the visitor cannot move it, because its place follows from something else at the moment. <see cref="MoveTo"/> still can.
+    /// Say on the page why, and how to get it free again.
+    /// </summary>
+    public bool IsFixed { get; private set; }
+
+    /// <summary>Holds the handle where it is, or lets it go again.</summary>
+    public void Fix(bool isFixed)
+    {
+        if (isFixed != IsFixed)
+        {
+            IsFixed = isFixed;
+            _plane.FixHandle(_name, isFixed);
+        }
+    }
+
     /// <summary>Moves it from C#, for example back to its beginning. Nobody is told about it.</summary>
     public void MoveTo(Vector2D place)
     {
@@ -310,7 +341,7 @@ public sealed class Handle
 
     private void Go(Vector2D place)
     {
-        if (place != Place)
+        if (place != Place && !IsFixed)
         {
             MoveTo(place);
             _moved(place);

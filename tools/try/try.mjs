@@ -323,6 +323,14 @@ class Experiment {
         await this.#page.click(await this.#ask('spot', 'choice', choice), `the choice "${choice}"`);
     }
 
+    /**
+     * Waits until a ring has stopped moving. Needed before looking at the end of a way back: a movement that begins where it should end
+     * looks right for its first moments.
+     */
+    async standStill(ring) {
+        await this.#ask('standStill', ring);
+    }
+
     // ---- What the visitor reads ----
 
     /** Where a ring is: { place: [2, 1], says: "2 to the right, 1 up", colour: "first" }. */
@@ -387,6 +395,16 @@ class Experiment {
         return this.#ask('hasLine', colour, from, to);
     }
 
+    /** Whether all sides of a shape can be seen, perhaps dashed, as far as they are on the board. */
+    hasShape(colour, corners) {
+        return this.#ask('hasShape', colour, corners);
+    }
+
+    /** Whether a shape in this colour is filled at this place, and not only drawn as an outline. Lines and other shapes there are in the way. */
+    hasFilling(colour, place) {
+        return this.#ask('hasFilling', colour, place);
+    }
+
     /** Whether a name in this colour stands beside the arrow between two places, or beside a single place, and no other name lies on it. */
     hasName(label, colour, from, to = from) {
         return this.#ask('hasName', label, colour, from, to);
@@ -418,6 +436,11 @@ class Experiment {
     /** Waits for a line and reports if it does not come. */
     async expectLine(colour, from, to) {
         await this.#expectOnBoard(() => this.hasLine(colour, from, to), `there is no line in the colour "${colour}" from ${from.join(' | ')} to ${to.join(' | ')}`);
+    }
+
+    /** Waits for a shape and reports if it does not come. */
+    async expectShape(colour, corners) {
+        await this.#expectOnBoard(() => this.hasShape(colour, corners), `there is no shape in the colour "${colour}" with the corners ${corners.map(corner => corner.join(' | ')).join(', ')}`);
     }
 
     /** Waits for a name and reports if it does not come. */
@@ -662,6 +685,16 @@ function eyes() {
         jumps: () => [...heights].filter(([board, all]) => board.isConnected && all.size > 1).map(([board, all]) =>
             `${board.querySelector('[data-demo]').dataset.demo}: the experiment changes its height, so everything below it jumps: ${[...all].map(([height, sentence]) => `${height} px with "${sentence}"`).join(', ')}`),
 
+        standStill: async (name, ring) => {
+            const element = find(name, 'ring', ring);
+            for (let last, frames = 0; frames < 20;) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                const place = middleOf(element).join();
+                frames = place === last ? frames + 1 : 0;
+                last = place;
+            }
+        },
+
         grip: async (name, ring, place) => {
             const element = find(name, 'ring', ring);
             demoOf(name).querySelector('.plane').scrollIntoView({ block: 'nearest' });
@@ -740,6 +773,14 @@ function eyes() {
             const all = shares(0.1, 0.9, 40);
             return all.filter(share => has(along(from, to, share), 1)).length > 0.4 * all.length;
         },
+        hasShape: async (name, colour, corners) => {
+            const { has, area: { xMin, yMin, xMax, yMax } } = await look(name, colour);
+            return corners.every((corner, i) => {
+                const all = shares(0.1, 0.9, 40).map(share => along(corner, corners[(i + 1) % corners.length], share)).filter(([x, y]) => x > xMin && x < xMax && y > yMin && y < yMax);
+                return all.filter(place => has(place, 1)).length >= 0.4 * all.length;
+            });
+        },
+        hasFilling: async (name, colour, place) => (await look(name, colour)).shows(place, 0.22),
         hasStreets: async (name, first, second) => {
             const { has, area: { xMin, yMin, xMax, yMax } } = await look(name, 'board-grid-moved');
             const isInside = ([x, y]) => x > xMin + 0.1 && x < xMax - 0.1 && y > yMin + 0.1 && y < yMax - 0.1;

@@ -7,6 +7,8 @@ import { numberOf, tryPage } from './try.mjs';
 const ZERO = [0, 0];
 const plus = ([x1, y1], [x2, y2]) => [x1 + x2, y1 + y2];
 const times = (factor, [x, y]) => [factor * x, factor * y];
+/** A number as it is written on the page. */
+const written = (page, number) => String(number).replace('-', '\u2212').replace('.', page.pick('.', ','));
 
 await tryPage('arrows', async page => {
     await theSameArrowSomewhereElse(page);
@@ -35,6 +37,8 @@ async function theSameArrowSomewhereElse(page) {
         if (way[0] !== 0 && way[1] !== 0) {
             await demo.expectLine('chalk', from, [to[0], from[1]]);
             await demo.expectLine('chalk', [to[0], from[1]], to);
+            await demo.expectName(written(page, way[0]), 'chalk', from, [to[0], from[1]]);
+            await demo.expectName(written(page, way[1]), 'chalk', [to[0], from[1]], to);
         }
         if (sentence) {
             await page.expect(`${when}: the sentence`, demo.sentence(), sentence);
@@ -99,6 +103,7 @@ async function oneAfterTheOther(page) {
     const [aFirst, bFirst, walk] = [pick('first a, then b', 'erst a, dann b'), pick('first b, then a', 'erst b, dann a'), pick('Walk', 'Loslaufen')];
     const goal = [-1, 3];
     let isBFirst = false;
+    await demo.expectName(pick('goal', 'Ziel'), 'chalk', goal);
 
     const expectWalk = async (when, a, b, end) => {
         const [startOfA, startOfB, sum] = [isBFirst ? b : ZERO, isBFirst ? ZERO : a, plus(a, b)];
@@ -111,6 +116,9 @@ async function oneAfterTheOther(page) {
             await demo.expectArrow('first', startOfA, plus(startOfA, a));
             await demo.expectArrow('second', startOfB, plus(startOfB, b));
             await demo.expectArrow('result', ZERO, sum);
+            await demo.expectName('a', 'first', startOfA, plus(startOfA, a));
+            await demo.expectName('b', 'second', startOfB, plus(startOfB, b));
+            await demo.expectName('a + b', 'result', ZERO, sum);
             if (isBFirst) {
                 await demo.expectLine('first', ZERO, a);
                 await demo.expectLine('second', a, sum);
@@ -198,6 +206,8 @@ async function longerShorterTurnedAround(page) {
         await demo.expectArrow('first', factor > 0 && factor < 1 ? result : ZERO, a);
         const far = times(3.8 / Math.max(Math.abs(a[0]), Math.abs(a[1]) * 4 / 3), a); // near the edge of the picture
         await demo.expectLine('chalk-soft', ...factor > 0 ? [ZERO, times(-1, far)] : [a, far]); // the side without an arrow
+        await demo.expectName('a', 'first', ZERO, a);
+        await demo.expectName(`${written(page, factor)} · a`, 'result', ZERO, result);
         for (const goal of [reachable, unreachable]) {
             await page.expect(`${when}: the goal at ${goal.join(' | ')} looks reached`, () => demo.isGoalReached(goal), result[0] === goal[0] && result[1] === goal[1]);
         }
@@ -207,6 +217,8 @@ async function longerShorterTurnedAround(page) {
     };
 
     await expectStretched('at the beginning', [2, 1], 1.5);
+    await demo.expectName(pick('goal 1', 'Ziel 1'), 'chalk', reachable);
+    await demo.expectName(pick('goal 2', 'Ziel 2'), 'chalk', unreachable);
     for (const [button, factor] of [[pick('times 2', 'mal 2'), 2], [pick('times ½', 'mal ½'), 0.5], [pick('times −1', 'mal −1'), -1]]) {
         await demo.press(button);
         await expectStretched(`after "${button}"`, [2, 1], factor);

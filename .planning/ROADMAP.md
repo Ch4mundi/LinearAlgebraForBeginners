@@ -110,7 +110,7 @@ Plans:
 | 2026-12-27 | C# also calculates the pixels, no WebGL for photos | Measured: 1.9 million pixels are straightened in 91 ms, a preview in 10 ms |
 | 2026-12-27 | Vectors are columns, and the columns of a matrix keep one colour each through the whole course | "Where do the two unit arrows go?" is the one question that explains all the rules |
 | 2026-12-27 | Layers are shown as an idea, not sold as compression | Measured: the saved file does not get reliably smaller, and JPEG is far better |
-| 2026-12-28 | The package for the server is built when chapter 2 is finished and checked | Owner, after chapter 1 had been approved. Before that: wait. The older package in `publish/` contains no chapter |
+| 2026-12-28 | The package for the server is built when chapter 2 is finished and checked | Owner, after chapter 1 had been approved. Before that: wait. Built on the same day from f3f176b, with chapters 1 and 2. Copying it to the server is the owner's step |
 | 2026-12-28 | Every chapter gets a browser test that stays in the repository (`tools/try/`) | Until now only throwaway scripts noticed exchanged rings or a slider that changes the wrong number (01-04) |
 | 2026-12-28 | Chapter 1 is approved as it is, and is the pattern for the other twelve | Owner. That includes its length of about 1,100 to 1,200 words and the controls beside the plane in wide windows |
 

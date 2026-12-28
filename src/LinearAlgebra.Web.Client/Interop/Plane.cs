@@ -34,6 +34,22 @@ public enum PathStyle
     LineAndDots,
 }
 
+/// <summary>Where the name of an arrow stands.</summary>
+public enum LabelAt
+{
+    /// <summary>Beyond its point: for arrows that all begin at 0.</summary>
+    Beyond,
+
+    /// <summary>Beside its point, because something else goes on beyond it.</summary>
+    Beside,
+
+    /// <summary>At its middle, on the left as seen along the arrow: for arrows that begin where others end.</summary>
+    Left,
+
+    /// <summary>At its middle, on the right as seen along the arrow.</summary>
+    Right,
+}
+
 /// <summary>
 /// The plane: a grid with axes, the same grid where a matrix takes it, and on them arrows, lines, paths, shapes, angles, dots, names and
 /// handles to drag. It appears in <c>&lt;div id="..." class="plane"&gt;&lt;/div&gt;</c> in an experiment. Everything has a name, and drawing something with the same name again
@@ -70,11 +86,11 @@ public sealed partial class Plane : IDisposable
     /// <param name="from">Where it begins.</param>
     /// <param name="to">Where its point is.</param>
     /// <param name="colour">Its colour.</param>
-    /// <param name="label">What stands beyond its point. If the name of another arrow is there already, it moves aside.</param>
+    /// <param name="label">Its name. If the name of another arrow is there already, it moves aside.</param>
     /// <param name="isFaint">Thin and dashed, for something that only helps or that was there before.</param>
-    /// <param name="isLabelBeside">The label stands beside the point from the beginning, because something else goes on beyond it.</param>
-    public void DrawArrow(string name, Vector2D from, Vector2D to, Colour colour, string label = "", bool isFaint = false, bool isLabelBeside = false) =>
-        UpdateArrow(_id, name, from.X, from.Y, to.X, to.Y, colour.CssVariable(), label, isLabelBeside, isFaint);
+    /// <param name="labelAt">Where the label stands.</param>
+    public void DrawArrow(string name, Vector2D from, Vector2D to, Colour colour, string label = "", bool isFaint = false, LabelAt labelAt = LabelAt.Beyond) =>
+        UpdateArrow(_id, name, from.X, from.Y, to.X, to.Y, colour.CssVariable(), label, NameOf(labelAt), isFaint);
 
     /// <summary>
     /// Draws the lines of the grid where a matrix takes them. They lie directly on the resting grid, which becomes paler, and below
@@ -183,6 +199,8 @@ public sealed partial class Plane : IDisposable
 
     private static string NameOf(Grid grid) => grid == Grid.Plane ? "plane" : "none";
 
+    private static string NameOf(LabelAt labelAt) => labelAt switch { LabelAt.Beside => "beside", LabelAt.Left => "left", LabelAt.Right => "right", _ => "beyond" };
+
     // An arrow is nothing but two doubles, so nothing has to be copied.
     private static Span<double> AsDoubles(Span<Vector2D> points) => MemoryMarshal.Cast<Vector2D, double>(points);
 
@@ -192,7 +210,7 @@ public sealed partial class Plane : IDisposable
 
     [JSImport("updateArrow", "plane")]
     private static partial void UpdateArrow(string id, string name, double fromX, double fromY, double toX, double toY, string colour, string label,
-        bool isBeside, bool isFaint);
+        string labelAt, bool isFaint);
 
     [JSImport("updateMovedGrid", "plane")]
     private static partial void UpdateMovedGrid(string id, string name, double firstX, double firstY, double secondX, double secondY, bool isFlat);

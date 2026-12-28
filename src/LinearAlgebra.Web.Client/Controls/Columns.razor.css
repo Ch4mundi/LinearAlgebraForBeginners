@@ -1,15 +1,15 @@
 .columns {
-    --bracket: 0.9rem;
-    --field: 6.75rem; /* "zweiter Pfeil" and "second arrow" fit on one line */
+    --bracket: calc(0.6 * var(--column-font, 1.5rem));
 
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--count), minmax(0, var(--field)));
+    /* "zweiter Pfeil" and "second arrow" fit on one line. An equation with several boxes makes them narrower. */
+    grid-template-columns: repeat(var(--count), minmax(0, var(--field, 6.75rem)));
     gap: var(--space-m);
     width: fit-content;
     max-width: 100%;
     padding-inline: calc(var(--bracket) + var(--space-xs));
-    font: 600 1.5rem/1.2 var(--font-ui);
+    font: 600 var(--column-font, 1.5rem)/1.2 var(--font-ui);
     font-variant-numeric: tabular-nums;
     forced-color-adjust: none; /* the colours are the names of the columns */
 }
@@ -48,12 +48,4 @@
     right: 0;
     border-left: 0;
     border-radius: 0 var(--bracket) var(--bracket) 0 / 50%;
-}
-
-/* Its place is there before there is something to say, so that nothing jumps while somebody is typing. */
-.refused {
-    min-height: 3em;
-    margin-top: var(--space-xs);
-    color: var(--chalk);
-    font: var(--text-s)/1.5 var(--font-ui);
 }

@@ -1,0 +1,475 @@
+@page "/{LangCode:regex(^(en|de)$)}/arrows"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Arrows", "Pfeile")"
+          Description="@Lang.Pick(
+              "An arrow says how far to go and in which direction. Put arrows one after the other, stretch them and turn them around, with three experiments in your browser.",
+              "Ein Pfeil sagt, wie weit es geht und in welche Richtung. Häng Pfeile aneinander, streck sie und dreh sie um, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("Arrows", "Pfeile")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Imagine a town whose streets cross like the lines on squared paper. Somebody asks you the way, and you look at the map
+            together. “Three streets to the right,” you say, “and then two down.”
+        </p>
+        <p>
+            These directions are good from every door in town. Follow them from the station, and you arrive at one place. Follow them from
+            the school, and you arrive at another. The route is the same, only its beginning is different.
+        </p>
+        <p>
+            This chapter is about such routes. You will put them one after the other, make them longer and turn them around. All it takes
+            is adding, subtracting and multiplying.
+        </p>
+    </En>
+    <De>
+        <p>
+            Stell dir eine Stadt vor, in der sich die Straßen kreuzen wie die Linien auf Karopapier. Jemand fragt dich nach dem Weg,
+            und ihr schaut zusammen auf den Stadtplan. „Drei Straßen nach rechts“, sagst du, „und dann zwei nach unten.“
+        </p>
+        <p>
+            Diesen Weg kannst du von jeder Haustür aus gehen. Wer am Bahnhof losgeht, kommt aber woanders an als jemand, der an der Schule
+            losgeht. Der Weg ist derselbe, nur sein Anfang ist ein anderer.
+        </p>
+        <p>
+            Um solche Wege geht es in diesem Kapitel. Du hängst sie aneinander, machst sie länger und drehst sie um. Dafür brauchst du
+            nur Plus, Minus und Mal.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("An arrow and its two numbers", "Ein Pfeil und seine zwei Zahlen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            On a grid, you can draw such a route as an arrow. It begins where you set off, and its tip is where you arrive. In the
+            experiment there is a ring at each end, and you can drag both of them.
+        </p>
+        <p>
+            Two numbers in large brackets describe the arrow. The upper one says how far it goes to the right, and the lower one how
+            far it goes up. If it goes to the left or down, the number is negative. So 3 to the right and 2 down looks like this:
+            <Column Lang="Lang" X="3" Y="-2" />.
+        </p>
+    </En>
+    <De>
+        <p>
+            Auf einem Gitter kannst du so einen Weg als Pfeil zeichnen. Er fängt an, wo du losgehst, und seine Spitze ist dort, wo du
+            ankommst. Im Experiment sitzt an jedem Ende ein Ring, und an beiden kannst du ziehen.
+        </p>
+        <p>
+            Zwei Zahlen in großen Klammern beschreiben den Pfeil. Die obere sagt, wie weit es nach rechts geht, und die untere, wie
+            weit es nach oben geht. Geht es nach links oder nach unten, ist die Zahl negativ. 3 nach rechts und 2 nach unten sieht
+            also so aus: <Column Lang="Lang" X="3" Y="-2" />.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><OneArrowDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag the ring where the arrow begins.</strong> The whole arrow comes along. Do its two numbers change?</li>
+            <li><strong>Press “Begin at 0”. Then make an arrow that goes 3 to the left and 1 up.</strong> Drag its tip there, or type the two numbers.</li>
+            <li><strong>Make an arrow that leads nowhere.</strong> Which two numbers does it have?</li>
+        </En>
+        <De>
+            <li><strong>Zieh an dem Ring, an dem der Pfeil anfängt.</strong> Der ganze Pfeil kommt mit. Ändern sich seine beiden Zahlen?</li>
+            <li><strong>Drück auf „Bei 0 anfangen“. Mach dann einen Pfeil, der 3 nach links und 1 nach oben führt.</strong> Zieh dafür an der Spitze oder tipp die beiden Zahlen ein.</li>
+            <li><strong>Mach einen Pfeil, der nirgendwohin führt.</strong> Welche beiden Zahlen hat er?</li>
+        </De>
+    </L>
+</ul>
+
+<h2>@Lang.Pick("An arrow has no place", "Ein Pfeil hat keinen Ort")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Wherever you let the arrow begin, its numbers stay the same. They say how far it goes and in which direction, but not
+            where it begins. So an arrow has no place. Two arrows with the same numbers are one and the same arrow, drawn twice.
+        </p>
+        <p>
+            And yet, in most pictures all arrows begin at 0, where the two lines with the numbers cross. There is a good reason for
+            it: from there, the numbers of the arrow are also the numbers of the place at its tip. The arrow
+            <Column Lang="Lang" X="3" Y="-2" /> leads from 0 to the place <span class="keep">@Write.Place(Lang, new(3, -2))</span>. So
+            an arrow can stand for a place, and many people speak of the two as if they were the same thing.
+        </p>
+        <p>
+            In this course you can tell them apart by the way they are written. The two numbers of an arrow stand one above the
+            other, and those of a place stand side by side.
+        </p>
+    </En>
+    <De>
+        <p>
+            Wo du den Pfeil auch anfangen lässt, seine Zahlen bleiben gleich. Sie sagen, wie weit er führt und in welche Richtung,
+            aber nicht, wo er anfängt. Ein Pfeil hat also keinen Ort. Zwei Pfeile mit denselben Zahlen sind ein und derselbe Pfeil,
+            zweimal gezeichnet.
+        </p>
+        <p>
+            Trotzdem fangen auf den meisten Bildern alle Pfeile bei 0 an, dort, wo sich die beiden Linien mit den Zahlen kreuzen. Das
+            hat einen guten Grund: Von dort aus sind die Zahlen des Pfeils auch die Zahlen des Ortes, an dem seine Spitze liegt. Der
+            Pfeil <Column Lang="Lang" X="3" Y="-2" /> führt von 0 zum Ort <span class="keep">@Write.Place(Lang, new(3, -2))</span>. So
+            kann ein Pfeil für einen Ort stehen, und viele reden von beiden, als wären sie dasselbe.
+        </p>
+        <p>
+            In diesem Kurs erkennst du den Unterschied an der Schreibweise. Bei einem Pfeil stehen die beiden Zahlen übereinander, bei
+            einem Ort nebeneinander.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What others call an arrow", "Wie andere den Pfeil nennen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In books, such an arrow is called a <dfn id="vector">vector</dfn>. The word is Latin for somebody who carries something: an
+            arrow carries you from one place to another. Books also write its two numbers one above the other, in a column.
+        </p>
+        <p>
+            The word is also used for things that nobody can draw, for example a list of a hundred numbers. The rules that you are
+            about to find work there in the same way. In <ChapterLink Lang="Lang" Slug="space" />, our arrows get a
+            third number. Until then two are enough, and we go on saying “arrow”.
+        </p>
+    </En>
+    <De>
+        <p>
+            In Büchern heißt so ein Pfeil <dfn id="vector">Vektor</dfn>. Das Wort kommt aus dem Lateinischen und bedeutet „Träger“: Ein
+            Pfeil trägt dich von einem Ort zum anderen. Auch Bücher schreiben seine beiden Zahlen übereinander, in eine Spalte.
+        </p>
+        <p>
+            In der Mathematik heißen auch Dinge so, die niemand zeichnen kann, zum Beispiel eine Liste aus hundert Zahlen. Die Regeln,
+            die du gleich findest, gelten dort genauso. In <ChapterLink Lang="Lang" Slug="space" /> bekommen unsere Pfeile eine dritte
+            Zahl. Bis dahin reichen zwei, und wir sagen weiter „Pfeil“.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("One after the other", "Eins nach dem anderen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            A boat crosses a river. Its engine pushes it towards the other bank, and at the same time the current carries it
+            downstream. After a minute, each of the two has moved the boat some distance. But if you watch from a bridge, you see a
+            single movement, at an angle across the water.
+        </p>
+        <p>
+            The boat would arrive at the same place if the two happened one after the other. This is what you do in the experiment.
+            The yellow arrow <var>a</var> comes first. Where it ends, the red arrow <var>b</var> begins. The turquoise arrow leads
+            directly from the beginning to the end. It is called <span class="keep"><var>a</var> + <var>b</var></span>, because its
+            numbers are sums: the two upper numbers are added, and so are the two lower ones.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ein Boot fährt über einen Fluss. Der Motor schiebt es zum anderen Ufer, und gleichzeitig trägt die Strömung es
+            flussabwärts. Nach einer Minute haben es beide ein Stück bewegt. Wenn du von einer Brücke aus zuschaust, siehst du aber nur
+            eine einzige Bewegung, schräg über das Wasser.
+        </p>
+        <p>
+            Das Boot käme am selben Ort an, wenn beides nacheinander geschehen würde. So machst du es im Experiment. Zuerst
+            kommt der gelbe Pfeil <var>a</var>. Wo er endet, fängt der rote Pfeil <var>b</var> an. Der türkise Pfeil führt vom Anfang
+            direkt zum Ende. Er heißt <span class="keep"><var>a</var> + <var>b</var></span>, denn seine Zahlen sind Summen: Die beiden
+            oberen Zahlen werden addiert und die beiden unteren auch.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><WalkDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Walk”.</strong> A dot goes along <var>a</var>, and then along <var>b</var>.</li>
+            <li><strong>Get to the goal. Leave <var>a</var> as it is, and drag only the ring at the tip of <var>b</var>.</strong> Which two numbers does <var>b</var> need?</li>
+            <li><strong>Choose “first b, then a”.</strong> The old route stays there as dashed lines. Where does the new one end?</li>
+            <li><strong>Choose “first a, then b” again, and look for the <var>b</var> that takes you back to 0.</strong> Compare its numbers with those of <var>a</var>.</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „Loslaufen“.</strong> Ein Punkt läuft erst <var>a</var> entlang und dann <var>b</var>.</li>
+            <li><strong>Komm ins Ziel. Lass dabei <var>a</var>, wie es ist, und zieh nur am Ring an der Spitze von <var>b</var>.</strong> Welche beiden Zahlen braucht <var>b</var>?</li>
+            <li><strong>Wähl „erst b, dann a“.</strong> Der alte Weg bleibt gestrichelt stehen. Wo endet der neue?</li>
+            <li><strong>Wähl wieder „erst a, dann b“ und such das <var>b</var>, das dich zu 0 zurückbringt.</strong> Vergleich seine Zahlen mit denen von <var>a</var>.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            So the order does not matter: <span class="keep">2 + (−3)</span> is the same as <span class="keep">−3 + 2</span>. And the
+            arrow that takes you back is <var>a</var> turned around. Its numbers are those of <var>a</var>, with the opposite signs.
+        </p>
+    </En>
+    <De>
+        <p>
+            Auf die Reihenfolge kommt es also nicht an: <span class="keep">2 + (−3)</span> ist genauso viel wie
+            <span class="keep">−3 + 2</span>. Und der Pfeil, der dich zurückbringt, ist <var>a</var>, nur umgedreht. Er hat dieselben
+            Zahlen wie <var>a</var>, aber mit umgekehrten Vorzeichen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What is still missing?", "Was fehlt noch?")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            You can also calculate the <var>b</var> that leads to the goal. You are at the tip of <var>a</var>, at the place
+            <span class="keep">@Write.Place(Lang, new(2, 1))</span>, and you want to go to the place
+            <span class="keep">@Write.Place(Lang, new(-1, 3))</span>. To the right, <span class="keep">−1 − 2 = −3</span> is missing,
+            and that means 3 to the left. Up, <span class="keep">3 − 1 = 2</span> is missing. So <var>b</var> has to be
+            <Column Lang="Lang" X="-3" Y="2" />.
+        </p>
+        <p>
+            In words: where you want to go, minus where you are. If we call the arrow from 0 to the goal <var>c</var>, the missing
+            arrow is <span class="keep"><var>c</var> − <var>a</var></span>. This is how arrows are subtracted, and again you deal with
+            the upper and the lower numbers separately.
+        </p>
+    </En>
+    <De>
+        <p>
+            Das <var>b</var>, das ins Ziel führt, kannst du auch ausrechnen. Du stehst an der Spitze von <var>a</var>, am Ort
+            <span class="keep">@Write.Place(Lang, new(2, 1))</span>, und willst zum Ort
+            <span class="keep">@Write.Place(Lang, new(-1, 3))</span>. Nach rechts fehlen <span class="keep">−1 − 2 = −3</span>, also 3
+            nach links. Nach oben fehlen <span class="keep">3 − 1 = 2</span>. Deshalb muss <var>b</var> der Pfeil
+            <Column Lang="Lang" X="-3" Y="2" /> sein.
+        </p>
+        <p>
+            In Worten: wo du hinwillst, minus wo du bist. Nennen wir den Pfeil von 0 zum Ziel <var>c</var>, dann fehlt der Pfeil
+            <span class="keep"><var>c</var> − <var>a</var></span>. So zieht man Pfeile voneinander ab, und wieder rechnest du oben
+            und unten getrennt.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Longer, shorter, turned around", "Länger, kürzer, umgedreht")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Go the same way twice, and you get twice as far, in the same direction. Both numbers of the arrow have doubled. This works
+            with every other number too, even with a negative one.
+        </p>
+        <p>
+            In the experiment, you choose the number with the slider. The yellow arrow is <var>a</var> again, and the turquoise one is
+            what comes out. The dot in <span class="keep">1.5 · <var>a</var></span> means “times”.
+        </p>
+    </En>
+    <De>
+        <p>
+            Geh denselben Weg zweimal, und du kommst doppelt so weit, in dieselbe Richtung. Beide Zahlen des Pfeils haben sich
+            verdoppelt. Das klappt auch mit jeder anderen Zahl, sogar mit einer negativen.
+        </p>
+        <p>
+            Im Experiment stellst du die Zahl mit dem Regler ein. Der gelbe Pfeil ist wieder <var>a</var>, und der türkise ist das, was
+            herauskommt. Der Punkt in <span class="keep">1,5 · <var>a</var></span> bedeutet „mal“.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><StretchDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press the three buttons, one after the other.</strong> What does each of them do to the arrow?</li>
+            <li><strong>Move the slider until the turquoise arrow reaches goal 1.</strong> Which number does it take?</li>
+            <li><strong>Now goal 2. Leave <var>a</var> as it is, and move the slider from one end to the other.</strong> Do you get there?</li>
+            <li><strong>Drag the tip of <var>a</var> until the pale line runs through goal 2.</strong> Now the slider can take you there.</li>
+        </En>
+        <De>
+            <li><strong>Drück nacheinander auf die drei Knöpfe.</strong> Was macht jeder von ihnen mit dem Pfeil?</li>
+            <li><strong>Schieb den Regler, bis der türkise Pfeil Ziel 1 erreicht.</strong> Welche Zahl brauchst du dafür?</li>
+            <li><strong>Jetzt Ziel 2. Lass <var>a</var>, wie es ist, und schieb den Regler von einem Ende zum anderen.</strong> Kommst du hin?</li>
+            <li><strong>Zieh an der Spitze von <var>a</var>, bis die blasse Gerade durch Ziel 2 läuft.</strong> Jetzt kommst du mit dem Regler hin.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Why was goal 2 out of reach for the arrow <Column Lang="Lang" X="2" Y="1" />? At the top, 2 has to become 1, and only the
+            number ½ does that. But at the bottom, the same number turns 1 into ½, and not into 2. A single number has to fit both. That
+            is why everything you can reach lies on the pale line through 0 and the tip of <var>a</var>. Goal 1 lies on it, and goal 2
+            does not.
+        </p>
+        <p>
+            A number that you multiply an arrow by is called a <dfn id="scalar">scalar</dfn>. The word is related to “scale”: the
+            arrow is drawn on another scale, like a map.
+        </p>
+    </En>
+    <De>
+        <p>
+            Warum war Ziel 2 für den Pfeil <Column Lang="Lang" X="2" Y="1" /> nicht zu erreichen? Oben muss aus der 2 eine 1 werden,
+            und das schafft nur die Zahl ½. Unten macht dieselbe Zahl aus der 1 aber ein ½ und keine 2. Eine einzige Zahl muss für
+            beide passen. Deshalb liegt alles, was du erreichen kannst, auf der blassen Geraden durch 0 und die Spitze von <var>a</var>.
+            Ziel 1 liegt darauf, Ziel 2 nicht.
+        </p>
+        <p>
+            Eine Zahl, mit der du einen Pfeil malnimmst, heißt <dfn id="scalar">Skalar</dfn>. Das Wort ist mit „Skala“ verwandt: Der
+            Pfeil wird in einem anderen Maßstab gezeichnet, wie eine Landkarte.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>You go 3 to the right and 1 down, and then 1 to the left and 4 up. Which single arrow leads directly to the end?</En>
+                <De>Du gehst 3 nach rechts und 1 nach unten, danach 1 nach links und 4 nach oben. Welcher einzelne Pfeil führt direkt ans Ende?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        2 to the right and 3 up. To the right it is <span class="keep">3 + (−1) = 2</span>, and up it is
+                        <span class="keep">−1 + 4 = 3</span>.
+                    </En>
+                    <De>
+                        2 nach rechts und 3 nach oben. Nach rechts sind es <span class="keep">3 + (−1) = 2</span>, nach oben
+                        <span class="keep">−1 + 4 = 3</span>.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Which arrow leads from the place <span class="keep">@Write.Place(Lang, new(1, 2))</span> to the place <span class="keep">@Write.Place(Lang, new(4, 1))</span>?</En>
+                <De>Welcher Pfeil führt vom Ort <span class="keep">@Write.Place(Lang, new(1, 2))</span> zum Ort <span class="keep">@Write.Place(Lang, new(4, 1))</span>?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        3 to the right and 1 down. Where you want to go, minus where you are: <span class="keep">4 − 1 = 3</span> and
+                        <span class="keep">1 − 2 = −1</span>.
+                    </En>
+                    <De>
+                        3 nach rechts und 1 nach unten. Wo du hinwillst, minus wo du bist: <span class="keep">4 − 1 = 3</span> und
+                        <span class="keep">1 − 2 = −1</span>.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>An arrow goes 1 to the right and 3 down. Where does −2 times this arrow go, and how long is it compared with the first one?</En>
+                <De>Ein Pfeil führt 1 nach rechts und 3 nach unten. Wohin führt −2 mal dieser Pfeil, und wie lang ist er im Vergleich zum ersten?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        2 to the left and 6 up, because <span class="keep">−2 · 1 = −2</span> and
+                        <span class="keep">−2 · (−3) = 6</span>. It is twice as long and points the other way.
+                    </En>
+                    <De>
+                        2 nach links und 6 nach oben, denn <span class="keep">−2 · 1 = −2</span> und
+                        <span class="keep">−2 · (−3) = 6</span>. Er ist doppelt so lang und zeigt in die andere Richtung.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                The arrow <var>a</var> has the numbers <math><msub><mi>a</mi><mn>1</mn></msub></math> at the top and <math><msub><mi>a</mi><mn>2</mn></msub></math> at the bottom.
+                To add two vectors, you add the numbers that stand at the same height:
+            </En>
+            <De>
+                Der Pfeil <var>a</var> hat oben die Zahl <math><msub><mi>a</mi><mn>1</mn></msub></math> und unten die Zahl <math><msub><mi>a</mi><mn>2</mn></msub></math>. Zwei
+                Vektoren addierst du, indem du die Zahlen addierst, die auf gleicher Höhe stehen:
+            </De>
+        </L>
+    </p>
+    @* In two lines, so that it fits on a phone. *@
+    <math display="block">
+        <mtable>
+            <mtr>
+                <mtd><mi>a</mi><mo>+</mo><mi>b</mi></mtd>
+                <mtd>
+                    <mo>=</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>a</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>a</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                    <mo>+</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>b</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                </mtd>
+            </mtr>
+            <mtr>
+                <mtd></mtd>
+                <mtd>
+                    <mo>=</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                </mtd>
+            </mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>To multiply a vector by a scalar <var>s</var>, you multiply both of its numbers by <var>s</var>:</En>
+            <De>Einen Vektor nimmst du mit einem Skalar <var>s</var> mal, indem du beide Zahlen mit <var>s</var> malnimmst:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mi>s</mi><mo>·</mo><mi>a</mi></mrow><mo>=</mo>
+        <mrow><mi>s</mi><mo>·</mo><mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>a</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>a</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow></mrow>
+        <mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>s</mi><mo>·</mo><msub><mi>a</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><mi>s</mi><mo>·</mo><msub><mi>a</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The order of adding does not matter. And subtracting is the same as adding an arrow that has been turned around:
+            </En>
+            <De>
+                Beim Addieren kommt es nicht auf die Reihenfolge an. Und Abziehen ist dasselbe, wie einen umgedrehten Pfeil zu
+                addieren:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mtable>
+            <mtr><mtd><mi>a</mi><mo>+</mo><mi>b</mi></mtd><mtd><mo>=</mo><mi>b</mi><mo>+</mo><mi>a</mi></mtd></mtr>
+            <mtr><mtd><mi>a</mi><mo>−</mo><mi>b</mi></mtd><mtd><mo>=</mo><mi>a</mi><mo>+</mo><mo>(</mo><mrow><mo>−</mo><mn>1</mn></mrow><mo>)</mo><mo>·</mo><mi>b</mi></mtd></mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                In many books, the letter itself shows that it stands for a vector and not for a number. It has a small arrow above it,
+                <math><mover><mi>a</mi><mo>→</mo></mover></math>, or it is printed in bold, <b>a</b>. Both mean the same as our
+                <var>a</var>.
+            </En>
+            <De>
+                In vielen Büchern sieht man schon dem Buchstaben an, dass er für einen Vektor steht und nicht für eine Zahl. Er hat einen
+                kleinen Pfeil über sich, <math><mover><mi>a</mi><mo>→</mo></mover></math>, oder er ist fett gedruckt, <b>a</b>. Beides
+                bedeutet dasselbe wie unser <var>a</var>.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>Two numbers describe an arrow: how far to the right, and how far up. They do not say where it begins.</li>
+            <li>You add arrows by going along them one after the other. Multiplying an arrow by a number can make it longer or shorter, and a negative number also turns it around.</li>
+            <li>However much you stretch a single arrow, you never leave its line. How far do you get with two? That is what <ChapterLink Lang="Lang" Slug="mixing" /> is about.</li>
+        </En>
+        <De>
+            <li>Zwei Zahlen beschreiben einen Pfeil: wie weit nach rechts und wie weit nach oben. Wo er anfängt, sagen sie nicht.</li>
+            <li>Pfeile addierst du, indem du sie nacheinander entlanggehst. Nimmst du einen Pfeil mit einer Zahl mal, kann er länger oder kürzer werden, und eine negative Zahl dreht ihn außerdem um.</li>
+            <li>Streck einen einzelnen Pfeil, so viel du willst: Seine Gerade verlässt du nie. Wie weit kommst du mit zweien? Darum geht es in <ChapterLink Lang="Lang" Slug="mixing" />.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="arrows" />

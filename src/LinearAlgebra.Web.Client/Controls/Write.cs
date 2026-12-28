@@ -38,10 +38,26 @@ public static class Write
         return $"({Number(lang, place.X, decimals)}{between}{Number(lang, place.Y, decimals)})";
     }
 
+    /// <summary>The same, but the place where the two axes cross is called 0, as in the text of the chapters.</summary>
+    public static string PlaceOrZero(Lang lang, Vector2D place) => Round(place.X, 2) == 0 && Round(place.Y, 2) == 0 ? "0" : Place(lang, place);
+
     /// <summary>Says how to get to a place, also for people who cannot see it: 2 to the right, 1 up.</summary>
-    public static string Way(Lang lang, Vector2D place) => lang.Pick(
-        $"{Size(lang, place.X)} to the {(place.X < 0 ? "left" : "right")}, {Size(lang, place.Y)} {(place.Y < 0 ? "down" : "up")}",
-        $"{Size(lang, place.X)} nach {(place.X < 0 ? "links" : "rechts")}, {Size(lang, place.Y)} nach {(place.Y < 0 ? "unten" : "oben")}");
+    public static string Way(Lang lang, Vector2D place, int decimals = 2) => $"{ToTheSide(lang, place.X, decimals)}, {Up(lang, place.Y, decimals)}";
+
+    /// <summary>Says for a sentence which way an arrow goes: 3 to the right and 2 down. What is 0 is left out, and without a length nothing is left.</summary>
+    public static string Steps(Lang lang, Vector2D way) => string.Join(lang.Pick(" and ", " und "), new[]
+    {
+        Round(way.X, 2) == 0 ? "" : ToTheSide(lang, way.X, 2),
+        Round(way.Y, 2) == 0 ? "" : Up(lang, way.Y, 2),
+    }.Where(part => part != ""));
+
+    private static string ToTheSide(Lang lang, double value, int decimals) => lang.Pick(
+        $"{Size(lang, value, decimals)} to the {(value < 0 ? "left" : "right")}",
+        $"{Size(lang, value, decimals)} nach {(value < 0 ? "links" : "rechts")}");
+
+    private static string Up(Lang lang, double value, int decimals) => lang.Pick(
+        $"{Size(lang, value, decimals)} {(value < 0 ? "down" : "up")}",
+        $"{Size(lang, value, decimals)} nach {(value < 0 ? "unten" : "oben")}");
 
     /// <summary>Writes a number as a part of a calculation, with brackets if it needs some: 2 + (−1), but −1 + 2.</summary>
     /// <param name="lang">The language of the page.</param>
@@ -89,7 +105,7 @@ public static class Write
     private static string Result(Lang lang, double exact, double shown) =>
         $"{(Math.Abs(shown - Round(exact, 2)) < 1e-9 ? "=" : "≈")}{Space}{Number(lang, exact)}";
 
-    private static string Size(Lang lang, double value) => Number(lang, Math.Abs(value));
+    private static string Size(Lang lang, double value, int decimals) => Number(lang, Math.Abs(value), decimals);
 
     // "+ 0.0" turns -0 into 0. Halves are rounded away from 0, as people learn it at school.
     private static double Round(double value, int decimals) => Math.Round(value, decimals, MidpointRounding.AwayFromZero) + 0.0;

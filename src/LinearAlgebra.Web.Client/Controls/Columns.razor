@@ -16,13 +16,13 @@
             }
             else
             {
-                <span class="number">@Write.Number(Lang, entry.Value.X)</span>
-                <span class="number">@Write.Number(Lang, entry.Value.Y)</span>
+                <span class="number">@Write.Number(Lang, entry.Value.X, Decimals)</span>
+                <span class="number">@Write.Number(Lang, entry.Value.Y, Decimals)</span>
             }
         </div>
     }
 </div>
-@if (CanChange)
+@if (CanChange && !Refused.HasDelegate)
 {
     <p class="refused" role="status">@_refused</p>
 }
@@ -54,6 +54,17 @@
     [Parameter]
     public EventCallback<(int Column, Vector2D Value)> Changed { get; set; }
 
+    /// <summary>At most so many decimals, if it can only be read. More than two are needed when a product has to be exact.</summary>
+    [Parameter]
+    public int Decimals { get; set; } = 2;
+
+    /// <summary>
+    /// Called with what is wrong with a typed text, or with null. Whoever listens has to show it, for example in one line for several
+    /// boxes. Otherwise it stands below the box.
+    /// </summary>
+    [Parameter]
+    public EventCallback<string?> Refused { get; set; }
+
     private Area Limits => Within ?? new(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
 
     // "Matrix. First arrow: 2 to the right, 1 up. ..." says more than four numbers in a row.
@@ -61,10 +72,14 @@
     {
         get
         {
-            string columns = string.Join(" ", All.Select(entry => $"{entry.Word}: {Write.Way(Lang, entry.Value)}."));
+            string columns = string.Join(" ", All.Select(entry => $"{entry.Word}: {Write.Way(Lang, entry.Value, Decimals)}."));
             return All.Count == 1 ? columns : $"{Label}. {columns}";
         }
     }
 
-    private void Tell(string? refused) => _refused = refused;
+    private Task Tell(string? refused)
+    {
+        _refused = refused;
+        return Refused.InvokeAsync(refused);
+    }
 }

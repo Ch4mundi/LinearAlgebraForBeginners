@@ -24,7 +24,7 @@ for (const chapter of chapters) {
     await run(`${chapter}.mjs`, base);
 }
 console.log(failures === 0
-    ? `PASSED all: the self-check page and ${chapters.length} published chapters`
+    ? `PASSED all: the self-check page and ${chapters.length} published ${chapters.length === 1 ? 'chapter' : 'chapters'}`
     : `FAILED all: ${failures} of ${1 + 3 * chapters.length} tests, see above`);
 process.exit(failures === 0 ? 0 : 1);
 
@@ -36,7 +36,12 @@ async function publishedChapters() {
         console.log(`FAILED all\n  - ${base}/en answers with status ${response.status} and has no list of chapters`);
         process.exit(1);
     }
-    return [...list.matchAll(/href="en\/([a-z-]+)"/g)].map(([, slug]) => slug).filter(slug => slug !== 'glossary');
+    const slugs = [...list.matchAll(/href="en\/([a-z-]+)"/g)].map(([, slug]) => slug).filter(slug => slug !== 'glossary');
+    if (slugs.length === 0) {
+        console.log(`FAILED all\n  - ${base}/en has no link to any chapter, so there is nothing to try`);
+        process.exit(1);
+    }
+    return slugs;
 }
 
 async function run(script, address) {

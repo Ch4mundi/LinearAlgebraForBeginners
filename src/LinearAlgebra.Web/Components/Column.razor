@@ -1,0 +1,18 @@
+@* An arrow in the text, as a small column: <Column Lang="Lang" X="3" Y="-2" />. A place is written with Write.Place, never like this. *@
+
+<math aria-label="@Write.Way(Lang, new Vector2D(X, Y))"><mrow><mo>(</mo><mtable class="matrix"><mtr><mtd>@Number(X)</mtd></mtr><mtr><mtd>@Number(Y)</mtd></mtr></mtable><mo>)</mo></mrow></math>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>How far to the right.</summary>
+    [Parameter, EditorRequired]
+    public double X { get; set; }
+
+    /// <summary>How far up.</summary>
+    [Parameter, EditorRequired]
+    public double Y { get; set; }
+
+    private MarkupString Number(double value) => new(value < 0 ? $"<mrow><mo>−</mo><mn>{Write.Number(Lang, -value)}</mn></mrow>" : $"<mn>{Write.Number(Lang, value)}</mn>");
+}

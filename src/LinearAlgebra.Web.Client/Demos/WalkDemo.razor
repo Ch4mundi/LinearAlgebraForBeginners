@@ -1,0 +1,121 @@
+@* "One after the other": along one arrow, and from its end along the other one. The sum leads there directly, and the order does not
+   matter. The rules are in Walk.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="walk" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: one after the other", "Experiment: Eins nach dem anderen")">
+    <div id="@PlaneId" class="plane pinned" style="--shape: 1.25; --shape-narrow: 1.15"></div>
+    <div class="controls">
+        <div>
+            <div class="equation">
+                <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="_walk.A" ValueChanged="a => Set(_walk with { A = a })" Within="Walk.LimitsOfA" Refused="Tell" />
+                <span aria-hidden="true">+</span>
+                <ColumnBox Lang="Lang" Word="b" Colour="Colour.Second" Value="_walk.B" ValueChanged="b => Set(_walk with { B = b })" Within="Walk.LimitsOfB" Refused="Tell" />
+                <span aria-hidden="true">=</span>
+                <ColumnBox Lang="Lang" Word="a + b" Colour="Colour.Result" Value="_walk.End" />
+            </div>
+            <p class="refused" role="status">@_refused</p>
+        </div>
+        <fieldset class="choice">
+            <legend>@Lang.Pick("In which order?", "In welcher Reihenfolge?")</legend>
+            <label>
+                <input type="radio" name="walk-order" checked="@(!_walk.IsBFirst)" @onchange="() => Set(_walk with { IsBFirst = false })" />
+                @Lang.Pick("first a, then b", "erst a, dann b")
+            </label>
+            <label>
+                <input type="radio" name="walk-order" checked="@_walk.IsBFirst" @onchange="() => Set(_walk with { IsBFirst = true })" />
+                @Lang.Pick("first b, then a", "erst b, dann a")
+            </label>
+        </fieldset>
+        <div class="presets">
+            <button type="button" @onclick="Go">@Lang.Pick("Walk", "Loslaufen")</button>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 5">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _walk.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "walk-plane";
+
+    private Walk _walk = Walk.Beginning;
+    private string? _refused;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _a, _b;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Walk.Area, Lang.Pick(
+            "A grid with two arrows, one after the other. A third one leads from 0 to the end of both. There is a goal 1 to the left and 3 up.",
+            "Ein Gitter mit zwei Pfeilen, einer nach dem anderen. Ein dritter führt von 0 zum Ende von beiden. Das Ziel liegt 1 nach links und 3 nach oben.")));
+        Draw(_walk);
+        // A ring is at a place, but what counts here is the arrow. So a screen reader says its numbers.
+        _a = _plane.AddHandle(Lang.Pick("tip of a", "Spitze von a"), _walk.StartOfA + _walk.A, Colour.First, Track.Free(Walk.Snap), place => Set(_walk.EndAAt(place)), _ => Write.Way(Lang, _walk.A));
+        _b = _plane.AddHandle(Lang.Pick("tip of b", "Spitze von b"), _walk.StartOfB + _walk.B, Colour.Second, Track.Free(Walk.Snap), place => Set(_walk.EndBAt(place)), _ => Write.Way(Lang, _walk.B));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    private void Set(Walk walk)
+    {
+        _motion?.Stop();
+        _walk = walk;
+        Draw(walk);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    private void Tell(string? refused) => _refused = refused;
+
+    // The dot stays at the end. Whoever prefers less motion sees only that.
+    private void Go() => _motion?.Run(1.6, share => _plane?.DrawLabel("walker", _walk.After(share), "", Colour.Chalk));
+
+    private void Draw(Walk walk)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawGoal("goal", Walk.Goal, Lang.Pick("goal", "Ziel"), walk.IsAtGoal);
+
+        // They have to go first: what is replaced keeps its layer.
+        foreach (string name in (string[])["a before", "b before", "sum", "a", "b", "walker"])
+        {
+            _plane.Remove(name);
+        }
+
+        foreach (Walk.Piece piece in walk.Pieces())
+        {
+            _plane.DrawArrow(piece.Name, piece.From, piece.To, piece.Colour, piece.Label, piece.IsFaint, piece.LabelAt);
+        }
+
+        _a?.MoveTo(walk.StartOfA + walk.A);
+        _b?.MoveTo(walk.StartOfB + walk.B);
+    }
+}

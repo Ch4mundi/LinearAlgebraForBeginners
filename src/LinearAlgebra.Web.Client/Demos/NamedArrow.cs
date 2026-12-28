@@ -16,7 +16,12 @@ public readonly record struct NamedArrow(string Label, Vector2D Place, Colour Co
     /// <remarks>
     /// For one group of arrows on a plane, and always with the same number of arrows. One that needs no name gets the label "".
     /// </remarks>
-    public static void Draw(Plane plane, params ReadOnlySpan<NamedArrow> arrows)
+    public static void Draw(Plane plane, params ReadOnlySpan<NamedArrow> arrows) => Draw(plane, arrows, areNamesBeside: false);
+
+    /// <summary>The same, for arrows on a line that goes on beyond their points: all names stand beside them, and it does not cross them out.</summary>
+    public static void DrawOnLine(Plane plane, params ReadOnlySpan<NamedArrow> arrows) => Draw(plane, arrows, areNamesBeside: true);
+
+    private static void Draw(Plane plane, ReadOnlySpan<NamedArrow> arrows, bool areNamesBeside)
     {
         // They have to go first: what is replaced keeps its layer.
         for (int i = 0; i < arrows.Length; i++)
@@ -27,7 +32,7 @@ public readonly record struct NamedArrow(string Label, Vector2D Place, Colour Co
         int count = 0;
         foreach ((string label, bool isBeside, NamedArrow arrow) in Arrange(arrows))
         {
-            plane.DrawArrow($"arrow {count}", Vector2D.Zero, arrow.Place, arrow.Colour, label, isLabelBeside: isBeside);
+            plane.DrawArrow($"arrow {count}", Vector2D.Zero, arrow.Place, arrow.Colour, label, labelAt: isBeside || areNamesBeside ? LabelAt.Beside : LabelAt.Beyond);
             count++;
         }
     }

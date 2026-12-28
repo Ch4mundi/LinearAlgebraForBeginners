@@ -36,7 +36,19 @@ public static class Glossary
     public const string Slug = "glossary";
 
     /// <summary>All entries, in the order in which the chapters explain them. As long as there is none, no page links to the glossary.</summary>
-    public static IReadOnlyList<GlossaryEntry> All { get; } = [];
+    public static IReadOnlyList<GlossaryEntry> All { get; } =
+    [
+        new("arrows", "vector",
+            WordEn: "Vector",
+            WordDe: "Vektor",
+            TextEn: "An arrow that says how far to go and in which direction, but not where to begin. It is written as two or more numbers, one above the other.",
+            TextDe: "Ein Pfeil, der sagt, wie weit es geht und in welche Richtung, aber nicht, wo er anfängt. Man schreibt ihn als zwei oder mehr Zahlen übereinander."),
+        new("arrows", "scalar",
+            WordEn: "Scalar",
+            WordDe: "Skalar",
+            TextEn: "A number that a vector is multiplied by. It can make the arrow longer or shorter, and if it is negative, it also turns the arrow around.",
+            TextDe: "Eine Zahl, mit der ein Vektor malgenommen wird. Sie kann den Pfeil länger oder kürzer machen, und wenn sie negativ ist, dreht sie ihn außerdem um."),
+    ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>
     public static IEnumerable<GlossaryEntry> Sorted(Lang lang) => All.OrderBy(entry => entry.Word(lang), Order(lang));

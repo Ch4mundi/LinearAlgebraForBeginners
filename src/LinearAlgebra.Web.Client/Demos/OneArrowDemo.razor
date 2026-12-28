@@ -1,0 +1,126 @@
+@* "The same arrow somewhere else": one arrow with a ring at each end. Whoever moves its beginning takes the whole arrow along, and its
+   two numbers stay. The rules are in OneArrow.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="one-arrow" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: the same arrow somewhere else", "Experiment: Derselbe Pfeil an einem anderen Ort")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div>
+            <div class="equation" style="--field: 5rem">
+                <ColumnBox Lang="Lang" Word="@Lang.Pick("arrow", "Pfeil")" Colour="Colour.Chalk" Value="_arrow.Way" ValueChanged="way => Set(_arrow with { Way = way })"
+                           Within="_arrow.WaysFromHere" Refused="Tell" />
+                @* The fields say this to a screen reader themselves. *@
+                <span class="meaning" aria-hidden="true">
+                    <span>@Lang.Pick("to the right", "nach rechts")</span>
+                    <span>@Lang.Pick("up", "nach oben")</span>
+                </span>
+            </div>
+            <p class="refused" role="status">@(_refused ?? Hint)</p>
+        </div>
+        <div class="presets">
+            @foreach (Vector2D place in OneArrow.Places)
+            {
+                <button type="button" class="quiet" disabled="@(!_isReady || !_arrow.FitsFrom(place))" @onclick="() => BeginAt(place)">
+                    @Lang.Pick($"Begin at {Write.PlaceOrZero(Lang, place)}", $"Bei {Write.PlaceOrZero(Lang, place)} anfangen")
+                </button>
+            }
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 4">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@_arrow.Sentence(Lang)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "one-arrow-plane";
+
+    private OneArrow _arrow = OneArrow.Beginning;
+    private string? _refused;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _from, _to;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string? Hint => OneArrow.Places.All(_arrow.FitsFrom) ? null : Lang.Pick(
+        "Where a button is faded, this arrow would not fit into the picture.",
+        "Wo ein Knopf blass ist, passt dieser Pfeil nicht ins Bild.");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, OneArrow.Area, Lang.Pick(
+            "A grid with one arrow. Two dashed lines show how far it leads to the right or left, and how far up or down.",
+            "Ein Gitter mit einem Pfeil. Zwei gestrichelte Linien zeigen, wie weit er nach rechts oder links und wie weit er nach oben oder unten führt.")));
+        Draw(_arrow);
+        // The end comes last and lies on top: from an arrow without length, a new one can be pulled out.
+        _from = _plane.AddHandle(Lang.Pick("beginning of the arrow", "Anfang des Pfeils"), _arrow.From, Colour.Chalk, Track.Free(OneArrow.Snap, OneArrow.Area), place => Set(_arrow.BeginAt(place)));
+        _to = _plane.AddHandle(Lang.Pick("tip of the arrow", "Spitze des Pfeils"), _arrow.To, Colour.Chalk, Track.Free(OneArrow.Snap, OneArrow.Area), place => Set(_arrow.EndAt(place)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    private void Set(OneArrow arrow)
+    {
+        _motion?.Stop();
+        _arrow = arrow;
+        Draw(arrow);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    private void Tell(string? refused) => _refused = refused;
+
+    // The arrow glides there without turning, so one sees that it stays the same. The numbers are those of the end all the time.
+    private void BeginAt(Vector2D place)
+    {
+        _motion?.Finish();
+        Vector2D before = _arrow.From;
+        _arrow = _arrow.BeginAt(place);
+        _motion?.Run(0.8, share => Draw(_arrow with { From = before + share * (_arrow.From - before) }));
+    }
+
+    private void Draw(OneArrow arrow)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        (Vector2D from, Vector2D way, Vector2D to) = (arrow.From, arrow.Way, arrow.To);
+        // They have to go first: what is replaced keeps its layer.
+        foreach (string name in (string[])["right", "up", "arrow"])
+        {
+            _plane.Remove(name);
+        }
+
+        // If it leads only to the side, or only up, it is its own dashed line.
+        if (way.X != 0 && way.Y != 0)
+        {
+            var corner = new Vector2D(to.X, from.Y);
+            LabelAt outside = way.X * way.Y > 0 ? LabelAt.Right : LabelAt.Left;
+            _plane.DrawArrow("right", from, corner, Colour.Chalk, Write.Number(Lang, way.X), isFaint: true, outside);
+            _plane.DrawArrow("up", corner, to, Colour.Chalk, Write.Number(Lang, way.Y), isFaint: true, outside);
+        }
+
+        _plane.DrawArrow("arrow", from, to, Colour.Chalk);
+        _from?.MoveTo(from); // both, because whatever changed may have stopped a movement halfway
+        _to?.MoveTo(to);
+    }
+}

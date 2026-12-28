@@ -371,6 +371,23 @@ button:disabled {
     border: 0;
 }
 
+/* <fieldset class="experiment beside">: in a wide window the controls stand beside the plane, and the sentence below both. So the
+   visitor sees at once what they change and what follows from it, also on a small laptop. */
+@media (min-width: 64rem) {
+    .experiment.beside {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+        column-gap: var(--space-l);
+    }
+
+    .experiment.beside > .controls {
+        align-content: start;
+    }
+
+    .experiment.beside > .reading {
+        grid-column: 1 / -1;
+    }
+}
+
 /* Both lie on each other: the sentence of a demo, still invisible, and what stands there until the demo is ready (DemoLoading.razor). */
 .same-place {
     display: grid;
@@ -403,6 +420,98 @@ button:disabled {
     min-width: 8.5rem; /* the same for "Play" and "Stop", so nothing next to it moves */
 }
 
+/* One of several possibilities: <fieldset class="choice"> with a <legend> and radio buttons in their <label>. */
+.choice {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-l);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.choice legend {
+    padding: 0;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.choice label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 2.75rem; /* large enough for a finger */
+    cursor: pointer;
+}
+
+.choice input {
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    border: 2px solid var(--chalk-soft);
+    border-radius: 50%;
+    cursor: inherit;
+}
+
+.choice input:checked {
+    border-color: var(--chalk);
+    background: radial-gradient(circle, var(--chalk) 45%, transparent 55%);
+}
+
+@media (forced-colors: active) {
+    .choice input {
+        appearance: auto; /* the visitor's own colours would hide the drawn one */
+    }
+}
+
+/* Columns in a row, with signs between them: a + b = c. The columns get as narrow as they have to, so that it stays on one line. */
+.equation {
+    --field: 4rem;
+    --column-font: 1.5rem;
+
+    display: flex;
+    align-items: end;
+    gap: var(--space-xs);
+}
+
+.equation > div {
+    min-width: 0;
+}
+
+.equation > span {
+    display: grid;
+    align-items: center;
+    height: calc(2 * 2.75rem + var(--space-xs)); /* the middle of the numbers */
+    font: 600 var(--column-font)/1 var(--font-ui);
+    white-space: nowrap;
+}
+
+/* What the two numbers of a column mean, beside them. */
+.equation > .meaning {
+    grid-template-rows: 1fr 1fr;
+    gap: var(--space-xs);
+    color: var(--chalk-soft);
+    font: 1rem/1.4 var(--font-ui);
+}
+
+@media (max-width: 45rem) {
+    .equation {
+        --column-font: 1.25rem;
+        gap: 0.2rem;
+    }
+}
+
+/* One line for what is wrong with a typed text, or for a hint. Its place is there before there is something to say, so that nothing
+   jumps while somebody is typing. */
+.refused {
+    min-height: 3em;
+    margin-top: var(--space-xs);
+    color: var(--chalk);
+    font: var(--text-s)/1.5 var(--font-ui);
+}
+
 /* The sentence that changes with the controls. It has room for its longest form, so that nothing below it jumps. An experiment with
    long sentences sets --lines and --lines-narrow. */
 .reading {
@@ -416,16 +525,23 @@ button:disabled {
     .reading {
         min-height: calc(var(--lines-narrow, 2) * 1.5em); /* most sentences need two lines here */
     }
-}
 
-/* In the narrowest windows, "The experiment is loading" already needs three lines. */
-@media (max-width: 22rem) {
-    .reading {
-        min-height: calc(max(var(--lines-narrow, 2), 3) * 1.5em);
+    /* A sentence that begins on a new line, so that calculations stand below each other. A little smaller, each fits into one line. */
+    .reading .line {
+        display: block;
+        font-size: var(--text-m);
     }
 }
 
-/* The plane (js/plane.js). It has its height before anything is drawn. An experiment that shows a square part can set --shape.
+/* In the narrowest windows, everything needs one line more, even "The experiment is loading". */
+@media (max-width: 22rem) {
+    .reading {
+        min-height: calc((var(--lines-narrow, 2) + 1) * 1.5em);
+    }
+}
+
+/* The plane (js/plane.js). It has its height before anything is drawn. An experiment that shows a square part can set --shape,
+   and --shape-narrow if the names above the highest places need more room on a phone.
    Only inside an experiment: the picture on the start page has planes of its own. */
 .experiment .plane {
     position: relative;
@@ -435,6 +551,12 @@ button:disabled {
     -webkit-user-select: none;
     user-select: none;
     forced-color-adjust: none; /* the colours are the names of the arrows */
+}
+
+@media (max-width: 45rem) {
+    .experiment .plane {
+        aspect-ratio: var(--shape-narrow, var(--shape, 4 / 3));
+    }
 }
 
 .plane canvas {

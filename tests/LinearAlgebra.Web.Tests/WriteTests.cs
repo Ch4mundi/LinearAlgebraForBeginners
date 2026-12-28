@@ -52,6 +52,22 @@ public class WriteTests
         Assert.That(Write.Place(Lang.De, new Vector2D(x, y)), Is.EqualTo(Keep(german)));
     }
 
+    [TestCase(0, 0, "0")]
+    [TestCase(-0.001, 0, "0")]
+    [TestCase(0, 2, "(0,_2)")]
+    public void WhereTheAxesCrossThePlaceIsCalled0(double x, double y, string english) =>
+        Assert.That(Write.PlaceOrZero(Lang.En, new Vector2D(x, y)), Is.EqualTo(Keep(english)));
+
+    [TestCase(3, -2, "3 to the right and 2 down", "3 nach rechts und 2 nach unten")]
+    [TestCase(-0.5, 0, "0.5 to the left", "0,5 nach links")]
+    [TestCase(0, 1, "1 up", "1 nach oben")]
+    [TestCase(0, 0, "", "")]
+    public void InASentenceAWayLeavesOutWhatIsNotGone(double x, double y, string english, string german)
+    {
+        Assert.That(Write.Steps(Lang.En, new Vector2D(x, y)), Is.EqualTo(english));
+        Assert.That(Write.Steps(Lang.De, new Vector2D(x, y)), Is.EqualTo(german));
+    }
+
     [TestCase(2, 1, "2 to the right, 1 up", "2 nach rechts, 1 nach oben")]
     [TestCase(-0.5, -1.25, "0.5 to the left, 1.25 down", "0,5 nach links, 1,25 nach unten")]
     public void AWayIsSaidInWords(double x, double y, string english, string german)

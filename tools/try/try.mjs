@@ -157,7 +157,7 @@ class Page {
         }
     }
 
-    /** After the test: whether anything has jumped meanwhile. */
+    /** After the test, and before the page is left: whether anything has jumped meanwhile. */
     async lookBack() {
         for (const problem of await this.ask('jumps')) {
             this.report(problem);
@@ -220,6 +220,7 @@ class Page {
 
     /** Goes to the start page by the name of the site, for example in the middle of a movement. What fails then is reported as well. */
     async leave() {
+        await this.lookBack(); // afterwards the experiments are gone
         await this.click(await this.ask('home'), 'the name of the site');
         if (!await this.wait(() => this.ask('hasLeft'), hasLeft => hasLeft)) {
             this.report('the name of the site does not lead to the start page');

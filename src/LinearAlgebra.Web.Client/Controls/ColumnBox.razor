@@ -2,7 +2,7 @@
    <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" @bind-Value="_a" /> *@
 
 <div>
-    <Columns Lang="Lang" Label="@Word" CanChange="ValueChanged.HasDelegate" Within="Within" All="One" Changed="Change" />
+    <Columns Lang="Lang" Label="@Word" CanChange="ValueChanged.HasDelegate" Within="Within" All="One" Changed="Change" Decimals="Decimals" Refused="Refused" />
 </div>
 
 @code {
@@ -25,6 +25,14 @@
     /// <summary>The numbers that are accepted, as in Track.Free.</summary>
     [Parameter]
     public Area? Within { get; set; }
+
+    /// <summary>At most so many decimals, if it can only be read.</summary>
+    [Parameter]
+    public int Decimals { get; set; } = 2;
+
+    /// <summary>Called with what is wrong with a typed text, or with null. Without it, the text stands below this box.</summary>
+    [Parameter]
+    public EventCallback<string?> Refused { get; set; }
 
     private Columns.Entry[] One => [new(Word, Colour, Value)];
 

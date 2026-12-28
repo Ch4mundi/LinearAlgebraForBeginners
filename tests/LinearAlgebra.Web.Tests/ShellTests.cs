@@ -374,6 +374,23 @@ public class ShellTests
         }
     }
 
+    // "Vector" before the sentence that says what a vector is would leave a beginner behind.
+    [Test]
+    public async Task NoWordIsUsedBeforeItIsExplained()
+    {
+        foreach (Lang lang in Enum.GetValues<Lang>())
+        {
+            foreach (GlossaryEntry entry in Glossary.All)
+            {
+                using HttpResponseMessage response = await Get($"/LinearAlgebra/{lang.Code()}/{entry.Slug}");
+                string main = Matches(await ReadHtml(response), "(?s)<main[^>]*>(.*)</main>").Single();
+                string before = Regex.Replace(main[..main.IndexOf($"<dfn id=\"{entry.Id}\">", StringComparison.Ordinal)], "<[^>]*>", " ");
+
+                Assert.That(before, Does.Not.Match($@"(?i)\b{Regex.Escape(entry.Word(lang))}"), $"{entry.Word(lang)} in {entry.Slug}, {lang}");
+            }
+        }
+    }
+
     [Test]
     public void EveryPageAddressStartsWithTheLanguage()
     {

@@ -1,0 +1,103 @@
+@* "Longer, shorter, turned around": a number times an arrow. Every result lies on the line through 0 and the arrow. The rules are in
+   Stretch.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="stretch" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: longer, shorter, turned around", "Experiment: Länger, kürzer, umgedreht")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div class="equation" style="--field: 5.5rem">
+            <span aria-hidden="true">@Factor ·</span>
+            <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="_stretch.A" />
+            <span aria-hidden="true">=</span>
+            <ColumnBox Lang="Lang" Word="@($"{Factor} · a")" Colour="Colour.Result" Value="_stretch.Result" Decimals="Stretch.Decimals" />
+        </div>
+        <div>
+            <Slider Lang="Lang" Label="@Lang.Pick("Multiply a by", "Nimm a mal")" Colour="Colour.Result" Min="-Stretch.Largest" Max="Stretch.Largest" Step="Stretch.Step"
+                    Text="@Factor" Value="_stretch.Factor" ValueChanged="factor => Set(_stretch with { Factor = factor })" />
+            <div class="presets">
+                <button type="button" class="quiet" @onclick="() => GoTo(2)">@Lang.Pick("times 2", "mal 2")</button>
+                <button type="button" class="quiet" @onclick="() => GoTo(0.5)">@Lang.Pick("times ½", "mal ½")</button>
+                <button type="button" class="quiet" @onclick="() => GoTo(-1)">@Lang.Pick("times −1", "mal −1")</button>
+            </div>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 5">
+        <DemoLoading Lang="Lang" IsReady="_isReady">@_stretch.Sentence(Lang)</DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "stretch-plane";
+
+    private Stretch _stretch = Stretch.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _a;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Factor => Write.Number(Lang, _stretch.Factor);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Stretch.Area, Lang.Pick(
+            "A grid with an arrow from 0, and what a number makes of it. Both lie on a pale line through 0. One goal is 3 to the left and 1.5 down, the other one 1 to the right and 2 up.",
+            "Ein Gitter mit einem Pfeil ab 0 und dem, was eine Zahl aus ihm macht. Beide liegen auf einer blassen Geraden durch 0. Ein Ziel liegt 3 nach links und 1,5 nach unten, das andere 1 nach rechts und 2 nach oben.")));
+        Draw(_stretch);
+        _a = _plane.AddHandle(Lang.Pick("tip of a", "Spitze von a"), _stretch.A, Colour.First, Track.Free(Stretch.Snap, Stretch.Limits), a => Set(_stretch with { A = a }));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    private void Set(Stretch stretch)
+    {
+        _motion?.Stop();
+        _stretch = stretch;
+        Draw(stretch);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // On the way the result grows or shrinks along its line. The numbers are those of the end all the time.
+    private void GoTo(double factor)
+    {
+        _motion?.Finish();
+        double before = _stretch.Factor;
+        _stretch = _stretch with { Factor = factor };
+        _motion?.Run(0.8, share => Draw(_stretch with { Factor = before + share * (factor - before) }));
+    }
+
+    private void Draw(Stretch stretch)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawLine("line", Vector2D.Zero, stretch.A, Colour.ChalkSoft);
+        foreach ((int i, Vector2D goal) in Stretch.Goals.Index())
+        {
+            _plane.DrawGoal($"goal {i}", goal, $"{Lang.Pick("goal", "Ziel")} {i + 1}", stretch.IsAt(goal));
+        }
+
+        NamedArrow.DrawOnLine(_plane, new("a", stretch.A, Colour.First), new($"{Factor} · a", stretch.Result, Colour.Result));
+        _a?.MoveTo(stretch.A);
+    }
+}

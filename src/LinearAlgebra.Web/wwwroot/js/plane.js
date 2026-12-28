@@ -55,9 +55,9 @@ export function create(id, description, locale, xMin, yMin, xMax, yMax, grid) {
     }
 }
 
-/** With "isBeside", the label does not stand beyond the point of the arrow, but beside it. */
-export function updateArrow(id, name, fromX, fromY, toX, toY, colour, label, isBeside, isFaint) {
-    planes.get(id)?.set(name, { kind: 'arrow', from: [fromX, fromY], to: [toX, toY], colour, label, isBeside, isFaint });
+/** The label stands "beyond" the point of the arrow or "beside" it, or at its middle: on its "left" or "right", seen along the arrow. */
+export function updateArrow(id, name, fromX, fromY, toX, toY, colour, label, labelAt, isFaint) {
+    planes.get(id)?.set(name, { kind: 'arrow', from: [fromX, fromY], to: [toX, toY], colour, label, labelAt, isFaint });
 }
 
 /**
@@ -692,7 +692,7 @@ class Plane {
         context.stroke();
     }
 
-    #drawName({ kind, label, from, to, at, radius, colour, isBeside, hasDot }, place, { width, height }, names) {
+    #drawName({ kind, label, from, to, at, radius, colour, labelAt, hasDot }, place, { width, height }, names) {
         if (!label) {
             return;
         }
@@ -703,13 +703,20 @@ class Plane {
         const [halfWidth, halfHeight] = [context.measureText(label).width / 2, NAME_SIZE * 0.55];
 
         // From where the name is pushed away, how far and into which direction.
-        let point, distance, right, down;
+        let point, distance, right, down, middle;
         if (kind === 'arrow') {
             const start = place(from);
             point = place(to);
             const length = Math.hypot(point[0] - start[0], point[1] - start[1]);
             [right, down] = length > 1 ? [(point[0] - start[0]) / length, (point[1] - start[1]) / length] : [0.7, -0.7];
             distance = NAME_DISTANCE;
+            if (length > 1 && (labelAt === 'left' || labelAt === 'right')) {
+                const aside = labelAt === 'left' ? [down, -right] : [-down, right];
+                const reach = ([right, down]) => Math.abs(right) * halfWidth + Math.abs(down) * halfHeight; // of the name in this direction
+                // Beside a short arrow, the rings at its ends need the room.
+                const gap = length / 2 > reach([right, down]) + NAME_DISTANCE ? NAME_BORDER / 2 + 2 : NAME_DISTANCE;
+                middle = [0, 1].map(i => (start[i] + point[i]) / 2 + aside[i] * (gap + reach(aside)));
+            }
         } else if (kind === 'angle') {
             point = place(at);
             [right, down] = [Math.cos((from + to) / 2), -Math.sin((from + to) / 2)];
@@ -750,7 +757,8 @@ class Plane {
         const [oneSide, otherSide] = [middleOf(side), middleOf(side.map(part => -part))];
         const isFree = ([x, y]) => names.every(name =>
             Math.abs(x - name.x) > halfWidth + name.halfWidth + EDGE || Math.abs(y - name.y) > halfHeight + name.halfHeight);
-        const wanted = isBeside ? [oneSide, otherSide, beyond] : [beyond, oneSide, otherSide];
+        const atPoint = labelAt === 'beside' ? [oneSide, otherSide, beyond] : [beyond, oneSide, otherSide];
+        const wanted = middle ? [[keep(middle[0], halfWidth, width), keep(middle[1], halfHeight, height)], ...atPoint] : atPoint;
         const [x, y] = wanted.find(isFree) ?? wanted[0];
         names.push({ x, y, halfWidth, halfHeight });
         this.#write(label, x - halfWidth, y, colour, NAME_BORDER);

@@ -392,6 +392,14 @@ class Experiment {
         return this.#ask('isGoalReached', place, colour);
     }
 
+    /**
+     * Whether the streets of these two arrows can be seen, and no others: lines along both of them, one arrow apart, and nothing in the
+     * middle between them. If the arrows lie on one line, only this line is there. For pairs whose streets are not too close together.
+     */
+    hasStreets(first, second) {
+        return this.#ask('hasStreets', first, second);
+    }
+
     /** Waits for an arrow and reports if it does not come. */
     async expectArrow(colour, from, to) {
         await this.#expectOnBoard(() => this.hasArrow(colour, from, to), `there is no arrow in the colour "${colour}" from ${from.join(' | ')} to ${to.join(' | ')}`);
@@ -406,6 +414,11 @@ class Experiment {
     async expectName(label, colour, from, to = from) {
         const where = from === to ? from.join(' | ') : `the way from ${from.join(' | ')} to ${to.join(' | ')}`;
         await this.#expectOnBoard(() => this.hasName(label, colour, from, to), `there is no name "${label}" in the colour "${colour}" beside ${where}`);
+    }
+
+    /** Waits for the streets of two arrows and reports if they do not come. */
+    async expectStreets(first, second) {
+        await this.#expectOnBoard(() => this.hasStreets(first, second), `the streets on the plane are not those of the arrows ${first.join(' | ')} and ${second.join(' | ')}`);
     }
 
     /**
@@ -521,10 +534,10 @@ function eyes() {
     const layout = async name => {
         const plane = demoOf(name).querySelector('.plane');
         const { visible } = await import(new URL('js/plane.js', document.baseURI)); // the same module that has drawn the plane
-        const [xMin, , xMax, yMax] = visible(plane.id);
+        const [xMin, yMin, xMax, yMax] = visible(plane.id);
         const { left, top, width } = plane.querySelector('canvas').getBoundingClientRect();
         const scale = width / (xMax - xMin);
-        return { scale, left: left - xMin * scale, top: top + yMax * scale, plane };
+        return { scale, left: left - xMin * scale, top: top + yMax * scale, plane, area: { xMin, yMin, xMax, yMax } };
     };
     const toPixels = ([x, y], { scale, left, top }) => [left + x * scale, top - y * scale];
     const middleOf = element => {
@@ -543,7 +556,7 @@ function eyes() {
 
     /** Reads the canvas once and returns a function that looks for a colour at a place of the plane. */
     const look = async (name, colour) => {
-        const { scale, left, top, plane } = await layout(name);
+        const { scale, left, top, plane, area } = await layout(name);
         const canvas = plane.querySelector('canvas');
         const box = canvas.getBoundingClientRect();
         const ratio = canvas.width / box.width;
@@ -574,7 +587,7 @@ function eyes() {
             const shown = data[first + 3] / 255; // the board lies below the canvas
             return Math.abs(shown - opacity) < 0.1 && channels.every((channel, i) => Math.abs(data[first + i] - channel) < NEARLY);
         };
-        return { has, shows, scale };
+        return { has, shows, scale, area };
     };
     const along = ([x1, y1], [x2, y2], share) => [x1 + share * (x2 - x1), y1 + share * (y2 - y1)];
     const shares = (first, last, count) => Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
@@ -704,6 +717,26 @@ function eyes() {
             const { has } = await look(name, colour);
             const all = shares(0.1, 0.9, 40);
             return all.filter(share => has(along(from, to, share), 1)).length > 0.4 * all.length;
+        },
+        hasStreets: async (name, first, second) => {
+            const { has, area: { xMin, yMin, xMax, yMax } } = await look(name, 'board-grid-moved');
+            const isInside = ([x, y]) => x > xMin + 0.1 && x < xMax - 0.1 && y > yMin + 0.1 && y < yMax - 0.1;
+            const above = await Promise.all(['first', 'second', 'result', 'chalk'].map(colour => look(name, colour)));
+            const isCovered = place => above.some(({ has }) => has(place, 4));
+            // How much of a line without ends can be seen, apart from what arrows, dots and names cover. Other streets cross it.
+            const seen = ([x, y], [right, up]) => {
+                const all = shares(-20, 20, 1601).map(way => way / Math.hypot(right, up)).map(way => [x + way * right, y + way * up]).filter(isInside).filter(place => !isCovered(place));
+                return all.length < 40 ? null : all.filter(place => has(place, 1)).length / all.length;
+            };
+            const isStreet = (through, along) => (seen(through, along) ?? 1) > 0.6;
+            const isEmpty = (through, along) => (seen(through, along) ?? 0) < 0.4;
+            const times = (factor, [x, y]) => [factor * x, factor * y];
+            if (Math.abs(first[0] * second[1] - first[1] * second[0]) < 1e-9) {
+                const [right, up] = Math.hypot(...first) > Math.hypot(...second) ? first : second;
+                return isStreet([0, 0], [right, up]) && [-1, -0.5, -0.25, 0.25, 0.5, 1].every(way => isEmpty(times(way, [-up, right]), [right, up]));
+            }
+            return [[first, second], [second, first]].every(([along, next]) =>
+                [-2, -1, 1, 2].every(count => isStreet(times(count, next), along)) && [-1.5, -0.5, 0.5, 1.5].every(count => isEmpty(times(count, next), along)));
         },
         hasName: async (name, label, colour, from, to) => {
             const { scale, left, top, plane } = await layout(name);

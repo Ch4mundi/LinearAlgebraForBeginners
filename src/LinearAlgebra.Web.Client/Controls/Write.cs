@@ -101,6 +101,13 @@ public static class Write
         return $"{string.Join($"{Space}+ ", texts)} {Result(lang, exact, shown)}";
     }
 
+    /// <summary>Writes how much of the arrow a and how much of b: 1 · a + (−2) · b. If something has been rounded, "≈" comes first.</summary>
+    public static string Mix(Lang lang, double ofA, double ofB) =>
+        $"{(IsExact(ofA) && IsExact(ofB) ? "" : $"≈{Space}")}{Part(lang, ofA, isFirst: true)}{Space}·{Space}a{Space}+ {Part(lang, ofB)}{Space}·{Space}b";
+
+    // Whether two decimals say all of it, apart from what doubles cannot do better.
+    private static bool IsExact(double value) => Math.Abs(value - Round(value, 2)) < 1e-9;
+
     // "=" only if a visitor who checks it with the numbers on the page gets exactly this. Otherwise something has been rounded.
     private static string Result(Lang lang, double exact, double shown) =>
         $"{(Math.Abs(shown - Round(exact, 2)) < 1e-9 ? "=" : "≈")}{Space}{Number(lang, exact)}";

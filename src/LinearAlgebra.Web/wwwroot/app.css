@@ -437,7 +437,7 @@ button:disabled {
     line-height: 1.4;
 }
 
-.choice label {
+.choice label, .switch {
     display: flex;
     align-items: center;
     gap: var(--space-xs);
@@ -445,7 +445,7 @@ button:disabled {
     cursor: pointer;
 }
 
-.choice input {
+.choice input, .switch input {
     appearance: none;
     width: 1.25rem;
     height: 1.25rem;
@@ -460,8 +460,32 @@ button:disabled {
     background: radial-gradient(circle, var(--chalk) 45%, transparent 55%);
 }
 
+/* Something that can be switched on and off: <label class="switch"> with a checkbox. */
+.switch {
+    font-weight: 600;
+}
+
+.switch input {
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+}
+
+.switch input:checked {
+    border-color: var(--chalk);
+    background: var(--chalk);
+}
+
+.switch input:checked::before {
+    content: "";
+    width: 0.75rem;
+    height: 0.75rem;
+    background: var(--board);
+    clip-path: polygon(12% 48%, 0 62%, 40% 96%, 100% 20%, 86% 8%, 38% 70%);
+}
+
 @media (forced-colors: active) {
-    .choice input {
+    .choice input, .switch input {
         appearance: auto; /* the visitor's own colours would hide the drawn one */
     }
 }
@@ -503,6 +527,17 @@ button:disabled {
     }
 }
 
+/* Every arrow with its slider beside it: how much of it is taken. */
+.knobs {
+    --field: 2rem;
+    --column-font: 1.25rem;
+
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: var(--space-s) var(--space-m);
+}
+
 /* One line for what is wrong with a typed text, or for a hint. Its place is there before there is something to say, so that nothing
    jumps while somebody is typing. */
 .refused {
@@ -513,12 +548,18 @@ button:disabled {
 }
 
 /* The sentence that changes with the controls. It has room for its longest form, so that nothing below it jumps. An experiment with
-   long sentences sets --lines and --lines-narrow. */
+   long sentences sets --lines and --lines-narrow, and --lines-middle if a tablet needs more than a wide window. */
 .reading {
     min-height: calc(var(--lines, 1) * 1.5em);
     font-size: var(--text-l);
     line-height: 1.5;
     font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 60rem) {
+    .reading {
+        min-height: calc(var(--lines-middle, var(--lines, 1)) * 1.5em);
+    }
 }
 
 @media (max-width: 45rem) {

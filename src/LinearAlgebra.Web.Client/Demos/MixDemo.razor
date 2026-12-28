@@ -1,0 +1,117 @@
+@* "Two knobs": some of a, and from its end some of b. Three goals appear one after the other, and the streets show how to read off a
+   mix. The rules are in Knobs.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="mix" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: two knobs", "Experiment: Zwei Knöpfe")">
+    <div id="@PlaneId" class="plane pinned" style="--shape: 1.5; --shape-narrow: 1.4"></div>
+    <div class="controls">
+        <div class="knobs">
+            <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="Knobs.A" />
+            <Slider Lang="Lang" Label="@Lang.Pick("How much of a?", "Wie viel von a?")" Colour="Colour.First" Min="-Knobs.Largest" Max="Knobs.Largest" Step="Knobs.Step"
+                    Text="@Write.Number(Lang, _knobs.OfA)" Value="_knobs.OfA" ValueChanged="ofA => Set(_knobs.Turn(ofA, _knobs.OfB))" />
+            <ColumnBox Lang="Lang" Word="b" Colour="Colour.Second" Value="Knobs.B" />
+            <Slider Lang="Lang" Label="@Lang.Pick("How much of b?", "Wie viel von b?")" Colour="Colour.Second" Min="-Knobs.Largest" Max="Knobs.Largest" Step="Knobs.Step"
+                    Text="@Write.Number(Lang, _knobs.OfB)" Value="_knobs.OfB" ValueChanged="ofB => Set(_knobs.Turn(_knobs.OfA, ofB))" />
+        </div>
+        <div class="presets">
+            <label class="switch">
+                <input type="checkbox" checked="@_hasStreets" @onchange="ShowStreets" />
+                @Lang.Pick("Show the streets", "Straßen anzeigen")
+            </label>
+            <button type="button" class="quiet" @onclick="() => Set(Knobs.Beginning)">@Lang.Pick("Back to goal 1", "Zurück zu Ziel 1")</button>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _knobs.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "mix-plane";
+
+    private Knobs _knobs = Knobs.Beginning;
+    private bool _hasStreets;
+    private Plane? _plane;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Knobs.Area, Lang.Pick(
+            "A grid with some of the arrow a, and from its end some of the arrow b. A dot shows where you arrive, and a ring where the next goal is.",
+            "Ein Gitter mit etwas vom Pfeil a und, von dessen Ende aus, etwas vom Pfeil b. Ein Punkt zeigt, wo du ankommst, und ein Ring, wo das nächste Ziel ist."),
+            LinesApart: 1));
+        Draw();
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(Knobs knobs)
+    {
+        _knobs = knobs;
+        Draw();
+    }
+
+    private void ShowStreets(ChangeEventArgs change)
+    {
+        _hasStreets = change.Value is true;
+        Draw();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // They have to go first: what is replaced keeps its layer.
+        foreach (string name in (string[])["streets", "goal 0", "goal 1", "goal 2", "one a", "one b", "a", "b", "end"])
+        {
+            _plane.Remove(name);
+        }
+
+        if (_hasStreets)
+        {
+            _plane.DrawMovedGrid("streets", new Matrix2D(Knobs.A, Knobs.B));
+        }
+
+        foreach ((int i, (Vector2D place, bool isReached)) in _knobs.VisibleGoals.Index())
+        {
+            _plane.DrawGoal($"goal {i}", place, $"{Lang.Pick("goal", "Ziel")} {i + 1}", isReached);
+        }
+
+        // Both arrows as they are, and then as much of them as the knobs say.
+        _plane.DrawArrow("one a", Vector2D.Zero, Knobs.A, Colour.First, "a", isFaint: true, LabelAt.Beside);
+        _plane.DrawArrow("one b", Vector2D.Zero, Knobs.B, Colour.Second, "b", isFaint: true, LabelAt.Beside);
+        DrawPart("a", Vector2D.Zero, _knobs.Corner, Colour.First, _knobs.OfA);
+        DrawPart("b", _knobs.Corner, _knobs.End, Colour.Second, _knobs.OfB);
+        _plane.DrawLabel("end", _knobs.End, "", Colour.Result);
+    }
+
+    private void DrawPart(string name, Vector2D from, Vector2D to, Colour colour, double amount)
+    {
+        if (amount != 0)
+        {
+            _plane?.DrawArrow(name, from, to, colour, $"{Write.Number(Lang, amount)} · {name}", labelAt: _knobs.NameAt);
+        }
+    }
+}

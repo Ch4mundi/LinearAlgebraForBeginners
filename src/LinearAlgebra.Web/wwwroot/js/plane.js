@@ -46,12 +46,15 @@ const FARTHEST = 1e6; // pixels. The canvas cannot draw lines to places that are
 
 const planes = new Map(); // element id -> Plane
 
-/** The part from xMin to xMax and from yMin to yMax is always visible, and usually there is more to see on two sides. */
-export function create(id, description, locale, xMin, yMin, xMax, yMax, grid) {
+/**
+ * The part from xMin to xMax and from yMin to yMax is always visible, and usually there is more to see on two sides. The lines of the grid
+ * are "linesApart" from each other, or, if that is 0, as far as it suits the size of the picture.
+ */
+export function create(id, description, locale, xMin, yMin, xMax, yMax, grid, linesApart) {
     dispose(id);
     const element = document.getElementById(id);
     if (element) { // it is gone if the visitor left the page while this file was loading
-        planes.set(id, new Plane(element, { description, locale, xMin, yMin, xMax, yMax, grid }));
+        planes.set(id, new Plane(element, { description, locale, xMin, yMin, xMax, yMax, grid, linesApart }));
     }
 }
 
@@ -280,7 +283,8 @@ class Plane {
             const colour = this.#channels(item.colour);
             // Other drawings may lie above some of the places. But what has no ends has to be nearly everywhere.
             const isEndless = item.kind === 'grid' || item.kind === 'line';
-            const places = isEndless ? placesOn(item, scale).filter(isInside) : placesOn(item, scale);
+            const all = placesOn(item, scale, this.#gridStep(scale));
+            const places = isEndless ? all.filter(isInside) : all;
             const found = places.filter(place => hasColourAt(place, colour)).length;
             return places.length === 0 || (isEndless ? found > 0.6 * places.length : found > 0);
         });
@@ -457,9 +461,11 @@ class Plane {
         for (const item of this.#items.values()) {
             this.#drawItem(item, place, layout);
         }
-        // Names last, so that no line crosses them.
-        const names = []; // where those of the arrows are
-        for (const item of this.#items.values()) {
+        // Names last, so that no line crosses them. Those of the arrows come after all others, because only they can give way.
+        const names = []; // where they are
+        const items = [...this.#items.values()];
+        const isArrow = item => item.kind === 'arrow';
+        for (const item of [...items.filter(item => !isArrow(item)), ...items.filter(isArrow)]) {
             this.#drawName(item, place, layout, names);
         }
         for (const handle of this.#handles.values()) {
@@ -467,12 +473,18 @@ class Plane {
         }
     }
 
+    /** How far apart the lines of the resting grid are. Those of a moved grid are the same lines. */
+    #gridStep(scale) {
+        const { linesApart } = this.#options;
+        return linesApart > 0 ? linesApart : scale >= NARROW_GRID && scale <= WIDE_GRID ? 1 : roundStep(NARROW_GRID * 1.4 / scale);
+    }
+
     #putInPlace({ element, at: [x, y] }, { scale, left, top }) {
         element.style.transform = `translate(${left + x * scale}px, ${top - y * scale}px)`;
     }
 
     #drawGrid({ width, height, scale, left, top }, isPale) {
-        const step = gridStep(scale);
+        const step = this.#gridStep(scale);
         this.#pen('--board-grid', THIN_LINE);
         this.#context.globalAlpha = isPale ? PALE : 1;
         for (const x of multiples(step, -left / scale, (width - left) / scale)) {
@@ -493,7 +505,7 @@ class Plane {
     #drawMovedGrid({ first, second, isFlat, colour }, layout) {
         const context = this.#context;
         const { width, height, scale, left, top } = layout;
-        const step = gridStep(scale) * scale;
+        const step = this.#gridStep(scale) * scale;
         const sides = [first, second].map(([x, y]) => [x * step, -y * step]); // of what has become of a square, in pixels
         if (isFlat) {
             // All lines have fallen onto one, that of the longer side. If both have no length, the whole plane is in 0.
@@ -544,7 +556,7 @@ class Plane {
     /** The two axes and their numbers. */
     #drawAxes({ width, height, scale, left, top }, isPale) {
         const context = this.#context;
-        const step = gridStep(scale);
+        const step = this.#gridStep(scale);
         const numberStep = step * [1, 2, 5, 10].find(factor => factor * step * scale >= NUMBER_ROOM);
         const columns = multiples(step, -left / scale, (width - left) / scale);
         const rows = multiples(step, (top - height) / scale, top / scale);
@@ -742,6 +754,7 @@ class Plane {
         };
         if (kind !== 'arrow') {
             const [x, y] = middleOf([right, down]);
+            names.push({ x, y, halfWidth, halfHeight });
             this.#write(label, x - halfWidth, y, colour);
             return;
         }
@@ -810,11 +823,6 @@ class Plane {
     }
 }
 
-/** How far apart the lines of the resting grid are. Those of a moved grid are the same lines. */
-function gridStep(scale) {
-    return scale >= NARROW_GRID && scale <= WIDE_GRID ? 1 : roundStep(NARROW_GRID * 1.4 / scale);
-}
-
 /** How far the lines along one side of a moved square are from each other in pixels, and which of them are drawn: every 1st, 2nd, 5th, ... */
 function spacing(along, next) {
     const gap = Math.abs(along[0] * next[1] - along[1] * next[0]) / Math.hypot(...along);
@@ -841,8 +849,8 @@ function crossing([x, y], [right, down], { width, height }) {
     return enter < leave ? [enter, leave].map(way => [x + way * right, y + way * down]) : null;
 }
 
-/** Some places in the plane that have the colour of the item, unless something else lies above them. */
-function placesOn({ kind, from, to, points, at, direction, first, second, isFlat, radius, hasDot }, scale) {
+/** Some places in the plane that have the colour of the item, unless something else lies above them. "step" is that of the grid. */
+function placesOn({ kind, from, to, points, at, direction, first, second, isFlat, radius, hasDot }, scale, step) {
     const corners = Array.from({ length: (points?.length ?? 0) / 2 }, (_, i) => [points[2 * i], points[2 * i + 1]]);
     const between = ([x1, y1], [x2, y2]) => [0.2, 0.35, 0.5, 0.65, 0.8].map(share => [x1 + share * (x2 - x1), y1 + share * (y2 - y1)]);
     const along = ([x, y], [right, up]) => right === 0 && up === 0 ? []
@@ -854,7 +862,6 @@ function placesOn({ kind, from, to, points, at, direction, first, second, isFlat
             ? along([0, 0], Math.hypot(...first) > Math.hypot(...second) ? first : second)
             : [[first, second], [second, first]].flatMap(([side, next]) => {
                 // The two lines next to the one through 0, which may lie below an arrow or an axis.
-                const step = gridStep(scale);
                 const [sideInPixels, nextInPixels] = [side, next].map(arrow => arrow.map(part => part * step * scale));
                 const nearest = step * spacing(sideInPixels, nextInPixels).every;
                 return [-nearest, nearest].flatMap(way => along(next.map(part => way * part), side));

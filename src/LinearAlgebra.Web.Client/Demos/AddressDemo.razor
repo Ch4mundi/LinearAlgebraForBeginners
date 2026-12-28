@@ -1,0 +1,123 @@
+@* "One place, three addresses": a place that the visitor chooses, and how much of the two arrows of a grid leads there. Another grid
+   slides below it. The place stays, and its two numbers change. The rules are in Address.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="address" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: one place, three addresses", "Experiment: Ein Ort, drei Adressen")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <fieldset class="choice">
+            <legend>@Lang.Pick("Which grid?", "Welches Gitter?")</legend>
+            @foreach (Streets streets in Enum.GetValues<Streets>())
+            {
+                <label>
+                    <input type="radio" name="address-streets" checked="@(_address.Streets == streets)" @onchange="() => GoTo(streets)" />
+                    @NameOf(streets)
+                </label>
+            }
+        </fieldset>
+        <div class="equation" style="--field: 2.5rem">
+            <span aria-hidden="true">@Write.Number(Lang, _address.Amounts.OfA) ·</span>
+            <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="_address.Arrows.First" />
+            <span aria-hidden="true">+ @Write.Part(Lang, _address.Amounts.OfB) ·</span>
+            <ColumnBox Lang="Lang" Word="b" Colour="Colour.Second" Value="_address.Arrows.Second" />
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _address.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "address-plane";
+
+    private Address _address = Address.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _place;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Address.Area, Lang.Pick(
+            "A place on a grid, and the grid that belongs to two arrows a and b. Two dashed arrows lead from 0 to the place: first along a, then along b.",
+            "Ein Ort auf einem Gitter, und das Gitter, das zu zwei Pfeilen a und b gehört. Zwei gestrichelte Pfeile führen von 0 zum Ort: erst an a entlang, dann an b."),
+            LinesApart: 1));
+        Draw(_address.Arrows);
+        _place = _plane.AddHandle(Lang.Pick("place", "Ort"), _address.Place, Colour.Chalk, Track.Free(Address.Snap, Address.Area), place => Set(_address with { Place = place }));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    private string NameOf(Streets streets) => streets switch
+    {
+        Streets.Slanted => Lang.Pick("slanted", "schräg"),
+        Streets.Stretched => Lang.Pick("stretched", "gestreckt"),
+        _ => Lang.Pick("usual", "üblich"),
+    };
+
+    private void Set(Address address)
+    {
+        _motion?.Stop();
+        _address = address;
+        Draw(address.Arrows);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // The grid slides, and one sees that the place stays. The numbers are those of the end all the time.
+    private void GoTo(Streets streets)
+    {
+        _motion?.Finish();
+        Matrix2D before = _address.Arrows;
+        _address = _address with { Streets = streets };
+        Matrix2D after = _address.Arrows;
+        _motion?.Run(0.8, share => Draw(share == 1 ? after : new Matrix2D(
+            before.First + share * (after.First - before.First),
+            before.Second + share * (after.Second - before.Second))));
+    }
+
+    private void Draw(Matrix2D arrows)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // They have to go first: what is replaced keeps its layer.
+        foreach (string name in (string[])["along a", "along b", "place"])
+        {
+            _plane.Remove(name);
+        }
+
+        _plane.DrawMovedGrid("streets", arrows);
+        Vector2D corner = _address.AmountsIn(arrows).OfA * arrows.First;
+        _plane.DrawArrow("along a", Vector2D.Zero, corner, Colour.First, isFaint: true);
+        _plane.DrawArrow("along b", corner, _address.Place, Colour.Second, isFaint: true);
+        NamedArrow.DrawOnLine(_plane, new("a", arrows.First, Colour.First), new("b", arrows.Second, Colour.Second));
+        _plane.DrawLabel("place", _address.Place, "", Colour.Chalk);
+        _place?.MoveTo(_address.Place);
+    }
+}

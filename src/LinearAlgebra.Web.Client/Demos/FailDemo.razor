@@ -1,0 +1,100 @@
+@* "When it fails": the visitor looks for arrows b that lie on one line with a. Then the streets collapse, and of two places one cannot
+   be reached any more, and the other one in endlessly many ways. The rules are in Fail.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="fail" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: when it fails", "Experiment: Wenn es nicht klappt")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div>
+            @* Typed numbers such as −1.25 need more room than those of a. *@
+            <div class="equation" style="--field: 5.5rem; gap: var(--space-m)">
+                <div style="--field: 2.5rem"><ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="Fail.A" /></div>
+                <ColumnBox Lang="Lang" Word="b" Colour="Colour.Second" Value="_fail.B" ValueChanged="b => Set(_fail.Try(b))" Within="Fail.Limits" Refused="Tell" />
+            </div>
+            <p class="refused" role="status">@(_refused ?? _fail.Progress(Lang))</p>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _fail.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "fail-plane";
+
+    private Fail _fail = Fail.Beginning;
+    private string? _refused;
+    private Plane? _plane;
+    private Handle? _b;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Fail.Area, Lang.Pick(
+            "A grid of streets that run along the arrows a and b. The place P is 1 to the right and 2 up, the place Q 3 to the right and 1.5 up.",
+            "Ein Gitter aus Straßen, die an den Pfeilen a und b entlangführen. Der Ort P liegt 1 nach rechts und 2 nach oben, der Ort Q 3 nach rechts und 1,5 nach oben."),
+            LinesApart: 1));
+        Draw();
+        _b = _plane.AddHandle(Lang.Pick("tip of b", "Spitze von b"), _fail.B, Colour.Second, Track.Free(Fail.Snap, Fail.Limits), b => Set(_fail.Try(b)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(Fail fail)
+    {
+        _fail = fail;
+        Draw();
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    private void Tell(string? refused) => _refused = refused;
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawMovedGrid("streets", new Matrix2D(Fail.A, _fail.B));
+
+        // They have to go first: what is replaced keeps its layer. The arrows do the same.
+        _plane.Remove("P");
+        _plane.Remove("Q");
+        for (int i = 0; i < _fail.Found.Count; i++)
+        {
+            _plane.Remove($"found {i}");
+        }
+
+        NamedArrow.DrawOnLine(_plane, new("a", Fail.A, Colour.First), new("b", _fail.B, Colour.Second));
+        _plane.DrawLabel("P", Fail.P, "P", Colour.Chalk);
+        _plane.DrawLabel("Q", Fail.Q, "Q", Colour.Chalk);
+
+        // At the top: otherwise a would cover some of them, and Q the one that ends there.
+        foreach ((int i, Vector2D b) in _fail.Found.Index())
+        {
+            _plane.DrawLabel($"found {i}", b, "", Colour.Second);
+        }
+
+        _b?.MoveTo(_fail.B);
+    }
+}

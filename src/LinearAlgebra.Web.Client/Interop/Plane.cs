@@ -14,7 +14,11 @@ namespace LinearAlgebra.Web.Client.Interop;
 /// </param>
 /// <param name="Description">What there is to see, for people who cannot see it.</param>
 /// <param name="Grid">What lies below the drawings.</param>
-public sealed record PlaneOptions(Lang Lang, Area Area, string Description, Grid Grid = Grid.Plane);
+/// <param name="LinesApart">
+/// How far the lines of the grid are from each other. 0 means: as it suits the size of the picture, on a small one perhaps only every
+/// second line. If the visitor counts the lines, they must not depend on that.
+/// </param>
+public sealed record PlaneOptions(Lang Lang, Area Area, string Description, Grid Grid = Grid.Plane, double LinesApart = 0);
 
 /// <summary>What lies below the drawings.</summary>
 public enum Grid
@@ -77,7 +81,7 @@ public sealed partial class Plane : IDisposable
     {
         await JsModules.LoadAsync(navigation, "plane");
         (double xMin, double yMin, double xMax, double yMax) = options.Area;
-        Create(id, options.Description, options.Lang.Culture().Name, xMin, yMin, xMax, yMax, NameOf(options.Grid));
+        Create(id, options.Description, options.Lang.Culture().Name, xMin, yMin, xMax, yMax, NameOf(options.Grid), options.LinesApart);
         return new Plane(id, options.Lang);
     }
 
@@ -86,7 +90,7 @@ public sealed partial class Plane : IDisposable
     /// <param name="from">Where it begins.</param>
     /// <param name="to">Where its point is.</param>
     /// <param name="colour">Its colour.</param>
-    /// <param name="label">Its name. If the name of another arrow is there already, it moves aside.</param>
+    /// <param name="label">Its name. If another name is there already, it moves aside.</param>
     /// <param name="isFaint">Thin and dashed, for something that only helps or that was there before.</param>
     /// <param name="labelAt">Where the label stands.</param>
     public void DrawArrow(string name, Vector2D from, Vector2D to, Colour colour, string label = "", bool isFaint = false, LabelAt labelAt = LabelAt.Beyond) =>
@@ -206,7 +210,7 @@ public sealed partial class Plane : IDisposable
 
     [JSImport("create", "plane")]
     private static partial void Create(string id, string description, string locale, double xMin, double yMin, double xMax, double yMax,
-        string grid);
+        string grid, double linesApart);
 
     [JSImport("updateArrow", "plane")]
     private static partial void UpdateArrow(string id, string name, double fromX, double fromY, double toX, double toY, string colour, string label,

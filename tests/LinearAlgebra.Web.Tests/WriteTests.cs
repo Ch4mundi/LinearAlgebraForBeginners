@@ -100,5 +100,16 @@ public class WriteTests
         Assert.That(Write.Sum(Lang.En, 0.1, 0.2), Is.EqualTo(Keep("0.1_+ 0.2 =_0.3")));
     }
 
+    [TestCase(1, -2, "1_·_a_+ (−2)_·_b", "1_·_a_+ (−2)_·_b")]
+    [TestCase(-1.25, 0, "−1.25_·_a_+ 0_·_b", "−1,25_·_a_+ 0_·_b")]
+    [TestCase(1.0 / 3, 1, "≈_0.33_·_a_+ 1_·_b", "≈_0,33_·_a_+ 1_·_b")]
+    [TestCase(1, 0.999, "≈_1_·_a_+ 1_·_b", "≈_1_·_a_+ 1_·_b")]
+    [TestCase(1.4999999999999998, -1e-16, "1.5_·_a_+ 0_·_b", "1,5_·_a_+ 0_·_b")] // what doubles make of 1.5 and 0
+    public void AMixSaysIfItsNumbersHaveBeenRounded(double ofA, double ofB, string english, string german)
+    {
+        Assert.That(Write.Mix(Lang.En, ofA, ofB), Is.EqualTo(Keep(english)));
+        Assert.That(Write.Mix(Lang.De, ofA, ofB), Is.EqualTo(Keep(german)));
+    }
+
     private static string Keep(string text) => text.Replace("|", "|\u2060").Replace('_', '\u00A0');
 }

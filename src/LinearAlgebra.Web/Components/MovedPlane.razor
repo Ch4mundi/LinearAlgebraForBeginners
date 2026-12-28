@@ -3,6 +3,7 @@
 @using System.Globalization
 @using System.Text
 @using LinearAlgebra.Core
+@using LinearAlgebra.Web.Client.Controls
 
 <figure>
     <div class="planes">
@@ -78,7 +79,7 @@
     [Parameter, EditorRequired]
     public Lang Lang { get; set; }
 
-    private string Number(double value) => Lang.Format(value, "0.##");
+    private string Number(double value) => Write.Number(Lang, value);
 
     // "2 to the right and 1 up"
     private string Way(Vector2D arrow) => Lang.Pick(

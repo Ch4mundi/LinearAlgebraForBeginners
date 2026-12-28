@@ -1,0 +1,88 @@
+using System.Text.RegularExpressions;
+using LinearAlgebra.Core;
+using LinearAlgebra.Web.Client.Controls;
+using LinearAlgebra.Web.Client.Localization;
+
+namespace LinearAlgebra.Web.Tests;
+
+/// <summary>
+/// Numbers, places and calculations as they stand in the text. "_" stands for a space that keeps a line together. After "|", that needs
+/// an invisible character as well, or "(2 |" would stand at the end of a line and "3)" on the next one.
+/// </summary>
+public class WriteTests
+{
+    [TestCase(0, "0", "0")]
+    [TestCase(1, "1", "1")]
+    [TestCase(-1, "−1", "−1")]
+    [TestCase(0.5, "0.5", "0,5")]
+    [TestCase(-0.004, "0", "0")]
+    [TestCase(-0.0, "0", "0")]
+    [TestCase(-0.005, "−0.01", "−0,01")]
+    [TestCase(1.0 / 3, "0.33", "0,33")]
+    [TestCase(2.999, "3", "3")]
+    [TestCase(1000, "1000", "1000")]
+    [TestCase(-12345.5, "−12,345.5", "−12.345,5")]
+    public void ANumberHasARealMinusSignAndAtMostTwoDecimals(double value, string english, string german)
+    {
+        Assert.That(Write.Number(Lang.En, value), Is.EqualTo(english));
+        Assert.That(Write.Number(Lang.De, value), Is.EqualTo(german));
+    }
+
+    [TestCase(-0.0, "0.00")]
+    [TestCase(-0.004, "0.00")]
+    [TestCase(-0.05, "−0.05")]
+    [TestCase(1.5, "1.50")]
+    public async Task ASliderKeepsItsDecimalsButHasNoMinusZero(double value, string text)
+    {
+        await using LiveRenderer page = await LiveRenderer.ShowAsync<Slider>(new()
+        {
+            ["Lang"] = Lang.En, ["Label"] = "a", ["Min"] = -2.0, ["Max"] = 2.0, ["Step"] = 0.05, ["Format"] = "0.00", ["Value"] = value,
+        });
+        string html = await page.HtmlAsync();
+        Assert.That(Regex.Match(html, "<span[^>]*>(.*?)</span>").Groups[1].Value, Is.EqualTo(text));
+        Assert.That(html, Does.Contain($"aria-valuetext=\"{text}\""));
+    }
+
+    [TestCase(2, 3, "(2,_3)", "(2_|_3)")]
+    [TestCase(2.5, -1, "(2.5,_−1)", "(2,5_|_−1)")]
+    [TestCase(-0.001, 0, "(0,_0)", "(0_|_0)")]
+    public void APlaceHasABarInGerman(double x, double y, string english, string german)
+    {
+        Assert.That(Write.Place(Lang.En, new Vector2D(x, y)), Is.EqualTo(Keep(english)));
+        Assert.That(Write.Place(Lang.De, new Vector2D(x, y)), Is.EqualTo(Keep(german)));
+    }
+
+    [TestCase(2, 1, "2 to the right, 1 up", "2 nach rechts, 1 nach oben")]
+    [TestCase(-0.5, -1.25, "0.5 to the left, 1.25 down", "0,5 nach links, 1,25 nach unten")]
+    public void AWayIsSaidInWords(double x, double y, string english, string german)
+    {
+        Assert.That(Write.Way(Lang.En, new Vector2D(x, y)), Is.EqualTo(english));
+        Assert.That(Write.Way(Lang.De, new Vector2D(x, y)), Is.EqualTo(german));
+    }
+
+    [Test]
+    public void ASumHasBracketsWhereTwoSignsWouldMeet()
+    {
+        Assert.That(Write.Sum(Lang.En, 2, 1), Is.EqualTo(Keep("2_+ 1 =_3")));
+        Assert.That(Write.Sum(Lang.En, 2, -1), Is.EqualTo(Keep("2_+ (−1) =_1")));
+        Assert.That(Write.Sum(Lang.De, -2, -1.5, 0), Is.EqualTo(Keep("−2_+ (−1,5)_+ 0 =_−3,5")));
+    }
+
+    [Test]
+    public void ProductsHaveBracketsWhereASignFollowsAnotherOne()
+    {
+        Assert.That(Write.Products(Lang.En, (2, 3), (1, 4)), Is.EqualTo(Keep("2_·_3_+ 1_·_4 =_10")));
+        Assert.That(Write.Products(Lang.De, (-2, 3), (-1, -0.5)), Is.EqualTo(Keep("−2_·_3_+ (−1)_·_(−0,5) =_−5,5")));
+    }
+
+    // 0.33 · 0.33 is 0.1089. Whoever checks 0.33 · 3 = 1 on paper would find a mistake, if it said "=".
+    [Test]
+    public void AResultThatWasRoundedDoesNotClaimToBeEqual()
+    {
+        Assert.That(Write.Products(Lang.En, (0.33, 0.33)), Is.EqualTo(Keep("0.33_·_0.33 ≈_0.11")));
+        Assert.That(Write.Products(Lang.En, (1.0 / 3, 3)), Is.EqualTo(Keep("0.33_·_3 ≈_1")));
+        Assert.That(Write.Sum(Lang.En, 0.1, 0.2), Is.EqualTo(Keep("0.1_+ 0.2 =_0.3")));
+    }
+
+    private static string Keep(string text) => text.Replace("|", "|\u2060").Replace('_', '\u00A0');
+}

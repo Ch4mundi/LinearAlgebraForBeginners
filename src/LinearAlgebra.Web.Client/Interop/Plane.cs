@@ -171,6 +171,12 @@ public sealed partial class Plane : IDisposable
     /// <summary>True if everything can be found on the canvas, in its colour and where it should be. For tests.</summary>
     public bool IsDrawn() => IsDrawn(_id);
 
+    /// <summary>
+    /// For each place, whether a line of a moved grid can be seen there. <see cref="IsDrawn()"/> cannot find rows and columns that are mixed
+    /// up, because it only knows the numbers that have been sent. For tests.
+    /// </summary>
+    public bool[] HasMovedGridAt(Span<Vector2D> places) => [.. MovedGridAt(_id, AsDoubles(places)).Select(found => found != 0)];
+
     public void Dispose() => Dispose(_id);
 
     internal void MoveHandle(string name, Vector2D place, string text) => MoveHandle(_id, name, place.X, place.Y, text);
@@ -235,6 +241,9 @@ public sealed partial class Plane : IDisposable
 
     [JSImport("isDrawn", "plane")]
     private static partial bool IsDrawn(string id);
+
+    [JSImport("movedGridAt", "plane")]
+    private static partial double[] MovedGridAt(string id, [JSMarshalAs<JSType.MemoryView>] Span<double> points);
 
     [JSImport("dispose", "plane")]
     private static partial void Dispose(string id);

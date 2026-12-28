@@ -135,6 +135,14 @@ export function isDrawn(id) {
     return planes.get(id)?.isDrawn() ?? false;
 }
 
+/**
+ * For each of the places x, y, x, y, ...: 1 if a line of a moved grid can be seen there, otherwise 0. isDrawn only knows what C# has
+ * sent. This way C# can also ask for places that it has calculated by itself.
+ */
+export function movedGridAt(id, points) {
+    return planes.get(id)?.movedGridAt(points.slice()) ?? [];
+}
+
 export function dispose(id) {
     planes.get(id)?.dispose();
     planes.delete(id);
@@ -275,6 +283,26 @@ class Plane {
             const places = isEndless ? placesOn(item, scale).filter(isInside) : placesOn(item, scale);
             const found = places.filter(place => hasColourAt(place, colour)).length;
             return places.length === 0 || (isEndless ? found > 0.6 * places.length : found > 0);
+        });
+    }
+
+    movedGridAt(points) {
+        this.#draw(); // in a hidden tab there are no frames
+        const { scale, left, top } = this.#layout();
+        const { width, height } = this.#canvas;
+        const pixels = this.#context.getImageData(0, 0, Math.max(width, 1), Math.max(height, 1)).data;
+        const colour = this.#channels('--board-grid-moved');
+        const isLine = (column, row) => {
+            const first = 4 * (row * width + column);
+            return column >= 0 && column < width && row >= 0 && row < height
+                && pixels[first + 3] > 128 && colour.every((value, channel) => Math.abs(pixels[first + channel] - value) < 36);
+        };
+        const reach = Math.ceil(devicePixelRatio); // lines may lie half a pixel beside their place
+        const around = Array.from({ length: 2 * reach + 1 }, (_, i) => i - reach);
+        return Array.from({ length: points.length / 2 }, (_, i) => {
+            const column = Math.floor((left + points[2 * i] * scale) * devicePixelRatio);
+            const row = Math.floor((top - points[2 * i + 1] * scale) * devicePixelRatio);
+            return around.some(right => around.some(down => isLine(column + right, row + down))) ? 1 : 0;
         });
     }
 

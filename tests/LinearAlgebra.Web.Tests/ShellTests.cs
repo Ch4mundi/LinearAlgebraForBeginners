@@ -208,6 +208,31 @@ public class ShellTests
         Assert.That(await ReadHtml(response), Does.Not.Contain("noindex"));
     }
 
+    [TestCase("/LinearAlgebra/en/check", "en", "Self-check")]
+    [TestCase("/LinearAlgebra/de/check", "de", "Selbsttest")]
+    public async Task CheckPageHasItsLanguageAndStaysOutOfSearchEngines(string address, string lang, string heading)
+    {
+        using HttpResponseMessage response = await Get(address, lang == "en" ? "de" : "en");
+        string html = await ReadHtml(response);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain($"<html lang=\"{lang}\">"));
+        Assert.That(Texts(html, "h1"), Is.EqualTo(new[] { heading }));
+        Assert.That(html, Does.Match("<meta name=\"robots\" content=\"noindex\" ?/?>"));
+    }
+
+    [Test]
+    public async Task CheckPageShowsNoResultBeforeTheBrowserHasRunTheTest()
+    {
+        using HttpResponseMessage response = await Get("/LinearAlgebra/en/check");
+        string html = await ReadHtml(response);
+
+        Assert.That(Matches(html, "data-result=\"([^\"]*)\""), Is.EqualTo(new[] { "running" }));
+        Assert.That(Matches(html, "data-check=\"([^\"]*)\""), Is.EqualTo(new[] { "numbers", "plane", "grid", "way-back", "speed", "version" }));
+        Assert.That(Matches(html, "data-state=\"([^\"]*)\""), Has.All.EqualTo("waiting"));
+        Assert.That(Matches(html, "data-ready=\"([^\"]*)\""), Is.EqualTo(new[] { "false" }));
+    }
+
     [TestCaseSource(nameof(VisitorPages))]
     public async Task ASharedLinkHasAPreviewInTheLanguageOfThePage(string address)
     {

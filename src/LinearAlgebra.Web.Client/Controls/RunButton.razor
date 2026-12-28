@@ -1,0 +1,18 @@
+@* Starts and stops something that moves: <RunButton Lang="Lang" IsRunning="_isRunning" Toggle="RunOrStop" /> *@
+
+<button type="button" class="run" @onclick="Toggle">
+    @* U+FE0E: a plain triangle, not the coloured emoji that phones prefer. *@
+    <span aria-hidden="true">@(IsRunning ? "■" : "▶\uFE0E")</span>
+    @(IsRunning ? Lang.Pick("Stop", "Stopp") : Lang.Pick("Play", "Abspielen"))
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public bool IsRunning { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback Toggle { get; set; }
+}

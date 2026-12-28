@@ -1,0 +1,59 @@
+@* A slider with its name and value: <Slider Lang="Lang" Label="Length" Min="0" Max="2" Step="0.1" Format="0.0" @bind-Value="_length" />
+   The browser's own <input type="range">, which already works with keyboard, finger and screen reader. *@
+@using System.Globalization
+
+<div class="slider" style="--slider: var(@Colour.CssVariable()); --share: @Number((Value - Min) / (Max - Min))">
+    <label for="@_id">@Label</label>
+    <span aria-hidden="true">@ValueText</span>
+    <input type="range" id="@_id" min="@Number(Min)" max="@Number(Max)" step="@Number(Step)" aria-valuetext="@ValueText" disabled="@Disabled"
+           @bind:get="Value" @bind:set="ValueChanged.InvokeAsync" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" />
+</div>
+
+@code {
+    private readonly string _id = $"slider-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>What follows the number, for example "ms". Leave it out for a plain number.</summary>
+    [Parameter]
+    public string Unit { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public double Min { get; set; }
+
+    [Parameter, EditorRequired]
+    public double Max { get; set; }
+
+    [Parameter]
+    public double Step { get; set; } = 1;
+
+    /// <summary>How the number is written, for example "0.0" for one decimal.</summary>
+    [Parameter]
+    public string Format { get; set; } = "0";
+
+    /// <summary>What stands beside the name instead of the number, for a slider whose steps are not evenly spread.</summary>
+    [Parameter]
+    public string? Text { get; set; }
+
+    /// <summary>The colour of what this slider changes.</summary>
+    [Parameter]
+    public Colour Colour { get; set; } = Colour.Chalk;
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public double Value { get; set; }
+
+    [Parameter]
+    public EventCallback<double> ValueChanged { get; set; }
+
+    private string ValueText => Text ?? (Unit == "" ? Write.Fixed(Lang, Value, Format) : $"{Write.Fixed(Lang, Value, Format)}\u00A0{Unit}");
+
+    // Attributes need 0.5 in every browser. By default a German one would write 0,5.
+    private static string Number(double value) => value.ToString(CultureInfo.InvariantCulture);
+}

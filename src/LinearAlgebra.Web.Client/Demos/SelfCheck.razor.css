@@ -1,0 +1,50 @@
+.self-check {
+    display: grid;
+    gap: var(--space-m);
+}
+
+.self-check > * {
+    min-width: 0;
+}
+
+.self-check > p {
+    max-width: var(--width-text);
+}
+
+h2 {
+    margin-top: var(--space-l);
+}
+
+.verdict {
+    font: 600 var(--text-l)/1.4 var(--font-ui);
+}
+
+.verdict.running {
+    color: var(--ink-soft);
+    font-weight: 400;
+}
+
+.verdict.passed, [data-state="passed"] .state { color: var(--good); }
+.verdict.failed, [data-state="failed"] .state { color: var(--bad); }
+
+.checks {
+    padding: 0;
+    list-style: none;
+    font: 1rem/1.5 var(--font-ui);
+}
+
+.checks li {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    padding-block: var(--space-s);
+    border-bottom: 1px solid var(--rule);
+}
+
+.state {
+    font-weight: 600;
+}
+
+.detail {
+    display: block;
+    color: var(--ink-soft);
+}

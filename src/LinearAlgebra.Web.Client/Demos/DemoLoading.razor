@@ -1,0 +1,33 @@
+@* What a demo says until it is ready, and then its own sentence:
+   <p class="reading" role="status"><DemoLoading Lang="Lang" IsReady="_isReady">The arrow has the length 2.</DemoLoading></p>
+   Its own sentence is there from the beginning, but invisible: it takes the place that it is going to need, so nothing below it moves
+   when the demo is ready. *@
+
+@if (IsReady)
+{
+    @ChildContent
+}
+else
+{
+    <span class="same-place">
+        <span class="unseen">@ChildContent</span>
+        <span>@Sentence(Lang)</span>
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public bool IsReady { get; set; }
+
+    /// <summary>The sentence of the demo, as it will be. It must not need anything that is only known when the demo is ready.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = default!;
+
+    /// <summary>What every demo says at first. On a phone it needs two lines, like most sentences that come after it.</summary>
+    public static string Sentence(Lang lang) => lang.Pick(
+        "The experiment is loading. This can take a few seconds.",
+        "Das Experiment wird geladen. Das kann etwas dauern.");
+}

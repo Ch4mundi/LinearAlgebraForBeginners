@@ -1,0 +1,211 @@
+@* Tests everything the chapters depend on, on the device of the visitor. tools/probe/probe.mjs opens the
+   page and reads data-result, data-check and data-state. *@
+@implements IDisposable
+
+<div class="self-check wide" data-result="@Result">
+    <p class="verdict @Result" role="status">
+        @switch (Result)
+        {
+            case "running":
+                <L Lang="Lang">
+                    <En>The test is running. If this line is still here after half a minute, this browser cannot run the experiments.</En>
+                    <De>Der Test läuft. Steht dieser Satz nach einer halben Minute immer noch hier, laufen die Experimente in diesem Browser nicht.</De>
+                </L>
+                break;
+            case "passed":
+                <L Lang="Lang"><En>✓&ensp;Everything works on this device.</En><De>✓&ensp;Auf diesem Gerät funktioniert alles.</De></L>
+                break;
+            default:
+                <L Lang="Lang"><En>✗&ensp;Something does not work here. The list shows what it is.</En><De>✗&ensp;Hier funktioniert etwas nicht. Die Liste zeigt, was es ist.</De></L>
+                break;
+        }
+    </p>
+
+    <ul class="checks">
+        @foreach (Check check in _checks)
+        {
+            <li data-check="@check.Id" data-state="@check.State.ToString().ToLowerInvariant()">
+                <span class="state">
+                    @switch (check.State)
+                    {
+                        case CheckState.Passed:
+                            @:✓&ensp;OK
+                            break;
+                        case CheckState.Failed:
+                            @:✗&ensp;@Lang.Pick("Failed", "Fehler")
+                            break;
+                        default:
+                            @:…
+                            break;
+                    }
+                </span>
+                <span>
+                    <strong>@check.Title</strong>
+                    <span class="detail">@check.Detail</span>
+                </span>
+            </li>
+        }
+    </ul>
+
+    <h2>@Lang.Pick("Two arrows to try", "Zwei Pfeile zum Ausprobieren")</h2>
+    <p>
+        <L Lang="Lang">
+            <En>Drag the two rings, type other numbers or move the slider. The plane and the numbers always have to say the same.</En>
+            <De>Zieh die beiden Ringe, tippe andere Zahlen ein oder bewege den Regler. Ebene und Zahlen müssen immer dasselbe sagen.</De>
+        </L>
+    </p>
+    <div class="board demo">
+        <TwoArrows Lang="Lang" Ready="_drawn.SetResult" />
+    </div>
+</div>
+
+@code {
+    // In milliseconds. The Mac on which this was written needs 22, so a device may be ten times slower. A debug build is slower than
+    // that, which says nothing about the device.
+#if DEBUG
+    private const double LongestTime = 30_000;
+#else
+    private const double LongestTime = 250;
+#endif
+
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
+
+    private readonly TaskCompletionSource<(Plane Plane, Matrix2D Matrix)> _drawn = new();
+    private readonly CancellationTokenSource _stop = new();
+    private Check[] _checks = [];
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What <see cref="AppVersion"/> says on the server.</summary>
+    [Parameter, EditorRequired]
+    public string ServerVersion { get; set; } = "";
+
+    private string Result =>
+        _checks.Any(check => check.State == CheckState.Waiting) ? "running"
+        : _checks.All(check => check.State == CheckState.Passed) ? "passed"
+        : "failed";
+
+    protected override void OnInitialized() => _checks =
+    [
+        new("numbers", Lang.Pick("Writes and reads numbers the English way", "Schreibt und liest Zahlen auf deutsche Art"), CheckNumbers),
+        new("plane", Lang.Pick("Draws the plane", "Zeichnet die Ebene"), CheckPlane),
+        new("grid", Lang.Pick("The matrix takes the grid to the right places", "Die Matrix bringt das Gitter an die richtigen Stellen"), CheckGrid),
+        new("way-back", Lang.Pick("Finds the way back", "Findet den Weg zurück"), CheckWayBack),
+        new("speed", Lang.Pick("Calculates fast enough", "Rechnet schnell genug"), CheckSpeed),
+        new("version", Lang.Pick("App version", "Version der App"), CheckVersion),
+    ];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        foreach (Check check in _checks)
+        {
+            await Task.Delay(1); // lets the browser show the result before
+            if (_stop.IsCancellationRequested)
+            {
+                return;
+            }
+
+            try
+            {
+                (bool passed, string detail) = await check.Run();
+                check.State = passed ? CheckState.Passed : CheckState.Failed;
+                check.Detail = detail;
+            }
+            catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+            {
+                return; // the visitor has left the page
+            }
+            catch (Exception exception) // whatever goes wrong, the other checks still have to run
+            {
+                check.State = CheckState.Failed;
+                check.Detail = exception.Message;
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose() => _stop.Cancel();
+
+    private Task<(bool, string)> CheckNumbers()
+    {
+        string number = Write.Number(Lang, -1.5);
+        bool isRead = NumberEntry.Read(number, -2, 2, out double read) == Reading.Number && read == -1.5;
+        return Task.FromResult((isRead && number == Lang.Pick("−1.5", "−1,5"), Lang.Pick(
+            $"Minus one and a half is written {number}.",
+            $"Minus eineinhalb wird {number} geschrieben.")));
+    }
+
+    private async Task<(bool, string)> CheckPlane()
+    {
+        (Plane plane, _) = await _drawn.Task.WaitAsync(Patience, _stop.Token);
+        return (plane.IsDrawn(), Lang.Pick("Two arrows, the letter F and the moved grid, below on this page.", "Zwei Pfeile, der Buchstabe F und das bewegte Gitter, unten auf dieser Seite."));
+    }
+
+    // Asks the canvas for places that only C# knows. Mixed up rows and columns, or a grid upside down, are found here and nowhere else.
+    private async Task<(bool, string)> CheckGrid()
+    {
+        (Plane plane, Matrix2D matrix) = await _drawn.Task.WaitAsync(Patience, _stop.Token);
+        (Vector2D[] lines, Vector2D[] gaps) = GridPlaces.Of(matrix, new Area(-4, -3, 4, 3));
+        int found = plane.HasMovedGridAt(lines).Count(isLine => isLine);
+        int empty = plane.HasMovedGridAt(gaps).Count(isLine => !isLine);
+        return (lines.Length > 0 && gaps.Length > 0 && found == lines.Length && empty == gaps.Length, Lang.Pick(
+            $"{found} of {lines.Length} places have a line, and {empty} of {gaps.Length} gaps are empty.",
+            $"{found} von {lines.Length} Stellen haben eine Linie, und {empty} von {gaps.Length} Lücken sind leer."));
+    }
+
+    private Task<(bool, string)> CheckWayBack()
+    {
+        Matrix2D there = Matrix2D.FromRows(2, -1, 1, 1.5);
+        bool isBack = there.TryInvert(out Matrix2D back);
+        Matrix2D both = back * there;
+        double farthest = Math.Max((both.First - Matrix2D.Resting.First).Length, (both.Second - Matrix2D.Resting.Second).Length);
+        return Task.FromResult((isBack && farthest < 1e-12, Lang.Pick(
+            "A matrix, and then its inverse: every arrow is where it was before.",
+            "Eine Matrix und danach ihre Umkehrung: Jeder Pfeil ist wieder, wo er war.")));
+    }
+
+    private async Task<(bool, string)> CheckSpeed()
+    {
+        double time = await Speed.MeasureAsync(_stop.Token);
+        return (time <= LongestTime, Lang.Pick(
+            $"{Lang.Duration(time)} for two matrices of {Speed.Size}\u00A0×\u00A0{Speed.Size}, one after the other. It may take up to {Lang.Duration(LongestTime)}.",
+            $"{Lang.Duration(time)} für zwei Matrizen von {Speed.Size}\u00A0×\u00A0{Speed.Size} nacheinander. Es dürfen bis zu {Lang.Duration(LongestTime)} sein."));
+    }
+
+    private Task<(bool, string)> CheckVersion()
+    {
+        string version = AppVersion.Of(typeof(SelfCheck).Assembly);
+        return Task.FromResult((version == ServerVersion, version == ServerVersion
+            ? version
+            : Lang.Pick(
+                $"Your browser runs {version}, the server has {ServerVersion}. Reload the page.",
+                $"In deinem Browser läuft {version}, auf dem Server liegt {ServerVersion}. Lade die Seite neu.")));
+    }
+
+    private enum CheckState
+    {
+        Waiting,
+        Passed,
+        Failed,
+    }
+
+    private sealed class Check(string id, string title, Func<Task<(bool Passed, string Detail)>> run)
+    {
+        public string Id => id;
+
+        public string Title => title;
+
+        public Func<Task<(bool Passed, string Detail)>> Run => run;
+
+        public CheckState State { get; set; }
+
+        public string Detail { get; set; } = "";
+    }
+}

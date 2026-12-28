@@ -1,0 +1,32 @@
+@* One arrow as a column in large round brackets, to read or to change like MatrixBox:
+   <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" @bind-Value="_a" /> *@
+
+<div>
+    <Columns Lang="Lang" Label="@Word" CanChange="ValueChanged.HasDelegate" Within="Within" All="One" Changed="Change" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What stands above it, for example "a" or "result".</summary>
+    [Parameter, EditorRequired]
+    public string Word { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public Colour Colour { get; set; }
+
+    [Parameter, EditorRequired]
+    public Vector2D Value { get; set; }
+
+    [Parameter]
+    public EventCallback<Vector2D> ValueChanged { get; set; }
+
+    /// <summary>The numbers that are accepted, as in Track.Free.</summary>
+    [Parameter]
+    public Area? Within { get; set; }
+
+    private Columns.Entry[] One => [new(Word, Colour, Value)];
+
+    private Task Change((int Column, Vector2D Value) change) => ValueChanged.InvokeAsync(change.Value);
+}

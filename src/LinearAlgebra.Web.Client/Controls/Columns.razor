@@ -1,0 +1,70 @@
+@* One or two columns in large round brackets, only to read or also to change. MatrixBox and ColumnBox are made of it. *@
+
+<div class="columns" style="--count: @All.Count" role="@(CanChange ? "group" : "img")" aria-label="@(CanChange ? Label : Spoken)">
+    @for (int i = 0; i < All.Count; i++)
+    {
+        int column = i;
+        Entry entry = All[i];
+        <div class="column" style="--number: var(@entry.Colour.CssVariable())">
+            <span class="word" aria-hidden="true">@entry.Word</span>
+            @if (CanChange)
+            {
+                <NumberField Lang="Lang" Colour="entry.Colour" Label="@($"{entry.Word}, {Lang.Pick("to the right", "nach rechts")}")" Min="Limits.XMin" Max="Limits.XMax"
+                             Value="entry.Value.X" ValueChanged="x => Changed.InvokeAsync((column, entry.Value with { X = x }))" Refused="Tell" />
+                <NumberField Lang="Lang" Colour="entry.Colour" Label="@($"{entry.Word}, {Lang.Pick("up", "nach oben")}")" Min="Limits.YMin" Max="Limits.YMax"
+                             Value="entry.Value.Y" ValueChanged="y => Changed.InvokeAsync((column, entry.Value with { Y = y }))" Refused="Tell" />
+            }
+            else
+            {
+                <span class="number">@Write.Number(Lang, entry.Value.X)</span>
+                <span class="number">@Write.Number(Lang, entry.Value.Y)</span>
+            }
+        </div>
+    }
+</div>
+@if (CanChange)
+{
+    <p class="refused" role="status">@_refused</p>
+}
+
+@code {
+    private string? _refused;
+
+    /// <summary>One column: the word above it, its colour, and where its arrow leads.</summary>
+    public readonly record struct Entry(string Word, Colour Colour, Vector2D Value);
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What a screen reader calls all of it.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Entry> All { get; set; } = [];
+
+    /// <summary>The numbers that are accepted, as in Track.Free: so an arrow stays on the board.</summary>
+    [Parameter]
+    public Area? Within { get; set; }
+
+    [Parameter, EditorRequired]
+    public bool CanChange { get; set; }
+
+    /// <summary>Called with the number of a column and its new value.</summary>
+    [Parameter]
+    public EventCallback<(int Column, Vector2D Value)> Changed { get; set; }
+
+    private Area Limits => Within ?? new(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
+
+    // "Matrix. First arrow: 2 to the right, 1 up. ..." says more than four numbers in a row.
+    private string Spoken
+    {
+        get
+        {
+            string columns = string.Join(" ", All.Select(entry => $"{entry.Word}: {Write.Way(Lang, entry.Value)}."));
+            return All.Count == 1 ? columns : $"{Label}. {columns}";
+        }
+    }
+
+    private void Tell(string? refused) => _refused = refused;
+}

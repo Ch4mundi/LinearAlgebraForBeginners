@@ -1,0 +1,59 @@
+.columns {
+    --bracket: 0.9rem;
+    --field: 6.75rem; /* "zweiter Pfeil" and "second arrow" fit on one line */
+
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, var(--field)));
+    gap: var(--space-m);
+    width: fit-content;
+    max-width: 100%;
+    padding-inline: calc(var(--bracket) + var(--space-xs));
+    font: 600 1.5rem/1.2 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    forced-color-adjust: none; /* the colours are the names of the columns */
+}
+
+.column {
+    display: grid;
+    grid-template-rows: 1fr 2.75rem 2.75rem; /* the words of both columns end at the same line, also if one needs two */
+    gap: var(--space-xs);
+    align-items: center;
+    color: var(--number);
+    text-align: center;
+}
+
+.word {
+    align-self: end;
+    font-size: 1rem;
+}
+
+/* The two brackets, as high as the numbers. */
+.columns::before, .columns::after {
+    content: "";
+    position: absolute;
+    bottom: -0.15rem;
+    width: var(--bracket);
+    height: calc(2 * 2.75rem + var(--space-xs) + 0.3rem);
+    border: 0.17rem solid var(--chalk);
+}
+
+.columns::before {
+    left: 0;
+    border-right: 0;
+    border-radius: var(--bracket) 0 0 var(--bracket) / 50%;
+}
+
+.columns::after {
+    right: 0;
+    border-left: 0;
+    border-radius: 0 var(--bracket) var(--bracket) 0 / 50%;
+}
+
+/* Its place is there before there is something to say, so that nothing jumps while somebody is typing. */
+.refused {
+    min-height: 3em;
+    margin-top: var(--space-xs);
+    color: var(--chalk);
+    font: var(--text-s)/1.5 var(--font-ui);
+}

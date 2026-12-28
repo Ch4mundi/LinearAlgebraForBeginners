@@ -1,0 +1,96 @@
+using LinearAlgebra.Core;
+using LinearAlgebra.Web.Client.Localization;
+
+namespace LinearAlgebra.Web.Client.Controls;
+
+/// <summary>The only place that writes numbers, places and calculations, so that they look the same everywhere.</summary>
+public static class Write
+{
+    // What belongs together stays on one line.
+    private const char Space = '\u00A0';
+
+    // Browsers may begin a new line after "|", even before such a space. This invisible character does not let them.
+    private const char Joiner = '\u2060';
+
+    /// <summary>Writes a number with a real minus sign and never "-0": −1.5, in German −1,5.</summary>
+    /// <param name="lang">The language of the page.</param>
+    /// <param name="value">The number.</param>
+    /// <param name="decimals">How many decimals at most. Zeros at the end are left out.</param>
+    public static string Number(Lang lang, double value, int decimals = 2)
+    {
+        double rounded = Round(value, decimals);
+
+        // As in Lang.Count: a separator only for numbers with at least five digits.
+        return lang.Format(rounded, Math.Abs(rounded) < 10_000 ? "0.###############" : "#,0.###############");
+    }
+
+    /// <summary>Writes a number that always has the same decimals, for example beside a slider: 1.50. Never "-0.00".</summary>
+    public static string Fixed(Lang lang, double value, string format)
+    {
+        string text = lang.Format(value, format);
+        return text.Any(digit => digit is >= '1' and <= '9') ? text : lang.Format(0.0, format);
+    }
+
+    /// <summary>Writes a place for a sentence: (2, 3), in German (2 | 3), because 2,5 has a comma there.</summary>
+    public static string Place(Lang lang, Vector2D place, int decimals = 2)
+    {
+        string between = lang.Pick($",{Space}", $"{Space}|{Joiner}{Space}");
+        return $"({Number(lang, place.X, decimals)}{between}{Number(lang, place.Y, decimals)})";
+    }
+
+    /// <summary>Says how to get to a place, also for people who cannot see it: 2 to the right, 1 up.</summary>
+    public static string Way(Lang lang, Vector2D place) => lang.Pick(
+        $"{Size(lang, place.X)} to the {(place.X < 0 ? "left" : "right")}, {Size(lang, place.Y)} {(place.Y < 0 ? "down" : "up")}",
+        $"{Size(lang, place.X)} nach {(place.X < 0 ? "links" : "rechts")}, {Size(lang, place.Y)} nach {(place.Y < 0 ? "unten" : "oben")}");
+
+    /// <summary>Writes a number as a part of a calculation, with brackets if it needs some: 2 + (−1), but −1 + 2.</summary>
+    /// <param name="lang">The language of the page.</param>
+    /// <param name="value">The number.</param>
+    /// <param name="isFirst">At the beginning, a minus sign needs no brackets.</param>
+    /// <param name="decimals">How many decimals at most.</param>
+    public static string Part(Lang lang, double value, bool isFirst = false, int decimals = 2)
+    {
+        string text = Number(lang, value, decimals);
+        return !isFirst && Round(value, decimals) < 0 ? $"({text})" : text;
+    }
+
+    /// <summary>Writes a sum with its result: 2 + (−1) = 1.</summary>
+    public static string Sum(Lang lang, params ReadOnlySpan<double> parts)
+    {
+        var texts = new string[parts.Length];
+        (double exact, double shown) = (0, 0);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            texts[i] = Part(lang, parts[i], isFirst: i == 0);
+            exact += parts[i];
+            shown += Round(parts[i], 2);
+        }
+
+        return $"{string.Join($"{Space}+ ", texts)} {Result(lang, exact, shown)}";
+    }
+
+    /// <summary>Writes products that are added, as when a matrix meets an arrow: 2 · 3 + 1 · 4 = 10.</summary>
+    public static string Products(Lang lang, params ReadOnlySpan<(double Left, double Right)> products)
+    {
+        var texts = new string[products.Length];
+        (double exact, double shown) = (0, 0);
+        for (int i = 0; i < products.Length; i++)
+        {
+            (double left, double right) = products[i];
+            texts[i] = $"{Part(lang, left, isFirst: i == 0)}{Space}·{Space}{Part(lang, right)}";
+            exact += left * right;
+            shown += Round(left, 2) * Round(right, 2);
+        }
+
+        return $"{string.Join($"{Space}+ ", texts)} {Result(lang, exact, shown)}";
+    }
+
+    // "=" only if a visitor who checks it with the numbers on the page gets exactly this. Otherwise something has been rounded.
+    private static string Result(Lang lang, double exact, double shown) =>
+        $"{(Math.Abs(shown - Round(exact, 2)) < 1e-9 ? "=" : "≈")}{Space}{Number(lang, exact)}";
+
+    private static string Size(Lang lang, double value) => Number(lang, Math.Abs(value));
+
+    // "+ 0.0" turns -0 into 0. Halves are rounded away from 0, as people learn it at school.
+    private static double Round(double value, int decimals) => Math.Round(value, decimals, MidpointRounding.AwayFromZero) + 0.0;
+}

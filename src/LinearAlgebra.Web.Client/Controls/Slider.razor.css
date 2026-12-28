@@ -1,0 +1,74 @@
+.slider {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    column-gap: var(--space-m);
+    font: 600 1rem/1.4 var(--font-ui);
+}
+
+span {
+    font-variant-numeric: tabular-nums;
+}
+
+input {
+    --thumb: 1.5rem;
+    --track: 0.375rem;
+    --rest: color-mix(in srgb, var(--chalk-soft) 35%, var(--board)); /* the part right of the thumb */
+
+    grid-column: 1 / -1;
+    appearance: none;
+    width: 100%;
+    height: 2.75rem; /* large enough for a finger */
+    margin: 0;
+    background: none;
+    cursor: pointer;
+}
+
+input:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* Chrome, Edge and Safari need the first name of each part, Firefox the second. A rule with both names
+   would be ignored by all of them. */
+input::-webkit-slider-runnable-track {
+    height: var(--track);
+    border-radius: var(--track);
+    background: linear-gradient(to right,
+        var(--slider) calc(var(--thumb) / 2 + var(--share) * (100% - var(--thumb))), var(--rest) 0);
+}
+
+input::-moz-range-track {
+    height: var(--track);
+    border-radius: var(--track);
+    background: var(--rest);
+}
+
+input::-moz-range-progress {
+    height: var(--track);
+    border-radius: var(--track);
+    background: var(--slider);
+}
+
+input::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((var(--track) - var(--thumb)) / 2);
+    border-radius: 50%;
+    background: var(--slider);
+}
+
+input::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 0;
+    border-radius: 50%;
+    background: var(--slider);
+}
+
+@media (forced-colors: active) {
+    input {
+        appearance: auto; /* the visitor's own colours would hide the drawn one */
+    }
+}

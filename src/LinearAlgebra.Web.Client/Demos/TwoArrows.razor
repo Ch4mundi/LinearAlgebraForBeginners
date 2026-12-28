@@ -1,0 +1,103 @@
+@* Two arrows take the whole plane with them. The smallest experiment that uses everything: handles, moved grid, figure, movement,
+   matrix box and slider. The self-check runs it, and chapters can begin with a copy.
+
+   There is one matrix. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment" data-demo="two-arrows" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: two arrows move the plane", "Experiment: Zwei Pfeile bewegen die Ebene")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <MatrixBox Lang="Lang" Value="_matrix" ValueChanged="Set" Within="Reach" />
+        <div>
+            <Slider Lang="Lang" Label="@Lang.Pick("Second arrow, to the right", "Zweiter Pfeil, nach rechts")" Colour="Colour.Second"
+                    Min="Reach.XMin" Max="Reach.XMax" Step="0.05" Format="0.00" Value="_matrix.Second.X" ValueChanged="Slide" />
+            <div class="presets">
+                <button type="button" @onclick="ShowTheWay">@Lang.Pick("Show the way", "Zeig den Weg")</button>
+                <button type="button" class="quiet" @onclick="() => Set(Matrix2D.Resting)">@Lang.Pick("Back to rest", "Zurück zur Ruhe")</button>
+            </div>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines-narrow: 3">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            <L Lang="Lang">
+                <En>The first arrow leads to @Write.Place(Lang, _matrix.First), the second one to @Write.Place(Lang, _matrix.Second).</En>
+                <De>Der erste Pfeil führt zu @Write.Place(Lang, _matrix.First), der zweite zu @Write.Place(Lang, _matrix.Second).</De>
+            </L>
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "two-arrows-plane";
+
+    // The same limits for handles, fields and slider, so that each of them reaches what the others reach.
+    private static readonly Area Reach = new(-3, -2.5, 3, 2.5);
+
+    private Matrix2D _matrix = Matrix2D.FromRows(2, -1, 1, 1.5);
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _first, _second;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>Called when everything has been drawn, with the plane and the matrix on it.</summary>
+    [Parameter]
+    public EventCallback<(Plane Plane, Matrix2D Matrix)> Ready { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-4, -3, 4, 3), Lang.Pick(
+            "A grid that two arrows take with them. A letter F stands between them and shows whether it has been turned or mirrored.",
+            "Ein Gitter, das zwei Pfeile mitnehmen. Zwischen ihnen steht ein Buchstabe F und zeigt, ob er gedreht oder gespiegelt wurde.")));
+        Draw(_matrix);
+        _first = _plane.AddHandle(Lang.Pick("first arrow", "erster Pfeil"), _matrix.First, Colour.First, Track.Free(0.01, Reach), place => Set(_matrix with { First = place }));
+        _second = _plane.AddHandle(Lang.Pick("second arrow", "zweiter Pfeil"), _matrix.Second, Colour.Second, Track.Free(0.01, Reach), place => Set(_matrix with { Second = place }));
+        _isReady = true;
+        StateHasChanged();
+        await Ready.InvokeAsync((_plane, _matrix));
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    private void Slide(double right) => Set(_matrix with { Second = _matrix.Second with { X = right } });
+
+    private void Set(Matrix2D matrix)
+    {
+        _motion?.Stop();
+        _matrix = matrix;
+        Draw(matrix);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // Only the picture moves. The numbers are those of the end all the time.
+    private void ShowTheWay() => _motion?.Run(1.6, share => Draw(_matrix.TurningWay(share)));
+
+    private void Draw(Matrix2D matrix)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawMovedGrid("grid", matrix);
+        _plane.DrawShape("square", [Vector2D.Zero, matrix.First, matrix.First + matrix.Second, matrix.Second], Colour.Result);
+        _plane.DrawShape("figure", Figure.Moved(matrix, Figure.F), Colour.Chalk);
+        NamedArrow.Draw(_plane, new(Lang.Pick("first", "erster"), matrix.First, Colour.First), new(Lang.Pick("second", "zweiter"), matrix.Second, Colour.Second));
+        _first?.MoveTo(matrix.First); // both, because whatever changed may have stopped a movement halfway
+        _second?.MoveTo(matrix.Second);
+    }
+}

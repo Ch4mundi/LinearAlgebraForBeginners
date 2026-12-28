@@ -1,0 +1,66 @@
+@* One number that can be typed, used by the boxes. No inputmode="decimal": the number pad of an iPhone has no minus sign. *@
+
+<input type="text" value="@_entry.Text" aria-label="@Label" aria-invalid="@(_entry.IsWrong ? "true" : null)" style="--number: var(@Colour.CssVariable())"
+       autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" @onfocus="_entry.Enter" @oninput="Type" @onblur="Leave" />
+
+@code {
+    private const int LongestQuote = 12;
+
+    private readonly NumberEntry _entry = new();
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What a screen reader says before the number, for example "first arrow, to the right".</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public Colour Colour { get; set; }
+
+    [Parameter]
+    public double Min { get; set; } = double.NegativeInfinity;
+
+    [Parameter]
+    public double Max { get; set; } = double.PositiveInfinity;
+
+    [Parameter, EditorRequired]
+    public double Value { get; set; }
+
+    /// <summary>Called whenever the text has become a number.</summary>
+    [Parameter]
+    public EventCallback<double> ValueChanged { get; set; }
+
+    /// <summary>Called after every key with what is wrong with the text, or with null.</summary>
+    [Parameter]
+    public EventCallback<string?> Refused { get; set; }
+
+    private string Shown => Write.Number(Lang, Value);
+
+    protected override void OnParametersSet() => _entry.Show(Shown);
+
+    private async Task Type(ChangeEventArgs change)
+    {
+        double? number = _entry.Type(change.Value as string ?? "", Min, Max);
+        await Refused.InvokeAsync(Message());
+        if (number is { } value && value != Value)
+        {
+            await ValueChanged.InvokeAsync(value);
+        }
+    }
+
+    private void Leave() => _entry.Leave(Shown);
+
+    private string? Message()
+    {
+        string text = _entry.Refused.Length > LongestQuote ? _entry.Refused[..LongestQuote] + "…" : _entry.Refused;
+        return _entry.Reading switch
+        {
+            Reading.NotANumber => Lang.Pick($"“{text}” is not a number, so it is still {Shown}.", $"„{text}“ ist keine Zahl, also bleibt es bei {Shown}."),
+            Reading.OutOfRange => Lang.Pick(
+                $"Only numbers from {Write.Number(Lang, Min)} to {Write.Number(Lang, Max)} fit here, so it is still {Shown}.",
+                $"Hier passen nur Zahlen von {Write.Number(Lang, Min)} bis {Write.Number(Lang, Max)}, also bleibt es bei {Shown}."),
+            _ => null,
+        };
+    }
+}

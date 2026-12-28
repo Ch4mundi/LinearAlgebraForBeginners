@@ -190,6 +190,13 @@ math mtd {
     text-align: left;
 }
 
+/* An arrow or a matrix in a formula: <mtable class="matrix"> between two round brackets. Its numbers stand in the middle of their column. */
+math mtable.matrix mtd {
+    padding-inline: 0.4em;
+    text-align: center;
+    justify-items: center; /* Chrome places formulas like blocks, and does not look at text-align */
+}
+
 /* The page: everything starts at the same left edge. Text is limited to a readable width;
    "wide" uses the whole column and "full" reaches from one side of the window to the other. */
 .page {
@@ -248,6 +255,13 @@ button {
 .board button {
     background: var(--chalk);
     color: var(--board);
+}
+
+/* For everything beside the most important button. */
+.board button.quiet {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--chalk-soft);
+    color: var(--chalk);
 }
 
 button:hover:not(:disabled) {
@@ -357,6 +371,60 @@ button:disabled {
     border: 0;
 }
 
+/* Both lie on each other: the sentence of a demo, still invisible, and what stands there until the demo is ready (DemoLoading.razor). */
+.same-place {
+    display: grid;
+}
+
+.same-place > * {
+    grid-area: 1 / 1;
+}
+
+.unseen {
+    visibility: hidden;
+}
+
+/* The controls of a demo, side by side if there is room. */
+.controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    align-items: start;
+    gap: var(--space-m) var(--space-xl);
+}
+
+/* The buttons of a demo. */
+.presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+}
+
+.run {
+    min-width: 8.5rem; /* the same for "Play" and "Stop", so nothing next to it moves */
+}
+
+/* The sentence that changes with the controls. It has room for its longest form, so that nothing below it jumps. An experiment with
+   long sentences sets --lines and --lines-narrow. */
+.reading {
+    min-height: calc(var(--lines, 1) * 1.5em);
+    font-size: var(--text-l);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 45rem) {
+    .reading {
+        min-height: calc(var(--lines-narrow, 2) * 1.5em); /* most sentences need two lines here */
+    }
+}
+
+/* In the narrowest windows, "The experiment is loading" already needs three lines. */
+@media (max-width: 22rem) {
+    .reading {
+        min-height: calc(max(var(--lines-narrow, 2), 3) * 1.5em);
+    }
+}
+
 /* The plane (js/plane.js). It has its height before anything is drawn. An experiment that shows a square part can set --shape.
    Only inside an experiment: the picture on the start page has planes of its own. */
 .experiment .plane {
@@ -451,6 +519,25 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
     .plane-handle::before {
         transition: none;
+    }
+}
+
+/* <div class="plane pinned">, if the controls do not fit into the window of a phone together with the plane. It stays at the upper edge
+   while they pass below it, so the visitor always sees what a control does. Not in a very low window, such as that of a phone on its
+   side: there would be no room left for the controls. */
+@media (max-width: 45rem) and (min-height: 30rem) {
+    .experiment .plane.pinned {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        max-height: 50svh;
+        background: var(--board);
+        box-shadow: 0 0 0 0.5rem var(--board); /* also covers the frame of a focused control that passes below */
+    }
+
+    /* Whoever moves on with the Tab key finds the next control below the plane and not behind it. */
+    .experiment:has(> .pinned) :is(a, button, input, summary) {
+        scroll-margin-top: calc(min(50svh, 75vw) + 3rem); /* with the name of a control, which stands above it */
     }
 }
 

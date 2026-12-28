@@ -1,0 +1,17 @@
+@* For whoever installs the app, not for visitors: no link leads here. *@
+@page "/{LangCode:regex(^(en|de)$)}/check"
+@inherits LocalizedPage
+
+<PageTitle>@Lang.Pick("Self-check", "Selbsttest")</PageTitle>
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<h1>@Lang.Pick("Self-check", "Selbsttest")</h1>
+<p>
+    <L Lang="Lang">
+        <En>This page tests whether your device can do everything the experiments need. It starts by itself and takes a few seconds.</En>
+        <De>Diese Seite prüft, ob dein Gerät alles kann, was die Experimente brauchen. Der Test startet von selbst und dauert ein paar Sekunden.</De>
+    </L>
+</p>
+<SelfCheck Lang="Lang" ServerVersion="@AppVersion.Of(typeof(Program).Assembly)" @rendermode="InteractiveWebAssembly" />

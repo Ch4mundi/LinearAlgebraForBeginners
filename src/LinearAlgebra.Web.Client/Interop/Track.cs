@@ -1,4 +1,5 @@
 using LinearAlgebra.Core;
+using LinearAlgebra.Web.Client.Controls;
 using LinearAlgebra.Web.Client.Localization;
 
 namespace LinearAlgebra.Web.Client.Interop;
@@ -56,12 +57,7 @@ public abstract record Track
     public abstract Vector2D Step(Vector2D place, int right, int up, Area visible);
 
     /// <summary>The place in words, for people who cannot see it: "2 to the right, 1 up", or on a circle only the direction.</summary>
-    public virtual string Describe(Lang lang, Vector2D place) => lang.Pick(
-        $"{Size(lang, place.X)} to the {(place.X < 0 ? "left" : "right")}, {Size(lang, place.Y)} {(place.Y < 0 ? "down" : "up")}",
-        $"{Size(lang, place.X)} nach {(place.X < 0 ? "links" : "rechts")}, {Size(lang, place.Y)} nach {(place.Y < 0 ? "unten" : "oben")}");
-
-    private static string Size(Lang lang, double value) =>
-        lang.Format(Math.Round(Math.Abs(value), 2, MidpointRounding.AwayFromZero), "0.##");
+    public virtual string Describe(Lang lang, Vector2D place) => Write.Way(lang, place);
 
     // The nearest multiple of the step that is still between the ends. A step of 0 allows everything.
     private static double Snap(double value, double min, double max, double step)

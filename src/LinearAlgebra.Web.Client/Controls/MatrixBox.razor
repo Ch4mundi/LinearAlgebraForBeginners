@@ -1,0 +1,44 @@
+@* A matrix in large round brackets. Each column has the colour of its arrow and says where it leads.
+   To read:   <MatrixBox Lang="Lang" Value="_matrix" />
+   To change: <MatrixBox Lang="Lang" @bind-Value="_matrix" Within="new Area(-4, -3, 4, 3)" />
+   It belongs on the board: on paper, its colours would be too pale. *@
+
+<div>
+    <Columns Lang="Lang" Label="@(Label ?? "Matrix")" CanChange="ValueChanged.HasDelegate" Within="Within" All="Both" Changed="Change" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Matrix2D Value { get; set; }
+
+    [Parameter]
+    public EventCallback<Matrix2D> ValueChanged { get; set; }
+
+    /// <summary>The numbers that are accepted, as in Track.Free: so the arrows stay on the board.</summary>
+    [Parameter]
+    public Area? Within { get; set; }
+
+    /// <summary>What a screen reader calls it. Needed if there are several.</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    /// <summary>The word above the first column.</summary>
+    [Parameter]
+    public string? First { get; set; }
+
+    /// <summary>The word above the second column.</summary>
+    [Parameter]
+    public string? Second { get; set; }
+
+    private Columns.Entry[] Both =>
+    [
+        new(First ?? Lang.Pick("first arrow", "erster Pfeil"), Colour.First, Value.First),
+        new(Second ?? Lang.Pick("second arrow", "zweiter Pfeil"), Colour.Second, Value.Second),
+    ];
+
+    private Task Change((int Column, Vector2D Value) change) =>
+        ValueChanged.InvokeAsync(change.Column == 0 ? Value with { First = change.Value } : Value with { Second = change.Value });
+}

@@ -51,7 +51,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: Chapter 1, Arrows: right and up, adding as walking, stretching, the column of two numbers. Also sets the pattern and the rules for the text of all chapters. The owner reads it before the next one is written
+- [ ] 02-01: Browser tests for experiments. Chapter 1, Arrows: right and up, adding as walking, stretching, the column of two numbers. Also sets the pattern and the rules for the text of all chapters. The owner reads it before the next one is written
 - [ ] 02-02: Chapter 2, Mixing two arrows: how much of each, every place has exactly one mix, two arrows on one line reach only that line
 - [ ] 02-03: Chapter 3, Shadows: how far one arrow goes along another, right angles, length, the dot product
 
@@ -110,13 +110,15 @@ Plans:
 | 2026-12-27 | C# also calculates the pixels, no WebGL for photos | Measured: 1.9 million pixels are straightened in 91 ms, a preview in 10 ms |
 | 2026-12-27 | Vectors are columns, and the columns of a matrix keep one colour each through the whole course | "Where do the two unit arrows go?" is the one question that explains all the rules |
 | 2026-12-27 | Layers are shown as an idea, not sold as compression | Measured: the saved file does not get reliably smaller, and JPEG is far better |
+| 2026-12-28 | The package 0.1.0 is not installed yet | Owner: wait. Asked again when chapter 1 has been approved |
+| 2026-12-28 | Every chapter gets a browser test that stays in the repository (`tools/try/`) | Until now only throwaway scripts noticed exchanged rings or a slider that changes the wrong number (01-04) |
 
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-28 |
-| 2. Arrows | 0/3 | Not started | - |
+| 2. Arrows | 0/3 | Planned | - |
 | 3. Matrices | 0/5 | Not started | - |
 | 4. Further | 0/4 | Not started | - |
 | 5. Picture Lab | 0/4 | Not started | - |

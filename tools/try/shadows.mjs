@@ -65,6 +65,7 @@ async function theShadow(page) {
         if (end === ZERO) {
             await page.expect(`${when}: the shadow is a dot at 0`, () => demo.has('result', ZERO, 4), true);
             await page.expect(`${when}: and nothing more`, () => demo.has('result', at(degrees, 0.3), 3), false);
+            await page.expect(`${when}: the name of the dot lies on a`, () => demo.hasName(pick('shadow', 'Schatten'), 'result', times(0.4, a)), false);
         } else {
             await demo.expectShadow(ZERO, end);
             // A thin line that is exactly upright or level can be half as bright and two pixels wide. On a phone, the pixels are smaller.

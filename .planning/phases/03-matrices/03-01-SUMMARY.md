@@ -39,7 +39,7 @@ A mirror goes through a flat plane, and a turn does not, if both arrows turn tog
 - `tools/try/` - `moving.mjs`, shapes and standing still in `try.mjs`
 - `tests/LinearAlgebra.Web.Tests/` - `MovingTests`, `ShellTests`
 
-Commits: `44af206` (the experiments), `34465c5` (the chapter).
+Commits: `44af206` (the experiments), `34465c5` (the chapter), `1cd6aa3` (a shorter sentence in the glossary).
 
 ## Decisions Made
 - All five goals can be chosen from the beginning, in any order, and a reached one gets a tick. In chapter 2, the next goal appears only after the last one. Here, somebody who is stuck at the mirror can still see the slanted square
@@ -90,7 +90,7 @@ Commits: `44af206` (the experiments), `34465c5` (the chapter).
 |-------|--------|
 | `dotnet build -c Release --no-incremental` | 0 warnings, 0 errors |
 | `dotnet test -c Release` | 613 passed (65 library, 548 web), 0 failed |
-| `all.mjs`, published build of `34465c5` in Production under /LinearAlgebra | Passed: self-check page, probe and browser tests of all four chapters, both languages, 1280 and 375 px, in 421 s |
+| `all.mjs`, published build of `1cd6aa3` in Production under /LinearAlgebra | Passed: self-check page, probe and browser tests of all four chapters, both languages, 1280 and 375 px, in 421 s |
 | All 143 × 143 pairs of arrows for each of the five goals | Exactly one covers square and F, and exactly one only the square. Compared by the corners that can be seen, not by the numbers |
 | All 143 × 143 pairs in the first experiment | "Flat" exactly where the products are equal, "at rest" once |
 | All 25 places of the third experiment | On the board, at most one decimal, only 0 stays, only (2 \| 2) reaches the goal |
@@ -121,7 +121,7 @@ Commits: `44af206` (the experiments), `34465c5` (the chapter).
 Those in bold are named in the plan. All seven are found.
 
 ## Issues Encountered
-- None that stopped the work
+- A last change to a glossary sentence made it 36 words long, and `ShellTests` allows 35. It was committed before the tests had run again, so `34465c5` alone has one failing test. `1cd6aa3` puts it right
 
 ## Next Phase Readiness
 - 03-02 can start. The chapter ends with its question: what if one move follows another?

@@ -6,7 +6,7 @@ First a tested C# library, the bilingual app taken over from the Fractals projec
 
 ## Phases
 
-- [ ] **Phase 1: Foundation** - C# library, bilingual shell under `/LinearAlgebra`, the plane that a matrix moves, the matrix box, publish script
+- [x] **Phase 1: Foundation** - C# library, bilingual shell under `/LinearAlgebra`, the plane that a matrix moves, the matrix box, publish script
 - [ ] **Phase 2: Arrows** - Three chapters: arrows, mixing, shadows
 - [ ] **Phase 3: Matrices** - Five chapters: moving the plane, one move after the other, area, the way back, equations
 - [ ] **Phase 4: Further** - Four chapters: eigenvectors, space, the best line, layers (SVD)
@@ -43,7 +43,7 @@ Plans:
 - [x] 01-02: Web shell: host, `/LinearAlgebra` base path, English and German, layout, start page
 - [x] 01-03: The plane: arrows to drag, a grid that a matrix moves, endless lines, a figure, movement
 - [x] 01-04: The matrix box, numbers in both languages, shared controls, self-check page and probe
-- [ ] 01-05: Publish script and deployment guide
+- [x] 01-05: Publish script and deployment guide
 
 ### Phase 2: Arrows
 **Goal**: The visitor adds, stretches and mixes arrows and can predict the result.
@@ -115,7 +115,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 4/5 | In progress | - |
+| 1. Foundation | 5/5 | Complete | 2026-12-28 |
 | 2. Arrows | 0/3 | Not started | - |
 | 3. Matrices | 0/5 | Not started | - |
 | 4. Further | 0/4 | Not started | - |

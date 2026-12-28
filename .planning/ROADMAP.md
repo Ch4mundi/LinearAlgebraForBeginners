@@ -21,7 +21,7 @@ First a tested C# library, the bilingual app taken over from the Fractals projec
 | 2 | `mixing` | Mixing two arrows | Zwei Pfeile mischen | reaches every place with two arrows, and finds out when that fails | |
 | 3 | `shadows` | Shadows | Schatten | drops the shadow of one arrow on another, and gets lengths and right angles from it | |
 | 4 | `moving` | Moving the whole plane | Die ganze Ebene bewegen | drags two arrows, and the whole plane follows: that is a matrix | turning, mirroring, slanting a picture |
-| 5 | `in-a-row` | One move after the other | Eins nach dem anderen | multiplies matrices as movements, and sees that the order matters | several changes as one |
+| 5 | `in-a-row` | One move after the other | Eine Bewegung nach der anderen | multiplies matrices as movements, and sees that the order matters | several changes as one |
 | 6 | `area` | How much area? | Wie viel Fläche? | watches areas grow, flip and vanish: the determinant | when four corners are no sheet |
 | 7 | `way-back` | The way back | Der Weg zurück | undoes a movement, and finds the ones that cannot be undone | asking for every new pixel where it came from |
 | 8 | `equations` | Two equations, one place | Zwei Gleichungen, ein Ort | solves equations as crossing lines and as mixing, then step by step for more unknowns | eight equations for four corners |
@@ -61,7 +61,7 @@ Plans:
 **Plans**: 5 plans
 
 Plans:
-- [ ] 03-01: Chapter 4, Moving the whole plane: the columns are the places of the two unit arrows; turning, stretching, mirroring, slanting; a picture that moves along
+- [ ] 03-01: Chapter 4, Moving the whole plane: the columns are the places of the two unit arrows; turning, stretching, mirroring, slanting; a letter F that moves along
 - [ ] 03-02: Chapter 5, One move after the other: turn then slant is not slant then turn; why rows meet columns
 - [ ] 03-03: Chapter 6, How much area?: the parallelogram, doubled, flipped, flattened to a line
 - [ ] 03-04: Chapter 7, The way back: undoing, why a flattened plane cannot be brought back, and why a picture is drawn backwards
@@ -113,6 +113,8 @@ Plans:
 | 2026-12-28 | The package for the server is built when chapter 2 is finished and checked | Owner, after chapter 1 had been approved. Before that: wait. Built on the same day from f3f176b, with chapters 1 and 2. Copying it to the server is the owner's step |
 | 2026-12-28 | Every chapter gets a browser test that stays in the repository (`tools/try/`) | Until now only throwaway scripts noticed exchanged rings or a slider that changes the wrong number (01-04) |
 | 2026-12-28 | Chapter 1 is approved as it is, and is the pattern for the other twelve | Owner. That includes its length of about 1,100 to 1,200 words and the controls beside the plane in wide windows |
+| 2026-12-28 | Chapter 5 is called "Eine Bewegung nach der anderen" in German | "Eins nach dem anderen" is already a heading in chapter 1, which is approved. The English title stays. Changed on the pages with 03-02 |
+| 2026-12-28 | Chapters 4 to 6 show moves on a letter F. A picture made of pixels comes in chapter 7 | Only there it matters that a picture consists of pixels |
 
 ## Progress
 
@@ -120,7 +122,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-28 |
 | 2. Arrows | 3/3 | Complete | 2026-12-28 |
-| 3. Matrices | 0/5 | Not started | - |
+| 3. Matrices | 0/5 | Planned | - |
 | 4. Further | 0/4 | Not started | - |
 | 5. Picture Lab | 0/4 | Not started | - |
 | 6. Polish and Ship | 0/4 | Not started | - |

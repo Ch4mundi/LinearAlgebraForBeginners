@@ -78,19 +78,7 @@ public class ColourTests
         return colours;
     }
 
-    private static string StyleSheet()
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            string file = Path.Combine(folder.FullName, "src", "LinearAlgebra.Web", "wwwroot", "app.css");
-            if (File.Exists(file))
-            {
-                return file;
-            }
-        }
-
-        throw new FileNotFoundException("app.css was not found above the folder of the tests.");
-    }
+    private static string StyleSheet() => Repository.Find("src", "LinearAlgebra.Web", "wwwroot", "app.css");
 
     private static double Linear(double value) => value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
 

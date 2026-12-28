@@ -305,6 +305,15 @@ public class ShellTests
         }
     }
 
+    // Nothing else notices when the rings of an experiment are mixed up, or when a slider changes the wrong number.
+    [Test]
+    public void EveryPublishedChapterHasABrowserTest()
+    {
+        string tests = Path.GetDirectoryName(Repository.Find("tools", "try", "try.mjs"))!;
+
+        Assert.That(Chapters.All.Where(chapter => chapter.IsPublished).Select(chapter => Path.Combine(tests, $"{chapter.Slug}.mjs")), Has.All.Exist);
+    }
+
     // The same order in every chapter: experiments, three questions with closed answers, a closed formula, and a short summary.
     [TestCaseSource(nameof(ChapterPages))]
     public async Task EveryChapterHasExperimentsQuestionsAndAClosedFormula(string address)

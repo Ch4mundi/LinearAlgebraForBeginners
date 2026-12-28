@@ -37,17 +37,5 @@ public class InteropTests
         Assert.That(File.ReadAllText(InWebRoot("app.css")), Does.Match($@"(?m)^    {colour.CssVariable()}: #[0-9a-f]{{6}};"));
     }
 
-    private static string InWebRoot(params string[] path)
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            string file = Path.Combine([folder.FullName, "src", "LinearAlgebra.Web", "wwwroot", .. path]);
-            if (File.Exists(file))
-            {
-                return file;
-            }
-        }
-
-        throw new FileNotFoundException($"{string.Join('/', path)} was not found above the folder of the tests.");
-    }
+    private static string InWebRoot(params string[] path) => Repository.Find(["src", "LinearAlgebra.Web", "wwwroot", .. path]);
 }

@@ -1,0 +1,709 @@
+// What a test of an experiment needs: a visitor with a mouse, a finger and a keyboard, and a pair of eyes.
+//
+//   import { tryPage } from './try.mjs';
+//
+//   await tryPage('arrows', async page => {
+//       const demo = page.experiment('walk');
+//       await demo.drag(page.pick('end of b', 'Ende von b'), [-1, 3]);
+//       await page.expect('the sentence at the goal', demo.sentence(), page.pick('...', '...'));
+//       await demo.expectArrow('second', [2, 1], [-1, 3]);
+//   });
+//
+//   node tools/try/arrows.mjs http://localhost:5495/LinearAlgebra            both languages, 1280 and 375 px
+//   node tools/try/arrows.mjs http://localhost:5495/LinearAlgebra de 375     only this window
+//
+// Places are places in the plane, never pixels. Every action waits until the page has drawn what follows from it, so its result can
+// be read at once. Only for something that takes its time, such as a movement, give "expect" a function: it is asked again and again
+// for some seconds. In the narrow window a finger does what the mouse does in the wide one.
+//
+// Without being asked, tryPage also reports: errors in scripts, missing files, requests to other servers, a page that scrolls
+// sideways, an experiment that changes its height, and on a phone a plane that does not stay in view while its controls are used, or
+// that keeps a finger from scrolling.
+
+import { sleep, startChrome, stopChrome, watchForErrors } from '../probe/chrome.mjs';
+
+const OPEN_LIMIT = 30_000;
+const PATIENCE = 8_000; // for movements. A busy computer may need several times as long as they last
+const IMPATIENCE = 2_000; // once something is wrong, much of what follows is wrong as well. But no movement lasts longer
+const CLOSE_ENOUGH = 0.03; // of a square
+
+// Each language once in both schemes. 553 is what remains of a small phone between the bars of its browser.
+const WINDOWS = [
+    { language: 'en', width: 1280, height: 800, scheme: 'light' },
+    { language: 'en', width: 375, height: 553, scheme: 'dark' },
+    { language: 'de', width: 1280, height: 800, scheme: 'dark' },
+    { language: 'de', width: 375, height: 553, scheme: 'light' },
+];
+
+/** Opens a page in every window and calls the test for each. Ends the script: exit code 0 if nothing was wrong, otherwise 1. */
+export async function tryPage(slug, test) {
+    const [base, ...only] = process.argv.slice(2);
+    const windows = WINDOWS.filter(({ language, width }) => only.every(word => word === language || word === String(width)));
+    if (!URL.canParse(base ?? '') || windows.length === 0) {
+        console.error('Usage: node <test>.mjs <address of the app, such as http://localhost:5495/LinearAlgebra> [en|de] [1280|375]');
+        process.exit(1);
+    }
+
+    let failures = 0;
+    try {
+        const send = await startChrome();
+        const watched = await watchForErrors(send, new URL(base).origin);
+        await send('Page.addScriptToEvaluateOnNewDocument', { source: `globalThis.visitor = (${eyes})();` });
+        for (const window of windows) {
+            const start = Date.now();
+            const page = new Page(send, window);
+            try {
+                await page.open(`${base.replace(/\/$/, '')}/${window.language}/${slug}`);
+                await page.lookAround();
+                await test(page);
+                await page.lookBack();
+            } catch (error) {
+                page.report(`${error.message}, so the rest was not tried`);
+            }
+            const problems = [...page.problems, ...watched.found.splice(0)];
+            failures += problems.length > 0 ? 1 : 0;
+            console.log([
+                `${problems.length === 0 ? 'PASSED' : 'FAILED'} ${slug}, ${window.language}, ${window.width} px, ${((Date.now() - start) / 1000).toFixed(0)} s`,
+                ...problems.map(problem => `  - ${problem}`),
+            ].join('\n'));
+        }
+    } catch (error) {
+        console.log(`FAILED ${slug}\n  - ${error.message}`);
+        failures++;
+    }
+    await stopChrome();
+    process.exit(failures === 0 ? 0 : 1);
+}
+
+class Page {
+    problems = [];
+    #send;
+    #window;
+
+    constructor(send, window) {
+        this.#send = send;
+        this.#window = window;
+    }
+
+    get language() {
+        return this.#window.language;
+    }
+
+    /** True in the narrow window, where a finger does what the mouse does elsewhere. */
+    get isPhone() {
+        return this.#window.width < 720;
+    }
+
+    /** The text or number that belongs to the language of the page. */
+    pick = (english, german) => this.language === 'de' ? german : english;
+
+    experiment(name) {
+        return new Experiment(this, name);
+    }
+
+    report(problem) {
+        this.problems.push(problem);
+    }
+
+    /** Asks again and again until the answer is the right one, or until it takes too long. Returns the last answer. */
+    async wait(ask, isRight, limit = this.problems.length === 0 ? PATIENCE : IMPATIENCE) {
+        for (const start = Date.now(); ; await sleep(20)) {
+            const answer = await ask();
+            if (isRight(answer) || Date.now() - start > limit) {
+                return answer;
+            }
+        }
+    }
+
+    /**
+     * Compares and reports. "actual" is a value, or a function that is asked again until it returns the right one. Numbers may differ
+     * by a hair, texts may not.
+     */
+    async expect(what, actual, expected) {
+        const value = await (typeof actual === 'function' ? this.wait(actual, answer => isSame(answer, expected)) : actual);
+        if (!isSame(value, expected)) {
+            this.report(`${what}: ${JSON.stringify(value)} instead of ${JSON.stringify(expected)}`);
+        }
+    }
+
+    async open(url) {
+        const { width, height, scheme } = this.#window;
+        await this.#send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: this.isPhone ? 2 : 1, mobile: this.isPhone });
+        await this.#send('Emulation.setTouchEmulationEnabled', { enabled: this.isPhone, maxTouchPoints: 5 });
+        await this.#send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+        const { errorText } = await this.#send('Page.navigate', { url });
+        if (errorText) {
+            throw new Error(`${url} cannot be opened (${errorText})`);
+        }
+        if (!await this.wait(() => this.ask('isReady'), isReady => isReady, OPEN_LIMIT)) {
+            throw new Error(`the experiments of ${url} were not ready after ${OPEN_LIMIT / 1000} seconds`);
+        }
+        await this.settle();
+    }
+
+    /** Before the test: what has to be right for every experiment. */
+    async lookAround() {
+        const sideways = await this.ask('sideways');
+        if (sideways > 0) {
+            this.report(`the page is ${sideways} px wider than the window`);
+        }
+        if (this.isPhone) {
+            for (const name of await this.ask('experiments')) {
+                for (const problem of await this.ask('hiddenPlanes', name)) {
+                    this.report(problem);
+                }
+                await this.#scrollBesideTheRings(name);
+            }
+        }
+    }
+
+    /** After the test: whether anything has jumped meanwhile. */
+    async lookBack() {
+        for (const problem of await this.ask('jumps')) {
+            this.report(problem);
+        }
+    }
+
+    /** Asks the script in the page, see "eyes" below. */
+    async ask(question, ...details) {
+        const { result, exceptionDetails } = await this.#send('Runtime.evaluate', {
+            returnByValue: true,
+            awaitPromise: true,
+            expression: `globalThis.visitor?.${question}(${details.map(detail => JSON.stringify(detail)).join(', ')})`,
+        });
+        if (exceptionDetails) {
+            throw new Error(exceptionDetails.exception?.description?.match(/^Error: (.*)/)?.[1] ?? exceptionDetails.exception?.description ?? exceptionDetails.text);
+        }
+        return result.value;
+    }
+
+    /** Waits until the page has drawn what follows from the last action: an event asks for a frame, and that frame is over after the next one. */
+    async settle() {
+        await this.ask('frames', 2);
+    }
+
+    /** Clicks, or taps with a finger, and waits until the page has heard of it: a phone makes a click out of a tap only a little later. */
+    async click([x, y], what, event = 'click') {
+        const before = await this.ask('heard', event);
+        if (this.isPhone) {
+            await this.touch('touchStart', [x, y]);
+            await this.touch('touchEnd');
+        } else {
+            await this.mouse('mouseMoved', [x, y]);
+            await this.mouse('mousePressed', [x, y]);
+            await this.mouse('mouseReleased', [x, y]);
+        }
+        if (await this.wait(() => this.ask('heard', event), count => count !== before) === before) {
+            throw new Error(`${what} does not react to a ${this.isPhone ? 'finger' : 'click'}`);
+        }
+        await this.settle();
+    }
+
+    async mouse(type, [x, y], isHeld = type !== 'mouseMoved') {
+        await this.#send('Input.dispatchMouseEvent', { type, x, y, button: isHeld ? 'left' : 'none', buttons: isHeld && type !== 'mouseReleased' ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 });
+    }
+
+    async touch(type, ...points) {
+        await this.#send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y })) });
+    }
+
+    /** A key such as "ArrowRight", "Tab" or "Enter", or a character. */
+    async key(key) {
+        if (key.length === 1) {
+            await this.#send('Input.insertText', { text: key });
+            return;
+        }
+        const code = { Tab: 9, Enter: 13, Escape: 27, PageUp: 33, PageDown: 34, End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key];
+        await this.#send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: code });
+        await this.#send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code });
+    }
+
+    /** Goes to the start page by the name of the site, for example in the middle of a movement. What fails then is reported as well. */
+    async leave() {
+        await this.click(await this.ask('home'), 'the name of the site');
+        if (!await this.wait(() => this.ask('hasLeft'), hasLeft => hasLeft)) {
+            this.report('the name of the site does not lead to the start page');
+        }
+        await sleep(300); // whatever still wants to move would do so by now
+    }
+
+    /** A finger that touches the plane, but no ring, wants to go on reading. */
+    async #scrollBesideTheRings(name) {
+        const { from, to, before } = await this.ask('besideTheRings', name);
+        await this.touch('touchStart', from);
+        for (let i = 1; i <= 10; i++) {
+            await this.touch('touchMove', between(from, to, i / 10));
+        }
+        for (let i = 0; i < 5; i++) {
+            await this.touch('touchMove', to); // it stops before it lets go, or the page would go on rolling
+            await this.settle();
+        }
+        await this.touch('touchEnd');
+        const hasScrolled = place => Math.abs(place - before) > 20;
+        if (!hasScrolled(await this.wait(() => this.ask('scrolled'), hasScrolled))) {
+            this.report(`${name}: a finger on the plane beside the rings does not scroll the page`);
+        }
+        await this.ask('stand');
+    }
+}
+
+class Experiment {
+    #page;
+    #name;
+
+    constructor(page, name) {
+        this.#page = page;
+        this.#name = name;
+    }
+
+    // ---- What the visitor does ----
+
+    /** Drags a ring to a place, by mouse or by finger. */
+    async drag(ring, place) {
+        const page = this.#page;
+        const { from, to, scrolled } = await this.#ask('grip', ring, place);
+        if (page.isPhone) {
+            await page.touch('touchStart', from);
+        } else {
+            await page.mouse('mouseMoved', from);
+            await page.mouse('mousePressed', from);
+        }
+        for (let i = 1; i <= 8; i++) {
+            const point = between(from, to, i / 8);
+            await (page.isPhone ? page.touch('touchMove', point) : page.mouse('mouseMoved', point, true));
+        }
+        await page.settle();
+        await (page.isPhone ? page.touch('touchEnd') : page.mouse('mouseReleased', to));
+        await page.settle();
+        if (Math.abs(await page.ask('scrolled') - scrolled) > 1) {
+            page.report(`${this.#name}: dragging the ring "${ring}" scrolls the page`);
+        }
+    }
+
+    /** Presses a key on a ring, for example "ArrowRight". */
+    async keys(ring, key, times = 1) {
+        await this.#ask('focus', 'ring', ring);
+        for (let i = 0; i < times; i++) {
+            await this.#page.key(key);
+        }
+        await this.#page.settle();
+    }
+
+    /** Types into a field instead of what stands there, letter by letter, and leaves it unless "isLeft" is false. */
+    async type(field, text, isLeft = true) {
+        await this.#page.click(await this.#ask('spot', 'field', field), `the field "${field}"`);
+        await this.#ask('select', field);
+        for (const letter of text) {
+            await this.#page.key(letter);
+        }
+        if (isLeft) {
+            await this.#page.ask('leave');
+        }
+        await this.#page.settle();
+    }
+
+    /** Clicks the slider where this value is, and corrects the last steps with the arrow keys, as one does. */
+    async slide(slider, value) {
+        await this.#page.click(await this.#ask('spot', 'slider', slider, value), `the slider "${slider}"`, 'pointerup'); // a finger on a slider makes no click
+        await this.#ask('focus', 'slider', slider);
+        const steps = await this.#ask('stepsTo', slider, value);
+        for (let i = 0; i < Math.abs(steps); i++) {
+            await this.#page.key(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
+        }
+        await this.#page.settle();
+    }
+
+    async press(button) {
+        await this.#page.click(await this.#ask('spot', 'button', button), `the button "${button}"`);
+    }
+
+    /** One of several choices, by its name. */
+    async choose(choice) {
+        await this.#page.click(await this.#ask('spot', 'choice', choice), `the choice "${choice}"`);
+    }
+
+    // ---- What the visitor reads ----
+
+    /** Where a ring is: { place: [2, 1], says: "2 to the right, 1 up", colour: "first" }. */
+    ring(name) {
+        return this.#ask('ring', name);
+    }
+
+    /** What stands in a field. */
+    field(name) {
+        return this.#ask('field', name);
+    }
+
+    /** The numbers in several fields, whatever the language. */
+    async numbers(...fields) {
+        return (await Promise.all(fields.map(field => this.field(field)))).map(numberOf);
+    }
+
+    /** What stands beside the name of a slider. */
+    slider(name) {
+        return this.#ask('slider', name);
+    }
+
+    /** What a box says that can only be read: "a + b: 1 to the left, 3 up." */
+    box(word) {
+        return this.#ask('box', word);
+    }
+
+    /** True for the choice that is chosen. */
+    isChosen(choice) {
+        return this.#ask('isChosen', choice);
+    }
+
+    /** The sentence below the experiment. */
+    sentence() {
+        return this.#ask('sentence');
+    }
+
+    /** What stands in any other element of the experiment. */
+    text(selector) {
+        return this.#ask('text', selector);
+    }
+
+    // ---- What the visitor sees on the board. Colours are named as in app.css: first, second, result, chalk, chalk-soft ----
+
+    /** Whether there is this colour at a place, or closer than some pixels to it. */
+    has(colour, place, reach = 2) {
+        return this.#ask('has', colour, place, reach);
+    }
+
+    /** Whether an arrow leads from one place to another: it is there all along, begins there, and has its point there. */
+    hasArrow(colour, from, to) {
+        return this.#ask('hasArrow', colour, from, to);
+    }
+
+    /** Whether a line, perhaps a dashed one, leads from one place to another. */
+    hasLine(colour, from, to) {
+        return this.#ask('hasLine', colour, from, to);
+    }
+
+    /** Whether the goal at this place looks as if it had been reached: then its ring is filled with a paler shade of its colour. */
+    isGoalReached(place, colour = 'chalk') {
+        return this.#ask('isGoalReached', place, colour);
+    }
+
+    /** Waits for an arrow and reports if it does not come. */
+    async expectArrow(colour, from, to) {
+        await this.#expectOnBoard(() => this.hasArrow(colour, from, to), `there is no arrow in the colour "${colour}" from ${from.join(' | ')} to ${to.join(' | ')}`);
+    }
+
+    /** Waits for a line and reports if it does not come. */
+    async expectLine(colour, from, to) {
+        await this.#expectOnBoard(() => this.hasLine(colour, from, to), `there is no line in the colour "${colour}" from ${from.join(' | ')} to ${to.join(' | ')}`);
+    }
+
+    /**
+     * Looks at every frame while something moves. "ways" are pairs of places, and the result says on which of them the colour has been
+     * seen, in this order: [0, 1] if a dot went first along the first way and then along the second. Looks until all have been seen, or
+     * for some seconds.
+     */
+    async follow(colour, ways, action) {
+        await this.#ask('follow', colour, ways);
+        await action();
+        return this.#page.wait(() => this.#page.ask('followed'), seen => seen.length === ways.length);
+    }
+
+    async #expectOnBoard(look, problem) {
+        if (!await this.#page.wait(look, isThere => isThere)) {
+            this.#page.report(`${this.#name}: ${problem}`);
+        }
+    }
+
+    #ask(question, ...details) {
+        return this.#page.ask(question, this.#name, ...details);
+    }
+}
+
+/** "−1,5" is -1.5. */
+export function numberOf(text) {
+    return Number(text.replace('\u2212', '-').replace(',', '.'));
+}
+
+function between(from, to, share) {
+    return from.map((value, i) => value + share * (to[i] - value));
+}
+
+function isSame(actual, expected) {
+    if (typeof actual === 'number' && typeof expected === 'number') {
+        return Math.abs(actual - expected) < CLOSE_ENOUGH;
+    }
+    if (actual && expected && typeof actual === 'object' && typeof expected === 'object') {
+        const names = Object.keys(expected);
+        return names.length === Object.keys(actual).length && names.every(name => isSame(actual[name], expected[name]));
+    }
+    return actual === expected;
+}
+
+/** Runs inside the page, from its beginning. Whatever is thrown here ends the test of this window, so it says what a visitor would say. */
+function eyes() {
+    const NEARLY = 32; // so much may a colour differ: edges are soft
+    const heights = new Map(); // board -> its heights so far, each with the sentence that stood there
+    const heard = { click: 0, pointerup: 0 };
+    let followed = [];
+
+    // A busy computer leaves out frames, and with them the beginning or the end of a movement. So the clock of the page stands still for
+    // whatever a frame takes longer than this: then every movement is seen in as many steps, only more slowly.
+    const FRAME = 34;
+    const [now, nextFrame] = [performance.now.bind(performance), requestAnimationFrame];
+    let late = 0;
+    performance.now = () => now() - late;
+    globalThis.requestAnimationFrame = pass => {
+        const asked = performance.now();
+        return nextFrame(time => {
+            late += Math.max(0, time - late - asked - FRAME);
+            pass(time - late);
+        });
+    };
+
+    const observer = new ResizeObserver(entries => {
+        for (const { target } of entries) {
+            const height = Math.round(target.getBoundingClientRect().height);
+            if (height > 0 && target.querySelector('[data-demo]')) {
+                heights.set(target, (heights.get(target) ?? new Map()).set(height, clean(target.querySelector('.reading')?.innerText)));
+            }
+        }
+    });
+    const watchBoards = () => document.querySelectorAll('.demo').forEach(board => observer.observe(board));
+    addEventListener('DOMContentLoaded', watchBoards);
+    Object.keys(heard).forEach(event => addEventListener(event, () => heard[event]++, { capture: true }));
+
+    const demoOf = name => document.querySelector(`[data-demo="${name}"]`) ?? stop(`there is no experiment "${name}"`);
+    const stop = problem => {
+        throw new Error(problem);
+    };
+
+    /** Without the characters that only keep a line together. */
+    const clean = text => (text ?? '').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
+
+    const kinds = {
+        ring: demo => [...demo.querySelectorAll('.plane-handle')].map(ring => [ring.ariaLabel, ring]),
+        field: demo => [...demo.querySelectorAll('input[type="text"]')].map(field => [field.ariaLabel, field]),
+        slider: demo => [...demo.querySelectorAll('input[type="range"]')].map(slider => [clean(slider.labels[0]?.textContent), slider]),
+        button: demo => [...demo.querySelectorAll('button')].map(button => [clean(button.textContent), button]),
+        choice: demo => [...demo.querySelectorAll('input[type="radio"], input[type="checkbox"]')].map(choice => [clean(choice.labels[0]?.textContent), choice]),
+        box: demo => [...demo.querySelectorAll('.columns[role="img"]')].map(box => [box.ariaLabel.split(':')[0], box]),
+    };
+    const find = (name, kind, wanted) => {
+        const all = kinds[kind](demoOf(name));
+        const found = all.filter(([label]) => label === wanted);
+        return found.length === 1 ? found[0][1]
+            : stop(`${name}: there ${found.length === 0 ? 'is no' : `are ${found.length} times the`} ${kind} "${wanted}", but there are: ${all.map(([label]) => `"${label}"`).join(', ')}`);
+    };
+
+    const layout = async name => {
+        const plane = demoOf(name).querySelector('.plane');
+        const { visible } = await import(new URL('js/plane.js', document.baseURI)); // the same module that has drawn the plane
+        const [xMin, , xMax, yMax] = visible(plane.id);
+        const { left, top, width } = plane.querySelector('canvas').getBoundingClientRect();
+        const scale = width / (xMax - xMin);
+        return { scale, left: left - xMin * scale, top: top + yMax * scale, plane };
+    };
+    const toPixels = ([x, y], { scale, left, top }) => [left + x * scale, top - y * scale];
+    const middleOf = element => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return [left + width / 2, top + height / 2];
+    };
+
+    /** What a finger at this point would touch must be the element, or its name. */
+    const mustBeFree = ([x, y], element, what) => {
+        const above = document.elementFromPoint(x, y);
+        if (!above || !(element.contains(above) || [...element.labels ?? []].some(label => label.contains(above)))) {
+            stop(`${what} cannot be touched, ${above ? `because <${above.localName} class="${above.className}"> lies above it` : 'it is outside of the window'}`);
+        }
+        return [x, y];
+    };
+
+    /** Reads the canvas once and returns a function that looks for a colour at a place of the plane. */
+    const look = async (name, colour) => {
+        const { scale, left, top, plane } = await layout(name);
+        const canvas = plane.querySelector('canvas');
+        const box = canvas.getBoundingClientRect();
+        const ratio = canvas.width / box.width;
+        const { data, width, height } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+        const value = getComputedStyle(plane).getPropertyValue(`--${colour}`).trim();
+        const channels = [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
+        const isThere = (column, row) => {
+            const first = 4 * (row * width + column);
+            return column >= 0 && column < width && row >= 0 && row < height
+                && data[first + 3] > 128 && channels.every((channel, i) => Math.abs(data[first + i] - channel) < NEARLY);
+        };
+        const has = (place, reach = 2, [right, down] = [0, 0]) => {
+            const [x, y] = toPixels(place, { scale, left: left - box.left, top: top - box.top });
+            const [column, row, far] = [(x + right) * ratio, (y + down) * ratio, Math.ceil(reach * ratio)].map(Math.floor);
+            for (let i = -far; i <= far; i++) {
+                for (let j = -far; j <= far; j++) {
+                    if (isThere(column + i, row + j)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        /** Whether exactly this point shows the colour, laid on the board with this opacity. */
+        const shows = (place, opacity) => {
+            const [x, y] = toPixels(place, { scale, left: left - box.left, top: top - box.top });
+            const first = 4 * (Math.floor(y * ratio) * width + Math.floor(x * ratio));
+            const shown = data[first + 3] / 255; // the board lies below the canvas
+            return Math.abs(shown - opacity) < 0.1 && channels.every((channel, i) => Math.abs(data[first + i] - channel) < NEARLY);
+        };
+        return { has, shows, scale };
+    };
+    const along = ([x1, y1], [x2, y2], share) => [x1 + share * (x2 - x1), y1 + share * (y2 - y1)];
+    const shares = (first, last, count) => Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
+
+    return {
+        isReady: () => {
+            const demos = [...document.querySelectorAll('[data-demo]')];
+            const isReady = document.readyState === 'complete' && demos.length > 0 && demos.every(demo => demo.dataset.ready === 'true')
+                && document.querySelector('[data-result]')?.dataset.result !== 'running';
+            if (isReady) {
+                watchBoards(); // also those that did not exist at the beginning
+            }
+            return isReady;
+        },
+        frames: async count => {
+            for (let i = 0; i < count; i++) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+            }
+        },
+        heard: event => heard[event],
+        scrolled: () => scrollY,
+        experiments: () => [...document.querySelectorAll('[data-demo]')].map(demo => demo.dataset.demo),
+        sideways: () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+
+        /** Goes through all controls as with the Tab key, and looks whether the plane can be seen completely beside each of them. */
+        hiddenPlanes: name => {
+            const demo = demoOf(name);
+            const canvas = demo.querySelector('.plane canvas');
+            return [...demo.querySelectorAll('button, input')].flatMap(control => {
+                control.scrollIntoView({ block: 'nearest' });
+                const [plane, own] = [canvas, control].map(element => element.getBoundingClientRect());
+                const what = clean(control.ariaLabel ?? control.labels?.[0]?.textContent ?? control.textContent);
+                return plane.top < -1 || plane.bottom > innerHeight + 1 ? [`${name}: whoever uses "${what}" does not see the plane completely`]
+                    : own.top < plane.bottom && own.bottom > plane.top && own.left < plane.right && own.right > plane.left ? [`${name}: the plane covers "${what}"`]
+                    : [];
+            });
+        },
+
+        /** Two points on the plane, one above the other, for a finger that touches no ring. */
+        besideTheRings: async name => {
+            const { plane } = await layout(name);
+            plane.scrollIntoView({ block: 'center' });
+            const { left, top, right, bottom } = plane.getBoundingClientRect();
+            const rings = [...plane.querySelectorAll('.plane-handle')].map(middleOf);
+            const isUp = scrollY + innerHeight + 100 < document.documentElement.scrollHeight;
+            for (let x = left + 10; x < right - 10; x += 10) {
+                const from = [x, isUp ? bottom - 10 : top + 10];
+                if (rings.every(ring => Math.hypot(ring[0] - from[0], ring[1] - from[1]) > 40)) {
+                    return { from, to: [x, from[1] + (isUp ? -80 : 80)], before: scrollY };
+                }
+            }
+            return stop(`${name}: there is no place on the plane beside its rings`);
+        },
+        stand: async () => {
+            for (let last; last !== scrollY;) {
+                last = scrollY;
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+        },
+
+        jumps: () => [...heights].filter(([board, all]) => board.isConnected && all.size > 1).map(([board, all]) =>
+            `${board.querySelector('[data-demo]').dataset.demo}: the experiment changes its height, so everything below it jumps: ${[...all].map(([height, sentence]) => `${height} px with "${sentence}"`).join(', ')}`),
+
+        grip: async (name, ring, place) => {
+            const element = find(name, 'ring', ring);
+            demoOf(name).querySelector('.plane').scrollIntoView({ block: 'nearest' });
+            const from = mustBeFree(middleOf(element), element, `the ring "${ring}"`);
+            return { from, to: toPixels(place, await layout(name)), scrolled: scrollY };
+        },
+        /** Where to click a control. A slider is clicked where the thumb would be with this value. */
+        spot: (name, kind, wanted, value) => {
+            const element = find(name, kind, wanted);
+            if (element.matches(':disabled')) {
+                stop(`${name}: the ${kind} "${wanted}" is switched off`);
+            }
+            element.scrollIntoView({ block: 'nearest' });
+            const spot = middleOf(element);
+            if (kind === 'slider') {
+                const { left, width } = element.getBoundingClientRect();
+                const thumb = 24;
+                spot[0] = left + thumb / 2 + (value - element.min) / (element.max - element.min) * (width - thumb);
+            }
+            return mustBeFree(spot, element, `the ${kind} "${wanted}"`);
+        },
+        stepsTo: (name, slider, value) => {
+            const element = find(name, 'slider', slider);
+            return Math.round((value - element.value) / element.step);
+        },
+        home: () => {
+            scrollTo(0, 0);
+            const link = document.querySelector('header .home') ?? stop('there is no name of the site above the page');
+            return mustBeFree(middleOf(link), link, 'the name of the site');
+        },
+        hasLeft: () => !document.querySelector('[data-demo]') && document.querySelector('.chapters') !== null,
+
+        focus: (name, kind, wanted) => find(name, kind, wanted).focus(),
+        select: (name, field) => find(name, 'field', field).select(),
+        leave: () => document.activeElement.blur(),
+
+        ring: async (name, wanted) => {
+            const element = find(name, 'ring', wanted);
+            const { scale, left, top } = await layout(name);
+            const [x, y] = middleOf(element);
+            return {
+                place: [(x - left) / scale, (top - y) / scale],
+                says: clean(element.ariaValueText),
+                colour: element.style.getPropertyValue('--handle').match(/--([a-z-]+)/)?.[1],
+            };
+        },
+        field: (name, field) => find(name, 'field', field).value,
+        slider: (name, slider) => clean(find(name, 'slider', slider).ariaValueText),
+        box: (name, word) => clean(find(name, 'box', word).ariaLabel),
+        isChosen: (name, choice) => find(name, 'choice', choice).checked,
+        sentence: name => clean(demoOf(name).querySelector('.reading').innerText),
+        text: (name, selector) => clean((demoOf(name).querySelector(selector) ?? stop(`${name}: there is no ${selector}`)).innerText),
+
+        has: async (name, colour, place, reach) => (await look(name, colour)).has(place, reach),
+        hasArrow: async (name, colour, from, to) => {
+            const { has, scale } = await look(name, colour);
+            const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+            const [right, down] = [(to[0] - from[0]) / length, (from[1] - to[1]) / length];
+            const beyond = 7; // pixels. The name of the arrow is farther away, and its ring is not on the canvas
+            return shares(6 / scale / length, 1 - 3 / scale / length, 12).every(share => has(along(from, to, share)))
+                && !has(from, 1, [-right * beyond, -down * beyond]) && !has(to, 1, [right * beyond, down * beyond]);
+        },
+        hasLine: async (name, colour, from, to) => {
+            const { has } = await look(name, colour);
+            const all = shares(0.1, 0.9, 40);
+            return all.filter(share => has(along(from, to, share), 1)).length > 0.4 * all.length;
+        },
+        isGoalReached: async (name, place, colour) => {
+            const { shows, scale } = await look(name, colour);
+            const angles = Array.from({ length: 16 }, (_, i) => i / 8 * Math.PI);
+            const filled = [5, 8, 10].flatMap(pixels =>
+                angles.filter(angle => shows([place[0] + pixels / scale * Math.cos(angle), place[1] + pixels / scale * Math.sin(angle)], 0.4)));
+            return filled.length >= 10; // much of it may lie below the points of arrows
+        },
+        follow: (name, colour, ways) => {
+            const seen = followed = [];
+            const watch = async () => {
+                if (seen !== followed || seen.length === ways.length) {
+                    return; // something else is followed by now
+                }
+                const { has } = await look(name, colour);
+                ways.forEach(([from, to], i) => {
+                    if (!seen.includes(i) && shares(0.2, 0.8, 40).some(share => has(along(from, to, share), 1))) {
+                        seen.push(i);
+                    }
+                });
+                requestAnimationFrame(watch);
+            };
+            requestAnimationFrame(watch);
+        },
+        followed: () => followed,
+    };
+}

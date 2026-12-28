@@ -239,8 +239,9 @@ delete_build_folders() {
     done
 }
 
-# Serves the web files of the package on this computer and opens the self-check page in both languages. The .exe
-# runs only on Windows, so the server is the one that the tests have built from the same commit.
+# Serves the web files of the package on this computer, opens the self-check page in both languages, and then does
+# in every published chapter what its text asks for (tools/try). The .exe runs only on Windows, so the server is the
+# one that the tests have built from the same commit.
 try_in_browser() {
     local address="" tries=0 language
     cp "$PACKAGE/$APP.staticwebassets.endpoints.json" "$WORK/server/"
@@ -260,6 +261,7 @@ try_in_browser() {
             fail "the web files of the package do not work in a browser, see above"
         grep -qF "$VERSION ($COMMIT)" "$WORK/probe.log" || fail "the self-check page does not show $VERSION ($COMMIT)"
     done
+    node tools/try/all.mjs "$address$PATH_BASE" || fail "an experiment does not do what its text promises, see above"
     stop_server
 }
 

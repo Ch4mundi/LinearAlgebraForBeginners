@@ -456,6 +456,9 @@ public class ShellTests
     [Test]
     public async Task NoTextIsTheSameInBothLanguages()
     {
+        // "Basis" is English and German.
+        string[] sameWords = [.. Glossary.All.Where(entry => entry.WordEn == entry.WordDe).Select(entry => entry.WordEn)];
+
         foreach (string page in VisitorPages.Where(address => address.Split('/')[2] == "en"))
         {
             string[] english = await ReadTexts(page);
@@ -463,7 +466,7 @@ public class ShellTests
 
             Assert.That(english, Is.Not.Empty);
             Assert.That(german, Has.Length.EqualTo(english.Length), "every text exists in both languages");
-            Assert.That(english.Intersect(german).Where(text => !Untranslatable.IsMatch(text)), Is.Empty, page);
+            Assert.That(english.Intersect(german).Except(sameWords).Where(text => !Untranslatable.IsMatch(text)), Is.Empty, page);
             // Also a sentence in the middle of a text that is translated otherwise. One word, like "Experiment:", is no sentence.
             Assert.That(Sentences(english).Intersect(Sentences(german)).Where(text => !Untranslatable.IsMatch(text)), Is.Empty, page);
         }

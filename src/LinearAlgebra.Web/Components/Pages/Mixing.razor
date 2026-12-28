@@ -1,0 +1,456 @@
+@page "/{LangCode:regex(^(en|de)$)}/mixing"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Mixing two arrows", "Zwei Pfeile mischen")"
+          Description="@Lang.Pick(
+              "Take some of one arrow and some of another, and get to every place there is. Then find the pairs of arrows with which that fails, with three experiments in your browser.",
+              "Nimm etwas vom einen Pfeil und etwas vom anderen, und du kommst an jeden Ort. Dann suchst du die Paare, mit denen das nicht klappt, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("Mixing two arrows", "Zwei Pfeile mischen")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            There is a drawing toy with a small screen and two knobs. Turn the left one, and a pen behind the screen moves to the left
+            or right. Turn the right one, and it moves up or down. With both of them, you can take the pen to every spot on the screen.
+        </p>
+        <p>
+            But what if somebody had mounted the knobs askew? One of them would push the pen to the right and a little up, the other
+            one to the left and up. Would you still get everywhere?
+        </p>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="arrows" />, a single arrow never left its line, however much you stretched it. Now you
+            have two arrows, and you may take as much of each as you like.
+        </p>
+    </En>
+    <De>
+        <p>
+            Es gibt ein Spielzeug zum Zeichnen, mit einer kleinen Scheibe und zwei Drehknöpfen. Drehst du am linken, wandert hinter der
+            Scheibe ein Stift nach links oder rechts. Drehst du am rechten, wandert er nach oben oder unten. Mit beiden zusammen
+            bringst du ihn an jede Stelle der Scheibe.
+        </p>
+        <p>
+            Was aber, wenn jemand die Knöpfe schief eingebaut hat? Der eine schiebt den Stift nach rechts und ein bisschen nach oben,
+            der andere nach links und nach oben. Kommst du dann immer noch überallhin?
+        </p>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="arrows" /> hat ein einzelner Pfeil seine Gerade nie verlassen, so sehr du ihn auch
+            gestreckt hast. Jetzt hast du zwei Pfeile und darfst von jedem nehmen, so viel du willst.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Two knobs askew", "Zwei schiefe Knöpfe")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In the experiment, each knob is a slider, and to each slider belongs an arrow. The yellow arrow <var>a</var> is
+            <Column Lang="Lang" X="2" Y="1" />, and the red arrow <var>b</var> is <span class="keep"><Column Lang="Lang" X="-1" Y="1" />.</span>
+        </p>
+        <p>
+            The first slider says how much of <var>a</var> you take: at 2 you go twice as far, and at −1 you go backwards. Where this
+            route ends, the second slider takes you along <var>b</var>. The turquoise dot at the end is the pen.
+        </p>
+    </En>
+    <De>
+        <p>
+            Im Experiment ist jeder Knopf ein Regler, und zu jedem Regler gehört ein Pfeil. Der gelbe Pfeil <var>a</var> ist
+            <Column Lang="Lang" X="2" Y="1" />, der rote Pfeil <var>b</var> ist <span class="keep"><Column Lang="Lang" X="-1" Y="1" />.</span>
+        </p>
+        <p>
+            Der erste Regler sagt, wie viel du von <var>a</var> nimmst: Bei 2 gehst du doppelt so weit, bei −1 gehst du rückwärts. Wo
+            dieser Weg endet, geht es mit dem zweiten Regler an <var>b</var> entlang. Der türkise Punkt am Ende ist der Stift.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><MixDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Get to goal&nbsp;1.</strong> As soon as you are there, you can see goal&nbsp;2, and after that goal&nbsp;3. Which two numbers does each of them need?</li>
+            <li><strong>Switch on “Show the streets”, and press “Back to goal 1”.</strong> Can you now say both numbers before you touch a slider?</li>
+        </En>
+        <De>
+            <li><strong>Komm zu Ziel&nbsp;1.</strong> Sobald du dort bist, siehst du Ziel&nbsp;2 und danach Ziel&nbsp;3. Welche beiden Zahlen braucht jedes Ziel?</li>
+            <li><strong>Schalte „Straßen anzeigen“ ein und drück auf „Zurück zu Ziel 1“.</strong> Kannst du jetzt beide Zahlen nennen, bevor du einen Regler berührst?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The streets run along <var>a</var> and <var>b</var>, and all blocks have the same shape: one side is <var>a</var>, the
+            other one is <var>b</var>. So you can count your way. To goal&nbsp;1, it is one block along <var>a</var>, and then two blocks
+            along <var>b</var>, but backwards. That makes 1 and −2. Goal&nbsp;3 lies halfway between two crossings. So half a block counts,
+            too: 1 and 1.5.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die Straßen laufen an <var>a</var> und <var>b</var> entlang, und alle Blöcke haben dieselbe Form: Eine Seite ist
+            <var>a</var>, die andere ist <var>b</var>. Deshalb kannst du deinen Weg abzählen. Zu Ziel&nbsp;1 ist es ein Block an
+            <var>a</var> entlang und dann zwei Blöcke an <var>b</var> entlang, aber rückwärts. Das macht 1 und −2. Ziel&nbsp;3 liegt in der
+            Mitte zwischen zwei Kreuzungen. Auch ein halber Block zählt also: 1 und 1,5.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Every place has exactly one mix", "Jeder Ort hat genau eine Mischung")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Some of one arrow plus some of another: such a mix is called a <dfn id="linear-combination">linear combination</dfn>.
+            “Linear” comes from the Latin word for “line”. The same word is in the name of this course.
+        </p>
+        <p>
+            The sliders stop at 2 and move in steps of a half. But if you may take any number, there is a mix for every place. Through
+            each place runs a line in the direction of <var>b</var>, even if no street is drawn there. Somewhere, it crosses the line of
+            <var>a</var>, because the two run in different directions. Go along <var>a</var> up to this crossing, and then along <var>b</var>
+            to the place.
+        </p>
+        <p>
+            And there is only one mix. If you take more of <var>a</var>, or less, you get to another street in the direction of
+            <var>b</var>. It runs beside the right one and never meets it, so no amount of <var>b</var> takes you back. Only one number
+            is right for <var>a</var>, and then only one for <var>b</var>.
+        </p>
+    </En>
+    <De>
+        <p>
+            Etwas vom einen Pfeil plus etwas vom anderen: So eine Mischung heißt
+            <dfn id="linear-combination">Linearkombination</dfn>. „Linear“ kommt vom lateinischen Wort für „Linie“. Dasselbe Wort steckt
+            im Namen dieses Kurses.
+        </p>
+        <p>
+            Die Regler enden bei 2 und bewegen sich in halben Schritten. Darfst du aber jede Zahl nehmen, dann gibt es für jeden Ort
+            eine Mischung. Durch jeden Ort läuft nämlich eine Gerade in Richtung von <var>b</var>, auch wenn dort keine Straße
+            gezeichnet ist. Irgendwo kreuzt sie die Gerade von <var>a</var>, denn die beiden laufen in verschiedene
+            Richtungen. Geh an <var>a</var> entlang bis zu dieser Kreuzung und dann an <var>b</var> entlang bis zum Ort.
+        </p>
+        <p>
+            Und es gibt nur eine Mischung. Nimmst du mehr von <var>a</var> oder weniger, dann kommst du auf eine andere Straße in
+            Richtung von <var>b</var>. Sie läuft neben der richtigen her und trifft sie nie. Deshalb bringt <var>b</var> dich nicht
+            zurück, egal wie viel du davon nimmst. Für <var>a</var> stimmt also nur eine Zahl, und dann auch für <var>b</var> nur eine.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("When it fails", "Wenn es nicht klappt")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Does this work with every pair of arrows? In the next experiment, <var>a</var> stays as it is. But you can change <var>b</var>,
+            and the streets go along with it.
+        </p>
+        <p>
+            Two places are marked, P and Q. Below the picture, you can read which mixes lead there. The sign ≈ means that the numbers
+            have been rounded.
+        </p>
+    </En>
+    <De>
+        <p>
+            Klappt das mit jedem Paar von Pfeilen? Im nächsten Experiment bleibt <var>a</var>, wie es ist. Aber <var>b</var> kannst du ändern, und die Straßen gehen mit.
+        </p>
+        <p>
+            Zwei Orte sind markiert, P und Q. Unter dem Bild liest du, welche Mischungen dorthin führen. Das Zeichen ≈ bedeutet, dass
+            die Zahlen gerundet sind.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><FailDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag the tip of <var>b</var> across the plane.</strong> The mix for P keeps changing. What about the mix for Q?</li>
+            <li><strong>Find three different arrows <var>b</var> with which you cannot get everywhere.</strong> Each of them leaves a red dot behind. What do they have in common?</li>
+            <li><strong>Drag the tip of <var>b</var> to one of the red dots again.</strong> How many mixes lead to P now, and how many to Q?</li>
+        </En>
+        <De>
+            <li><strong>Zieh die Spitze von <var>b</var> kreuz und quer über die Ebene.</strong> Die Mischung für P ändert sich ständig. Und die für Q?</li>
+            <li><strong>Such drei verschiedene Pfeile <var>b</var>, mit denen du nicht überallhin kommst.</strong> Jeder von ihnen lässt einen roten Punkt zurück. Was haben sie gemeinsam?</li>
+            <li><strong>Zieh die Spitze von <var>b</var> noch einmal auf einen der roten Punkte.</strong> Wie viele Mischungen führen jetzt zu P und wie viele zu Q?</li>
+        </De>
+    </L>
+</ul>
+
+<h2>@Lang.Pick("None, one or endlessly many", "Keine, eine oder unendlich viele")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            All the red dots lie on the line of <var>a</var>. If <var>b</var> ends there, both arrows only lead forwards or backwards
+            along this line, and no mix ever leaves it. The streets have collapsed into a single line. So with a second arrow on the
+            same line, you get no further than with one.
+        </p>
+        <p>
+            P lies beside the line, and no mix leads there any more. Q lies on it. As long as the pair worked, there was only one
+            mix for Q: one and a half times <var>a</var>, and nothing of <var>b</var>. Now there are endlessly many. Whatever you take
+            of <var>b</var>, you can make up for it with <var>a</var>.
+        </p>
+        <p>
+            None, one or endlessly many: there is no fourth case. There are never exactly two, for example. In
+            <ChapterLink Lang="Lang" Slug="equations" />, you will meet these three cases again.
+        </p>
+        <p>
+            Draw two arrows from 0. If both lie on one line, they are called <dfn id="linearly-dependent">linearly dependent</dfn>. With an
+            arrow that has no length, this is always the case, because it lies on every line through 0.
+        </p>
+    </En>
+    <De>
+        <p>
+            Alle roten Punkte liegen auf der Geraden von <var>a</var>. Endet <var>b</var> dort, dann führen beide Pfeile nur auf dieser
+            Geraden vor oder zurück, und keine Mischung verlässt sie. Die Straßen sind zu einer einzigen Linie zusammengefallen. Mit
+            einem zweiten Pfeil auf derselben Geraden kommst du also nicht weiter als mit einem.
+        </p>
+        <p>
+            P liegt neben der Geraden, und dorthin führt keine Mischung mehr. Q liegt auf ihr. Solange es mit dem Paar geklappt hat, gab
+            es für Q nur eine Mischung: eineinhalbmal <var>a</var> und nichts von <var>b</var>. Jetzt sind es unendlich viele. Was du
+            auch von <var>b</var> nimmst, mit <var>a</var> kannst du es wieder ausgleichen.
+        </p>
+        <p>
+            Keine, eine oder unendlich viele: Einen vierten Fall gibt es nicht. Genau zwei Mischungen gibt es zum Beispiel nie. In
+            <ChapterLink Lang="Lang" Slug="equations" /> triffst du diese drei Fälle wieder.
+        </p>
+        <p>
+            Zeichne zwei Pfeile ab 0. Liegen beide auf einer Geraden, dann heißen sie <dfn id="linearly-dependent">linear abhängig</dfn>. Mit
+            einem Pfeil ohne Länge ist das immer so, denn er liegt auf jeder Geraden durch 0.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("One place, three addresses", "Ein Ort, drei Adressen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            The two numbers of a mix work like an address: so many blocks along <var>a</var>, and so many along <var>b</var>. But an
+            address belongs to a town. If the streets run differently, the same place has another address.
+        </p>
+        <p>
+            In the experiment, you can lay three different grids over the plane. Each of them has two arrows of its own, which are
+            called <var>a</var> and <var>b</var> again. The dashed arrows show the route to the place.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die beiden Zahlen einer Mischung sind wie eine Adresse: so viele Blöcke an <var>a</var> entlang und so viele an
+            <var>b</var> entlang. Eine Adresse gehört aber zu einer Stadt. Laufen die Straßen anders, hat derselbe Ort eine andere
+            Adresse.
+        </p>
+        <p>
+            Im Experiment legst du drei verschiedene Gitter über die Ebene. Jedes hat seine eigenen zwei Pfeile, und sie heißen wieder
+            <var>a</var> und <var>b</var>. Die gestrichelten Pfeile zeigen den Weg zum Ort.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><AddressDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Choose “slanted”, and then “stretched”.</strong> Does the place move? What happens to its address?</li>
+            <li><strong>Choose “usual”, and drag the ring to the place <span class="keep">@Write.Place(Lang, new(3, 2))</span>.</strong> What is its address there?</li>
+            <li><strong>Look for a place that has the same address in all three grids.</strong> There is only one.</li>
+        </En>
+        <De>
+            <li><strong>Wähl „schräg“ und danach „gestreckt“.</strong> Bewegt sich der Ort? Was wird aus seiner Adresse?</li>
+            <li><strong>Wähl „üblich“ und zieh den Ring zum Ort <span class="keep">@Write.Place(Lang, new(3, 2))</span>.</strong> Welche Adresse hat er dort?</li>
+            <li><strong>Such einen Ort, der in allen drei Gittern dieselbe Adresse hat.</strong> Es gibt nur einen.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The place stays where it is, and only its address changes. Only 0 has the same one everywhere: nothing of <var>a</var> and
+            nothing of <var>b</var>.
+        </p>
+        <p>
+            So the usual two numbers of a place are a mix, too. <span class="keep">@Write.Place(Lang, new(3, 2))</span> means 3 times
+            “one step to the right” and 2 times “one step up”. We call these two arrows, <Column Lang="Lang" X="1" Y="0" /> and
+            <span class="keep"><Column Lang="Lang" X="0" Y="1" />,</span> the unit arrows. In books, every arrow with the length 1 is
+            called a <dfn id="unit-vector">unit vector</dfn>.
+        </p>
+        <p>
+            Two arrows that give every place exactly one address are together called a <dfn id="basis">basis</dfn>. You have just seen three
+            of them. Any two arrows will do, as long as they do not lie on one line.
+        </p>
+    </En>
+    <De>
+        <p>
+            Der Ort bleibt, wo er ist, nur seine Adresse ändert sich. Nur 0 hat überall dieselbe: nichts von <var>a</var> und
+            nichts von <var>b</var>.
+        </p>
+        <p>
+            Auch die üblichen beiden Zahlen eines Ortes sind also eine Mischung. <span class="keep">@Write.Place(Lang, new(3, 2))</span>
+            bedeutet: <span class="keep">3-mal</span> „ein Schritt nach rechts“ und <span class="keep">2-mal</span> „ein Schritt nach oben“. Diese beiden Pfeile,
+            <Column Lang="Lang" X="1" Y="0" /> und <span class="keep"><Column Lang="Lang" X="0" Y="1" />,</span> nennen wir
+            Einheitspfeile. In Büchern heißt jeder Pfeil mit der Länge 1 <dfn id="unit-vector">Einheitsvektor</dfn>.
+        </p>
+        <p>
+            Zwei Pfeile, die jedem Ort genau eine Adresse geben, heißen zusammen eine <dfn id="basis">Basis</dfn>. Drei davon hast du gerade
+            gesehen. Dafür taugen zwei beliebige Pfeile, solange sie nicht auf einer Geraden liegen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Which mix of <Column Lang="Lang" X="2" Y="1" /> and <Column Lang="Lang" X="-1" Y="1" /> leads to the place <span class="keep">@Write.Place(Lang, new(1, 2))</span>?</En>
+                <De>Welche Mischung aus <Column Lang="Lang" X="2" Y="1" /> und <Column Lang="Lang" X="-1" Y="1" /> führt zum Ort <span class="keep">@Write.Place(Lang, new(1, 2))</span>?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        One of each. To the right it is <span class="keep">1 · 2 + 1 · (−1) = 1</span>, and up it is
+                        <span class="keep">1 · 1 + 1 · 1 = 2</span>.
+                    </En>
+                    <De>
+                        Von jedem einer. Nach rechts sind es <span class="keep">1 · 2 + 1 · (−1) = 1</span>, nach oben
+                        <span class="keep">1 · 1 + 1 · 1 = 2</span>.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Can you get to every place with <Column Lang="Lang" X="2" Y="-4" /> and <span class="keep"><Column Lang="Lang" X="-1" Y="2" />?</span></En>
+                <De>Kommst du mit <Column Lang="Lang" X="2" Y="-4" /> und <Column Lang="Lang" X="-1" Y="2" /> an jeden Ort?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        No. The first arrow is −2 times the second one, because <span class="keep">−2 · (−1) = 2</span> and
+                        <span class="keep">−2 · 2 = −4</span>. So both lie on one line, and you never leave it.
+                    </En>
+                    <De>
+                        Nein. Der erste Pfeil ist −2 mal der zweite, denn <span class="keep">−2 · (−1) = 2</span> und
+                        <span class="keep">−2 · 2 = −4</span>. Beide liegen also auf einer Geraden, und die verlässt du nie.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>The first arrow is <span class="keep"><Column Lang="Lang" X="3" Y="0" />.</span> Which second arrows are of no use if you want to get everywhere?</En>
+                <De>Der erste Pfeil ist <span class="keep"><Column Lang="Lang" X="3" Y="0" />.</span> Welche zweiten Pfeile nützen dir nichts, wenn du überallhin willst?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        All those that lead neither up nor down: their lower number is&nbsp;0. The arrow without a length is one of them.
+                        With every other arrow, it works.
+                    </En>
+                    <De>
+                        Alle, die weder nach oben noch nach unten führen: Ihre untere Zahl ist&nbsp;0. Auch der Pfeil ohne Länge gehört
+                        dazu. Mit jedem anderen Pfeil klappt es.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                A linear combination of two vectors <var>a</var> and <var>b</var> is made with two scalars, <var>s</var> and
+                <var>t</var>. Its numbers are calculated as below the first experiment:
+            </En>
+            <De>
+                Eine Linearkombination aus zwei Vektoren <var>a</var> und <var>b</var> entsteht mit zwei Skalaren, <var>s</var> und
+                <var>t</var>. Ihre Zahlen rechnest du so aus, wie es unter dem ersten Experiment steht:
+            </De>
+        </L>
+    </p>
+    @* In three lines, so that it fits on the narrowest phone. *@
+    <math display="block">
+        <mtable>
+            <mtr>
+                <mtd><mi>s</mi><mo>·</mo><mi>a</mi><mo>+</mo><mi>t</mi><mo>·</mo><mi>b</mi></mtd>
+            </mtr>
+            <mtr>
+                <mtd>
+                    <mo>=</mo>
+                    <mi>s</mi><mo>·</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>a</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>a</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                    <mo>+</mo>
+                    <mi>t</mi><mo>·</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>b</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                </mtd>
+            </mtr>
+            <mtr>
+                <mtd>
+                    <mo>=</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>s</mi><mo>·</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><mi>t</mi><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><mi>s</mi><mo>·</mo><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><mi>t</mi><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                </mtd>
+            </mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Let <var>c</var> be the vector from 0 to the place where you want to go. If you look for the mix that leads there, you know
+                everything here but <var>s</var> and <var>t</var>. These are two equations with two unknowns, and
+                <ChapterLink Lang="Lang" Slug="equations" /> solves them:
+            </En>
+            <De>
+                Der Vektor <var>c</var> führt von 0 zu dem Ort, an den du willst. Suchst du die passende Mischung, dann kennst du hier
+                alles außer <var>s</var> und <var>t</var>. Das sind zwei Gleichungen mit zwei Unbekannten, und in
+                <ChapterLink Lang="Lang" Slug="equations" /> löst du sie:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mtable>
+            <mtr><mtd><mi>s</mi><mo>·</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><mi>t</mi><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub></mtd><mtd><mo>=</mo><msub><mi>c</mi><mn>1</mn></msub></mtd></mtr>
+            <mtr><mtd><mi>s</mi><mo>·</mo><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><mi>t</mi><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub></mtd><mtd><mo>=</mo><msub><mi>c</mi><mn>2</mn></msub></mtd></mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Two vectors are linearly dependent if there is a mix that leads back to 0, although <var>s</var> and <var>t</var> are not both 0:
+            </En>
+            <De>
+                Zwei Vektoren sind linear abhängig, wenn eine Mischung wieder bei 0 ankommt, obwohl <var>s</var> und <var>t</var> nicht beide 0
+                sind:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mi>s</mi><mo>·</mo><mi>a</mi><mo>+</mo><mi>t</mi><mo>·</mo><mi>b</mi></mrow><mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mn>0</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>If two arrows do not lie on one line, you can get to every place by mixing them, and there is exactly one mix for each.</li>
+            <li>If they do lie on one line, you never leave it. Then either no mix at all leads to a place, or endlessly many do, but never exactly one.</li>
+            <li>The two numbers of a mix are the address of a place, and with other arrows, it has another address. Now take only one direction: how much of an arrow points that way? That is what <ChapterLink Lang="Lang" Slug="shadows" /> is about.</li>
+        </En>
+        <De>
+            <li>Liegen zwei Pfeile nicht auf einer Geraden, dann kommst du an jeden Ort, indem du sie mischst, und für jeden gibt es genau eine Mischung.</li>
+            <li>Liegen sie auf einer Geraden, dann verlässt du sie nie. Zu einem Ort führt dann entweder gar keine Mischung, oder es sind unendlich viele, aber nie genau eine.</li>
+            <li>Die beiden Zahlen einer Mischung sind die Adresse eines Ortes, und mit anderen Pfeilen hat er eine andere Adresse. Nimm jetzt nur eine Richtung: Wie viel von einem Pfeil zeigt dorthin? Darum geht es in <ChapterLink Lang="Lang" Slug="shadows" />.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="mixing" />

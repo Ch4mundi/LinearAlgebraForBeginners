@@ -52,7 +52,7 @@ Plans:
 
 Plans:
 - [x] 02-01: Browser tests for experiments. Chapter 1, Arrows: right and up, adding as walking, stretching, the column of two numbers. Also sets the pattern and the rules for the text of all chapters. The owner reads it before the next one is written
-- [ ] 02-02: Chapter 2, Mixing two arrows: how much of each, every place has exactly one mix, two arrows on one line reach only that line
+- [x] 02-02: Chapter 2, Mixing two arrows: how much of each, every place has exactly one mix, two arrows on one line reach only that line
 - [ ] 02-03: Chapter 3, Shadows: how far one arrow goes along another, right angles, length, the dot product
 
 ### Phase 3: Matrices
@@ -119,7 +119,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-28 |
-| 2. Arrows | 1/3 | In progress | - |
+| 2. Arrows | 2/3 | In progress | - |
 | 3. Matrices | 0/5 | Not started | - |
 | 4. Further | 0/4 | Not started | - |
 | 5. Picture Lab | 0/4 | Not started | - |

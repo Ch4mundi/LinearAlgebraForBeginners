@@ -7,7 +7,7 @@ First a tested C# library, the bilingual app taken over from the Fractals projec
 ## Phases
 
 - [x] **Phase 1: Foundation** - C# library, bilingual shell under `/LinearAlgebra`, the plane that a matrix moves, the matrix box, publish script
-- [ ] **Phase 2: Arrows** - Three chapters: arrows, mixing, shadows
+- [x] **Phase 2: Arrows** - Three chapters: arrows, mixing, shadows
 - [ ] **Phase 3: Matrices** - Five chapters: moving the plane, one move after the other, area, the way back, equations
 - [ ] **Phase 4: Further** - Four chapters: eigenvectors, space, the best line, layers (SVD)
 - [ ] **Phase 5: Picture Lab** - Own photo: straighten, turn, recolour, take apart, save
@@ -53,7 +53,7 @@ Plans:
 Plans:
 - [x] 02-01: Browser tests for experiments. Chapter 1, Arrows: right and up, adding as walking, stretching, the column of two numbers. Also sets the pattern and the rules for the text of all chapters. The owner reads it before the next one is written
 - [x] 02-02: Chapter 2, Mixing two arrows: how much of each, every place has exactly one mix, two arrows on one line reach only that line
-- [ ] 02-03: Chapter 3, Shadows: how far one arrow goes along another, right angles, length, the dot product
+- [x] 02-03: Chapter 3, Shadows: how far one arrow goes along another, right angles, length, the dot product
 
 ### Phase 3: Matrices
 **Goal**: The visitor sees a table of four numbers and knows what it does to the plane, and the other way round.
@@ -119,7 +119,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-28 |
-| 2. Arrows | 2/3 | In progress | - |
+| 2. Arrows | 3/3 | Complete | 2026-12-28 |
 | 3. Matrices | 0/5 | Not started | - |
 | 4. Further | 0/4 | Not started | - |
 | 5. Picture Lab | 0/4 | Not started | - |

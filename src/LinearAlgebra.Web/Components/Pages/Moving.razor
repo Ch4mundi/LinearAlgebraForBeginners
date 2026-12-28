@@ -1,0 +1,495 @@
+@page "/{LangCode:regex(^(en|de)$)}/moving"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Moving the whole plane", "Die ganze Ebene bewegen")"
+          Description="@Lang.Pick(
+              "Take two arrows by their tips, and the whole plane comes along. Copy a turn, a mirror image and other moves, and write each of them down with four numbers, with three experiments in your browser.",
+              "Fass zwei Pfeile an den Spitzen, und die ganze Ebene kommt mit. Mach eine Drehung, ein Spiegelbild und andere Bewegungen nach und schreib jede mit vier Zahlen auf, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("Moving the whole plane", "Die ganze Ebene bewegen")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Late in the afternoon, the low sun shines through a window with square panes, and its light lies on the floor as a slanted grid. All
+            the panes have the same shape there, a parallelogram: opposite sides run in the same direction.
+        </p>
+        <p>
+            Suppose you know where the lower edge and the left edge of a single pane fall. Then you can draw the whole grid without looking
+            at the window again: beside this pane lies another one just like it, and then the next. That works because the rays of the sun
+            all run in the same direction, as in <ChapterLink Lang="Lang" Slug="shadows" />.
+        </p>
+        <p>
+            In this chapter, two arrows take the place of the two edges. You hold them by their tips, and the whole plane comes along.
+        </p>
+    </En>
+    <De>
+        <p>
+            Am späten Nachmittag scheint die Sonne schräg durch ein Fenster mit quadratischen Scheiben, und auf dem Boden liegt ein schiefes
+            Gitter aus Licht. Dort haben alle Scheiben dieselbe Form, ein Parallelogramm: Gegenüberliegende Seiten laufen in dieselbe Richtung.
+        </p>
+        <p>
+            Angenommen, du weißt von einer einzigen Scheibe, wohin ihre untere und ihre linke Kante fallen. Dann kannst du das ganze Gitter
+            zeichnen, ohne noch einmal zum Fenster zu schauen: Daneben liegt wieder so eine Scheibe und daneben die nächste. Das klappt, weil
+            alle Sonnenstrahlen in dieselbe Richtung laufen, wie in <ChapterLink Lang="Lang" Slug="shadows" />.
+        </p>
+        <p>
+            In diesem Kapitel treten zwei Pfeile an die Stelle der beiden Kanten. Du fasst sie an den Spitzen, und die ganze Ebene kommt mit.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Take the plane along", "Nimm die Ebene mit")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            The yellow arrow <var>a</var> is one step to the right, and the red arrow <var>b</var> is one step up. These are the two unit arrows
+            from <ChapterLink Lang="Lang" Slug="mixing" />. Between them lies a square with a letter F in it.
+        </p>
+        <p>
+            If you drag one of the tips, the grid goes along, with everything that is drawn on it. The old grid stays behind it, only paler, so
+            that you can compare.
+        </p>
+    </En>
+    <De>
+        <p>
+            Der gelbe Pfeil <var>a</var> ist ein Schritt nach rechts, der rote Pfeil <var>b</var> ein Schritt nach oben. Das sind die beiden
+            Einheitspfeile aus <ChapterLink Lang="Lang" Slug="mixing" />. Zwischen ihnen liegt ein Quadrat mit einem Buchstaben F darin.
+        </p>
+        <p>
+            Ziehst du an einer Spitze, geht das Gitter mit, samt allem, was darauf gezeichnet ist. Dahinter bleibt das alte Gitter blass
+            stehen, damit du vergleichen kannst.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><TakeAlongDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag only the tip of <var>a</var>.</strong> What becomes of the squares? And which line of the grid stays where it is?</li>
+            <li><strong>Now drag both tips, as wildly as you like.</strong> Which place never moves?</li>
+            <li><strong>Make the plane flat, so that the whole grid lies on one line.</strong> How do the two arrows lie then?</li>
+        </En>
+        <De>
+            <li><strong>Zieh nur an der Spitze von <var>a</var>.</strong> Was wird aus den Quadraten? Und welche Linie des Gitters bleibt, wo sie ist?</li>
+            <li><strong>Zieh jetzt an beiden Spitzen, so wild du willst.</strong> Welcher Ort bewegt sich nie?</li>
+            <li><strong>Mach die Ebene flach, sodass das ganze Gitter auf einer Geraden liegt.</strong> Wie liegen die beiden Pfeile dann?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Almost always, the grid stays a grid. Its lines stay straight, all its squares become the same parallelogram, and 0 stays where it
+            is. As long as you leave <var>b</var> alone, its whole line stays, too.
+        </p>
+        <p>
+            Only if both arrows lie on one line, there is no grid any more. Everything has ended up on this line, and the plane is flat. These
+            are the pairs that failed in <ChapterLink Lang="Lang" Slug="mixing" />.
+        </p>
+    </En>
+    <De>
+        <p>
+            Fast immer bleibt das Gitter ein Gitter. Seine Linien bleiben gerade, aus allen Quadraten wird dasselbe Parallelogramm, und 0 bleibt,
+            wo es ist. Solange du <var>b</var> in Ruhe lässt, bleibt auch die ganze Gerade von <var>b</var> liegen.
+        </p>
+        <p>
+            Nur wenn beide Pfeile auf einer Geraden liegen, ist kein Gitter mehr da. Alles ist auf dieser Geraden gelandet, und die Ebene ist
+            flach. Das sind die Paare, mit denen es in <ChapterLink Lang="Lang" Slug="mixing" /> nicht geklappt hat.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Why two arrows are enough", "Warum zwei Pfeile reichen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            You have only moved two tips. Why is it settled then where every other place goes?
+        </p>
+        <p>
+            Because every place is a mix. <span class="keep">@Write.Place(Lang, new(3, 2))</span> is 3 times one step to the right and 2 times one
+            step up. When the plane moves, the first step becomes <var>a</var>, and the second one becomes <var>b</var>. The grid stays a grid, so
+            the way through it stays the same: 3&nbsp;blocks along <var>a</var>, then 2&nbsp;blocks along <var>b</var>. The place is now at
+            <span class="keep">3 · <var>a</var> + 2 · <var>b</var>.</span> So whoever knows <var>a</var> and <var>b</var> knows where everything goes.
+        </p>
+        <p>
+            This looks like <ChapterLink Lang="Lang" Slug="mixing" />, but it is the other way round. There, the place stayed, and with another grid
+            it got another address. Here, the address stays, and the place moves.
+        </p>
+    </En>
+    <De>
+        <p>
+            Du hast nur zwei Spitzen bewegt. Warum steht damit fest, wohin alle anderen Orte kommen?
+        </p>
+        <p>
+            Weil jeder Ort eine Mischung ist. <span class="keep">@Write.Place(Lang, new(3, 2))</span> ist <span class="keep">3-mal</span> ein Schritt nach rechts und
+            <span class="keep">2-mal</span> ein Schritt nach oben. Bewegt sich die Ebene, dann wird aus dem ersten Schritt <var>a</var> und aus dem zweiten <var>b</var>.
+            Das Gitter bleibt ein Gitter, also bleibt auch der Weg darin derselbe: 3&nbsp;Blöcke an <var>a</var> entlang, dann 2&nbsp;Blöcke an
+            <var>b</var> entlang. Der Ort liegt jetzt bei <span class="keep">3 · <var>a</var> + 2 · <var>b</var>.</span> Wer <var>a</var> und <var>b</var>
+            kennt, weiß also von jedem Ort, wo er landet.
+        </p>
+        <p>
+            Das sieht aus wie in <ChapterLink Lang="Lang" Slug="mixing" />, ist aber genau umgekehrt. Dort blieb der Ort liegen und bekam in einem
+            anderen Gitter eine andere Adresse. Hier bleibt die Adresse, und der Ort bewegt sich.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Which move was that?", "Welche Bewegung war das?")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Now you copy moves that somebody else has made. A dashed outline shows where the square and the F should end up. Once your own lie
+            exactly on it, you can read what this move is called.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jetzt machst du Bewegungen nach, die jemand anderes vorgemacht hat. Ein gestrichelter Umriss zeigt, wo das Quadrat und das F landen
+            sollen. Sobald deine genau darauf liegen, liest du, wie die Bewegung heißt.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><CopyDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Reach goals 1 to 4.</strong> Before you drag, look at the F: where does its lower edge have to go, and where its left one?</li>
+            <li><strong>Compare goals 2 and 3.</strong> The square is the same in both. Which arrow ends where?</li>
+            <li><strong>Try goal 5 as well.</strong> You may have seen this move before, on the start page.</li>
+        </En>
+        <De>
+            <li><strong>Erreich die Ziele 1 bis 4.</strong> Schau dir vor dem Ziehen das F an: Wohin muss seine untere Kante, wohin seine linke?</li>
+            <li><strong>Vergleich Ziel&nbsp;2 und Ziel&nbsp;3.</strong> Das Quadrat ist bei beiden dasselbe. Welcher Pfeil endet wo?</li>
+            <li><strong>Versuch dich auch an Ziel&nbsp;5.</strong> Diese Bewegung hast du vielleicht schon gesehen, auf der Startseite.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            You have stretched, turned, mirrored and slanted the plane. In books, these moves are called scaling, rotation, reflection and shear.
+        </p>
+        <p>
+            The square alone would not tell you which move it was. After the quarter turn, it lies in the same place as after mirroring. But the F
+            looks different each time, because its left side is not like its right one. In a mirror image, it is the wrong way round, and
+            turning does not help.
+        </p>
+        <p>
+            There is one more difference. If both arrows turn together, the plane is never flat. To mirror it, <var>a</var> has to get to the
+            other side of <var>b</var>, and whichever way it takes, the plane is flat for a moment.
+        </p>
+    </En>
+    <De>
+        <p>
+            Du hast die Ebene gestreckt, gedreht, gespiegelt und schräg gezogen. In Büchern heißen diese Bewegungen Skalierung, Drehung, Spiegelung
+            und Scherung.
+        </p>
+        <p>
+            Das Quadrat allein würde dir nicht verraten, welche Bewegung es war. Nach der Vierteldrehung liegt es genauso da wie nach dem Spiegeln.
+            Das F aber sieht jedes Mal anders aus, denn seine linke Seite ist anders als seine rechte. Im Spiegelbild steht es verkehrt herum, und
+            daran ändert auch Drehen nichts.
+        </p>
+        <p>
+            Noch etwas ist anders. Drehen sich beide Pfeile gemeinsam, ist die Ebene nie flach. Beim Spiegeln muss <var>a</var> auf die andere
+            Seite von <var>b</var>, und auf welchem Weg auch immer: Einen Moment lang ist die Ebene dabei flach.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Four numbers in two columns", "Vier Zahlen in zwei Spalten")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Each time, four numbers said where your two arrows ended. For goal&nbsp;5, they were
+            <span class="keep"><TwoColumns Lang="Lang" First="new(1.5, 0.5)" Second="new(-0.5, 1)" />.</span> Such a table is called a <dfn id="matrix">matrix</dfn>.
+            Read it column by column: the first column says what becomes of one step to the right, and the second one what becomes of one step up.
+        </p>
+        <p>
+            So the plane at rest has a matrix, too: <span class="keep"><TwoColumns Lang="Lang" First="new(1, 0)" Second="new(0, 1)" />.</span> It leaves everything where it is, and
+            it is called the <dfn id="identity-matrix">identity matrix</dfn>.
+        </p>
+        <p>
+            The moves have a name in books, too. If the grid stays a grid and 0 stays where it is, the move is a <dfn id="linear-map">linear map</dfn>. Those that make the
+            plane flat count as well. Every such move has exactly one matrix, and whichever four numbers you write into a matrix, you get such a
+            move.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jedes Mal sagten vier Zahlen, wo deine beiden Pfeile enden. Bei Ziel&nbsp;5 waren es
+            <span class="keep"><TwoColumns Lang="Lang" First="new(1.5, 0.5)" Second="new(-0.5, 1)" />.</span> So eine Tabelle heißt <dfn id="matrix">Matrix</dfn>. Lies
+            sie Spalte für Spalte: Die erste Spalte sagt, was aus einem Schritt nach rechts wird, und die zweite, was aus einem Schritt nach oben wird.
+        </p>
+        <p>
+            Auch die Ebene in Ruhe hat also eine Matrix: <span class="keep"><TwoColumns Lang="Lang" First="new(1, 0)" Second="new(0, 1)" />.</span> Sie lässt alles, wo es
+            ist, und heißt <dfn id="identity-matrix">Einheitsmatrix</dfn>.
+        </p>
+        <p>
+            In Büchern haben auch die Bewegungen einen Namen. Bleibt das Gitter ein Gitter und 0 an seinem Platz, dann ist die Bewegung eine
+            <dfn id="linear-map">lineare Abbildung</dfn>. Auch die, bei denen die Ebene flach wird, zählen dazu. Zu jeder solchen Bewegung gehört genau eine Matrix, und
+            welche vier Zahlen du auch in eine Matrix schreibst: Es kommt immer so eine Bewegung heraus.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Where does this place go?", "Wo landet dieser Ort?")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            If you know the matrix, you do not have to draw anything to find out where a place goes. In the experiment, it is the matrix of
+            goal&nbsp;5. The dashed arrows show the address of the place: so many steps to the right, and then so many up.
+        </p>
+    </En>
+    <De>
+        <p>
+            Kennst du die Matrix, dann musst du nichts zeichnen, um zu wissen, wo ein Ort landet. Im Experiment ist es die Matrix von
+            Ziel&nbsp;5. Die gestrichelten Pfeile zeigen die Adresse des Ortes: so viele Schritte nach rechts und dann so viele nach oben.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><WhereToDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Leave the ring at <span class="keep">@Write.Place(Lang, new(2, 1))</span>, and work out where this place will go.</strong> Then press “Move”. Were you right?</li>
+            <li><strong>Press “Back”, and do the same with other places.</strong> Watch the dashed arrows while the plane moves.</li>
+            <li><strong>Find the place that ends at the goal.</strong></li>
+        </En>
+        <De>
+            <li><strong>Lass den Ring bei <span class="keep">@Write.Place(Lang, new(2, 1))</span> und rechne aus, wo dieser Ort landen wird.</strong> Drück dann auf „Bewegen“. Hattest du recht?</li>
+            <li><strong>Drück auf „Zurück“ und mach dasselbe mit anderen Orten.</strong> Achte auf die gestrichelten Pfeile, während sich die Ebene bewegt.</li>
+            <li><strong>Such den Ort, der beim Ziel landet.</strong></li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The place <span class="keep">@Write.Place(Lang, new(2, 1))</span> goes to 2 times the first column plus 1 times the second one. The upper numbers say how far to the
+            right, <span class="keep">2 · 1.5 + 1 · (−0.5) = 2.5,</span> and the lower ones how far up, <span class="keep">2 · 0.5 + 1 · 1 = 2.</span> Books call this “matrix
+            times vector”. It is a mix of two arrows, as in <ChapterLink Lang="Lang" Slug="mixing" />, so there is nothing new to learn.
+        </p>
+        <p>
+            At the goal, the question was a different one: not where a place goes, but where it came from. You found
+            <span class="keep">@Write.Place(Lang, new(2, 2))</span> by trying. How to calculate it is the subject of <ChapterLink Lang="Lang" Slug="way-back" />.
+        </p>
+    </En>
+    <De>
+        <p>
+            Der Ort <span class="keep">@Write.Place(Lang, new(2, 1))</span> landet bei <span class="keep">2-mal</span> der ersten Spalte plus <span class="keep">1-mal</span> der zweiten. Die oberen Zahlen sagen, wie
+            weit nach rechts, <span class="keep">2 · 1,5 + 1 · (−0,5) = 2,5,</span> und die unteren, wie weit nach oben, <span class="keep">2 · 0,5 + 1 · 1 = 2.</span>
+            In Büchern heißt das „Matrix mal Vektor“. Es ist eine Mischung aus zwei Pfeilen wie in <ChapterLink Lang="Lang" Slug="mixing" />, und du musst nichts Neues
+            dafür lernen.
+        </p>
+        <p>
+            Beim Ziel war die Frage eine andere: nicht, wo ein Ort landet, sondern woher er kommt. <span class="keep">@Write.Place(Lang, new(2, 2))</span> hast du durch Probieren
+            gefunden. Wie man das ausrechnet, zeigt <ChapterLink Lang="Lang" Slug="way-back" />.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What four numbers cannot do", "Was vier Zahlen nicht können")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Not every movement can be written down like this. If you crumple a sheet of paper, its lines do not stay straight, and two arrows say
+            nothing about the rest. And if you push the whole sheet one step to the right, the grid does stay a grid, but 0 moves away. No matrix
+            can do that: 0 times <var>a</var> plus 0 times <var>b</var> is always 0.
+        </p>
+    </En>
+    <De>
+        <p>
+            Nicht jede Bewegung lässt sich so aufschreiben. Zerknüllst du ein Blatt Papier, bleiben seine Linien nicht gerade, und zwei Pfeile
+            sagen nichts über den Rest. Und schiebst du das ganze Blatt einen Schritt nach rechts, dann bleibt das Gitter zwar ein Gitter, aber 0
+            rückt von seinem Platz. Das kann keine Matrix: 0 mal <var>a</var> plus 0 mal <var>b</var> ist immer 0.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What it is good for", "Wozu das gut ist")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Drawing programs turn, mirror and slant pictures with four numbers like these. What is in the picture does not matter: the same four
+            numbers take every point to its new place. In <ChapterLink Lang="Lang" Slug="lab" />, you will do this with a photo of your own.
+        </p>
+    </En>
+    <De>
+        <p>
+            Mit vier solchen Zahlen drehen und spiegeln Zeichenprogramme ein Bild oder ziehen es schräg. Was darauf zu sehen ist, spielt keine
+            Rolle: Dieselben vier Zahlen bringen jeden Punkt an seinen neuen Platz. In <ChapterLink Lang="Lang" Slug="lab" /> machst du das mit einem
+            eigenen Foto.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Where does the matrix <TwoColumns Lang="Lang" First="new(1, 1)" Second="new(0, 2)" /> take the place <span class="keep">@Write.Place(Lang, new(3, 2))</span>?</En>
+                <De>Wohin bringt die Matrix <TwoColumns Lang="Lang" First="new(1, 1)" Second="new(0, 2)" /> den Ort <span class="keep">@Write.Place(Lang, new(3, 2))</span>?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        To <span class="keep">@Write.Place(Lang, new(3, 7))</span>. To the right it is <span class="keep">3 · 1 + 2 · 0 = 3,</span> and up it is
+                        <span class="keep">3 · 1 + 2 · 2 = 7.</span>
+                    </En>
+                    <De>
+                        Zu <span class="keep">@Write.Place(Lang, new(3, 7))</span>. Nach rechts sind es <span class="keep">3 · 1 + 2 · 0 = 3,</span> nach oben
+                        <span class="keep">3 · 1 + 2 · 2 = 7.</span>
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Which matrix makes a quarter turn to the right?</En>
+                <De>Welche Matrix macht eine Vierteldrehung nach rechts?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        <span class="keep"><TwoColumns Lang="Lang" First="new(0, -1)" Second="new(1, 0)" />.</span> One step to the right becomes one step down, that is the first
+                        column. And one step up becomes one step to the right, that is the second one.
+                    </En>
+                    <De>
+                        <span class="keep"><TwoColumns Lang="Lang" First="new(0, -1)" Second="new(1, 0)" />.</span> Aus einem Schritt nach rechts wird ein Schritt nach unten, das ist
+                        die erste Spalte. Und aus einem Schritt nach oben wird ein Schritt nach rechts, das ist die zweite.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>What does the matrix <TwoColumns Lang="Lang" First="new(2, 1)" Second="new(4, 2)" /> do to the plane?</En>
+                <De>Was macht die Matrix <TwoColumns Lang="Lang" First="new(2, 1)" Second="new(4, 2)" /> mit der Ebene?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>It makes the plane flat. The second column is 2 times the first one, so both arrows lie on one line, and everything ends up there.</En>
+                    <De>Sie macht die Ebene flach. Die zweite Spalte ist <span class="keep">2-mal</span> die erste, also liegen beide Pfeile auf einer Geraden, und alles landet dort.</De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                Let <var>A</var> be the matrix with the columns <var>a</var> and <var>b</var>. It takes the vector <var>v</var> with the numbers <var>x</var> and <var>y</var> to
+                the mix of its columns:
+            </En>
+            <De>
+                <var>A</var> ist die Matrix mit den Spalten <var>a</var> und <var>b</var>. Aus dem Vektor <var>v</var> mit den Zahlen <var>x</var> und <var>y</var> macht sie
+                die Mischung ihrer Spalten:
+            </De>
+        </L>
+    </p>
+    @* In three lines, so that it fits on the narrowest phone. *@
+    <math display="block">
+        <mtable>
+            <mtr>
+                <mtd>
+                    <mi>A</mi><mo>·</mo><mi>v</mi>
+                    <mo>=</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>a</mi><mn>1</mn></msub></mtd><mtd><msub><mi>b</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>a</mi><mn>2</mn></msub></mtd><mtd><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                    <mo>·</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+                </mtd>
+            </mtr>
+            <mtr>
+                <mtd>
+                    <mo>=</mo>
+                    <mi>x</mi><mo>·</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>a</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>a</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                    <mo>+</mo>
+                    <mi>y</mi><mo>·</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>b</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                </mtd>
+            </mtr>
+            <mtr>
+                <mtd>
+                    <mo>=</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi><mo>·</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><mi>y</mi><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><mi>x</mi><mo>·</mo><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><mi>y</mi><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                </mtd>
+            </mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>The identity matrix has a letter of its own, <var>I</var>. It leaves every vector as it is:</En>
+            <De>Die Einheitsmatrix hat einen eigenen Buchstaben, <var>E</var> oder in englischen Büchern <var>I</var>. Sie lässt jeden Vektor, wie er ist:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>@Lang.Pick("I", "E")</mi>
+        <mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>,</mo>
+        <mspace width="0.8em" />
+        <mi>@Lang.Pick("I", "E")</mi><mo>·</mo><mi>v</mi>
+        <mo>=</mo>
+        <mi>v</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>If you know sine and cosine: this matrix turns the plane to the left by the angle <var>φ</var>.</En>
+            <De>Falls du Sinus und Kosinus kennst: Diese Matrix dreht die Ebene um den Winkel <var>φ</var> nach links.</De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>(</mo><mtable class="matrix">
+            <mtr><mtd><mi>cos</mi><mspace width="0.2em" /><mi>φ</mi></mtd><mtd><mo>−</mo><mi>sin</mi><mspace width="0.2em" /><mi>φ</mi></mtd></mtr>
+            <mtr><mtd><mi>sin</mi><mspace width="0.2em" /><mi>φ</mi></mtd><mtd><mi>cos</mi><mspace width="0.2em" /><mi>φ</mi></mtd></mtr>
+        </mtable><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                For a quarter turn, <var>φ</var> is 90°. The cosine is 0 then and the sine is 1, and out comes the matrix of goal&nbsp;2:
+                <span class="keep"><TwoColumns Lang="Lang" First="new(0, 1)" Second="new(-1, 0)" />.</span>
+            </En>
+            <De>
+                Bei einer Vierteldrehung ist <var>φ</var> gleich 90°. Dann ist der Kosinus 0 und der Sinus 1, und heraus kommt die Matrix von Ziel&nbsp;2:
+                <span class="keep"><TwoColumns Lang="Lang" First="new(0, 1)" Second="new(-1, 0)" />.</span>
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>If the grid stays a grid and 0 stays where it is, two arrows decide where everything goes. Every place keeps its address.</li>
+            <li>Their four numbers are a matrix. The first column says what becomes of one step to the right, and the second one what becomes of one step up.</li>
+            <li>So a matrix is a move, written down in numbers. And what if one move follows another? That is what <ChapterLink Lang="Lang" Slug="in-a-row" /> is about.</li>
+        </En>
+        <De>
+            <li>Bleibt das Gitter ein Gitter und 0 an seinem Platz, dann entscheiden zwei Pfeile, wo alles landet. Jeder Ort behält seine Adresse.</li>
+            <li>Ihre vier Zahlen sind eine Matrix. Die erste Spalte sagt, was aus einem Schritt nach rechts wird, die zweite, was aus einem Schritt nach oben wird.</li>
+            <li>Eine Matrix ist also eine Bewegung, in Zahlen aufgeschrieben. Und wenn auf eine Bewegung noch eine folgt? Darum geht es in <ChapterLink Lang="Lang" Slug="in-a-row" />.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="moving" />

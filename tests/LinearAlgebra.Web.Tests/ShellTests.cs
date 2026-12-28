@@ -581,6 +581,34 @@ public class ShellTests
         Assert.That(html, Has.Length.LessThan(40_000), "the lines of the grids are most of the page");
     }
 
+    // Columns or rows: whoever exchanges them gets another move, and nothing else on the page would notice.
+    [TestCase(Lang.En)]
+    [TestCase(Lang.De)]
+    public async Task TheMatricesInTheTextOfChapter4StandInColumns(Lang lang)
+    {
+        string html = await ReadHtml(await Get($"/LinearAlgebra/{Chapters.All.Single(chapter => chapter.Slug == "moving").Href(lang)}"));
+
+        string[] matrices = [.. Regex.Matches(html, @"<math aria-label=""Matrix\.([^""]*)""(.*?)</math>", RegexOptions.Singleline).Select(match =>
+        {
+            string[] rows = Matches(match.Groups[2].Value, "<mtr>(.*?)</mtr>");
+            string[][] numbers = [.. rows.Select(row => Matches(row, "<mtd>(.*?)</mtd>").Select(number => Regex.Replace(number, "<[^>]*>", "")).ToArray())];
+            string shown = $"{numbers[0][0]} {numbers[1][0]} | {numbers[0][1]} {numbers[1][1]}";
+            string spoken = Regex.Replace(match.Groups[1].Value, @"\p{L}+(?: \p{L}+)*:| (and|und)|\.(?!\d)", "").Trim();
+            Assert.That(Regex.Replace(spoken, @"\s+", " "), Is.EqualTo(shown.Replace(" | ", " ")), "A screen reader says the same.");
+            return shown.Replace(',', '.');
+        })];
+
+        Assert.That(matrices, Is.EqualTo(new[]
+        {
+            "1.5 0.5 | −0.5 1", // goal 5
+            "1 0 | 0 1", // at rest
+            "1 1 | 0 2", // the three questions, the second one with its answer
+            "0 −1 | 1 0",
+            "2 1 | 4 2",
+            "0 1 | −1 0", // the quarter turn in the formula
+        }));
+    }
+
     // The reason for the rule in chapter 3 hangs on this picture: fold it along the dashed line, and everything changes places.
     [TestCase(Lang.En, "0.8")]
     [TestCase(Lang.De, "0,8")]

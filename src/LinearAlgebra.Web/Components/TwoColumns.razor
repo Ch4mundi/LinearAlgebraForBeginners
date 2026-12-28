@@ -1,0 +1,21 @@
+@* A matrix in the text, given by its two columns: <TwoColumns Lang="Lang" First="new(1.5, 0.5)" Second="new(-0.5, 1)" />. One column alone is an arrow,
+   see Column.razor. *@
+
+<math aria-label="@Lang.Pick(
+    $"Matrix. First column: {Both(First, "and")}. Second column: {Both(Second, "and")}.",
+    $"Matrix. Erste Spalte: {Both(First, "und")}. Zweite Spalte: {Both(Second, "und")}.")"><mrow><mo>(</mo><mtable class="matrix"><mtr><mtd>@Column.Number(Lang, First.X)</mtd><mtd>@Column.Number(Lang, Second.X)</mtd></mtr><mtr><mtd>@Column.Number(Lang, First.Y)</mtd><mtd>@Column.Number(Lang, Second.Y)</mtd></mtr></mtable><mo>)</mo></mrow></math>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>Where "one step to the right" goes.</summary>
+    [Parameter, EditorRequired]
+    public Vector2D First { get; set; }
+
+    /// <summary>Where "one step up" goes.</summary>
+    [Parameter, EditorRequired]
+    public Vector2D Second { get; set; }
+
+    private string Both(Vector2D column, string and) => $"{Write.Number(Lang, column.X)} {and} {Write.Number(Lang, column.Y)}";
+}

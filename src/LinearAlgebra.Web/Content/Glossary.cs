@@ -88,6 +88,21 @@ public static class Glossary
             WordDe: "Norm",
             TextEn: "The length of a vector. Multiplied by itself, it gives the dot product of the vector with itself.",
             TextDe: "Die Länge eines Vektors. Mit sich selbst malgenommen ergibt sie das Skalarprodukt des Vektors mit sich selbst."),
+        new("moving", "matrix",
+            WordEn: "Matrix",
+            WordDe: "Matrix",
+            TextEn: "A table of numbers that writes down a move. Its first column says what becomes of “one step to the right”, and its second column what becomes of “one step up”.",
+            TextDe: "Eine Tabelle aus Zahlen, die eine Bewegung aufschreibt. Ihre erste Spalte sagt, was aus „einem Schritt nach rechts“ wird, ihre zweite, was aus „einem Schritt nach oben“ wird."),
+        new("moving", "identity-matrix",
+            WordEn: "Identity matrix",
+            WordDe: "Einheitsmatrix",
+            TextEn: "The matrix that leaves everything where it is. It has ones from the upper left to the lower right, and zeros everywhere else.",
+            TextDe: "Die Matrix, die alles lässt, wo es ist. Von links oben nach rechts unten stehen Einsen, überall sonst Nullen."),
+        new("moving", "linear-map",
+            WordEn: "Linear map",
+            WordDe: "Lineare Abbildung",
+            TextEn: "A move of the whole plane in which 0 stays where it is and the grid stays a grid of straight lines. It may also become flat. It is written down with four numbers, the matrix.",
+            TextDe: "Eine Bewegung der ganzen Ebene, bei der 0 an seinem Platz bleibt und das Gitter ein Gitter aus geraden Linien. Sie darf dabei auch flach werden. Aufgeschrieben wird sie mit vier Zahlen, der Matrix."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

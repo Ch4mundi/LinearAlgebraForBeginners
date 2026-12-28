@@ -101,7 +101,7 @@ public static class Glossary
         new("moving", "linear-map",
             WordEn: "Linear map",
             WordDe: "Lineare Abbildung",
-            TextEn: "A move of the whole plane in which 0 stays where it is and the grid stays a grid of straight lines. It may also become flat. It is written down with four numbers, the matrix.",
+            TextEn: "A move of the whole plane in which 0 stays where it is and the grid stays a grid of straight lines, or becomes flat. Four numbers describe it: the matrix.",
             TextDe: "Eine Bewegung der ganzen Ebene, bei der 0 an seinem Platz bleibt und das Gitter ein Gitter aus geraden Linien. Sie darf dabei auch flach werden. Aufgeschrieben wird sie mit vier Zahlen, der Matrix."),
     ];
 

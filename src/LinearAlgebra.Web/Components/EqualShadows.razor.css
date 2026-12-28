@@ -1,0 +1,62 @@
+figure {
+    max-width: 30rem;
+    margin: 0;
+    padding: var(--space-s) var(--space-m);
+    border-radius: 6px;
+    forced-color-adjust: none; /* the colours are the names of the arrows */
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fold {
+    stroke: var(--chalk-soft);
+    stroke-width: 0.8;
+    stroke-dasharray: 3 3;
+}
+
+.ray {
+    stroke: var(--chalk-soft);
+    stroke-width: 0.6;
+}
+
+path.shadow {
+    stroke: var(--result);
+    stroke-width: 3.6;
+    stroke-linecap: butt;
+}
+
+.arrow {
+    stroke: var(--chalk);
+    stroke-width: 1.2;
+}
+
+.arrow.b {
+    stroke: var(--second);
+}
+
+text {
+    fill: var(--chalk);
+    font: 600 8.5px var(--font-ui);
+}
+
+text.b {
+    fill: var(--second);
+}
+
+text.shadow {
+    fill: var(--result);
+}
+
+text.soft {
+    fill: var(--chalk-soft);
+}

@@ -456,8 +456,8 @@ public class ShellTests
     [Test]
     public async Task NoTextIsTheSameInBothLanguages()
     {
-        // "Basis" is English and German.
-        string[] sameWords = [.. Glossary.All.Where(entry => entry.WordEn == entry.WordDe).Select(entry => entry.WordEn)];
+        // "Basis" is English and German, and so is "orthogonal", which is no noun and has a small letter in a sentence.
+        string[] sameWords = [.. Glossary.All.Where(entry => entry.WordEn == entry.WordDe).SelectMany(entry => new[] { entry.WordEn, entry.WordEn.ToLowerInvariant() })];
 
         foreach (string page in VisitorPages.Where(address => address.Split('/')[2] == "en"))
         {
@@ -579,6 +579,36 @@ public class ShellTests
         Assert.That((start.Second - Matrix2D.Resting.Second).Length, Is.LessThan(0.001));
         Assert.That(back[4..], Is.EqualTo(new double[] { 0, 0 }));
         Assert.That(html, Has.Length.LessThan(40_000), "the lines of the grids are most of the page");
+    }
+
+    // The reason for the rule in chapter 3 hangs on this picture: fold it along the dashed line, and everything changes places.
+    [TestCase(Lang.En, "0.8")]
+    [TestCase(Lang.De, "0,8")]
+    public async Task ThePictureInChapter3IsTheSameAfterFolding(Lang lang, string length)
+    {
+        using HttpResponseMessage response = await Get($"/LinearAlgebra/{lang.Code()}/shadows");
+        string picture = Matches(await ReadHtml(response), "(?s)<svg viewBox=.*?</svg>").Single();
+        (Vector2D From, Vector2D To)[] shadows = Lines("shadow"), light = Lines("ray");
+        (Vector2D step, Vector2D b, Vector2D middle) = (Lines("arrow step")[0].To, Lines("arrow b")[0].To, Lines("fold")[0].To);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(light, Has.Length.EqualTo(2));
+            Assert.That(shadows.Select(shadow => shadow.From), Is.All.EqualTo(Vector2D.Zero));
+            Assert.That((Folded(step) - b).Length, Is.LessThan(0.1), "the arrows");
+            Assert.That((Folded(shadows[0].To) - shadows[1].To).Length, Is.LessThan(0.1), "the shadows");
+            Assert.That((light[0].From, light[0].To, light[1].From, light[1].To), Is.EqualTo((b, shadows[0].To, step, shadows[1].To)), "the light goes from each tip to the end of its shadow");
+            Assert.That((b - shadows[0].To).Dot(step), Is.EqualTo(0).Within(0.1), "at a right angle");
+            Assert.That(Matches(picture, "<text class=\"shadow\"[^>]*>([^<]*)</text>"), Is.EqualTo(new[] { length, length }));
+            Assert.That(shadows[0].To.Length, Is.EqualTo(0.8 * step.Length).Within(0.1), "as long as the number says");
+        });
+
+        Vector2D Folded(Vector2D place) => 2 * place.ShadowOn(middle)!.Value - place;
+
+        (Vector2D From, Vector2D To)[] Lines(string name) =>
+            [.. Matches(Matches(picture, $"<path class=\"{name}\"[^>]* d=\"([^\"]*)\"").First(), "(M[^M]+)")
+                .Select(line => Matches(line, "(-?[\\d.]+)").Select(number => double.Parse(number, CultureInfo.InvariantCulture)).ToArray())
+                .Select(line => (new Vector2D(line[0], 0 - line[1]), new Vector2D(line[2], 0 - line[3])))];
     }
 
     [TestCase("js/menu.js")]

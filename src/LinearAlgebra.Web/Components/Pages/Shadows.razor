@@ -1,0 +1,526 @@
+@page "/{LangCode:regex(^(en|de)$)}/shadows"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Shadows", "Schatten")"
+          Description="@Lang.Pick(
+              "How far does an arrow lead in the direction of another one? Find out why four numbers tell you, and use them to find right angles and lengths, with three experiments in your browser.",
+              "Wie weit führt ein Pfeil in die Richtung eines anderen? Finde heraus, warum vier Zahlen dir das sagen, und erkenne damit rechte Winkel und Längen, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("Shadows", "Schatten")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Hold a pencil above a table, under a lamp that hangs high up. As long as the pencil is level, its shadow is about as long as
+            the pencil itself. Tilt it, and the shadow becomes shorter. Once the pencil is upright, only a dot is left.
+        </p>
+        <p>
+            So the shadow tells you how much of the pencil points along the table. That was the question at the end of
+            <ChapterLink Lang="Lang" Slug="mixing" />: how much of an arrow points in one direction? Here you find the
+            answer with a shadow first, and then with four numbers, without drawing anything.
+        </p>
+        <p>
+            Our light comes from as far away as that of the sun, so all its rays run in the same direction. And they always arrive at a right
+            angle, like the corner of a sheet of paper. A lamp close by would make the shadow larger: that has to wait until
+            <ChapterLink Lang="Lang" Slug="space" />.
+        </p>
+    </En>
+    <De>
+        <p>
+            Halte einen Stift über den Tisch, unter eine Lampe, die weit oben hängt. Solange der Stift waagerecht liegt, ist sein Schatten
+            ungefähr so lang wie er selbst. Kippst du ihn, wird der Schatten kürzer. Und steht der Stift senkrecht, bleibt nur noch ein
+            Punkt.
+        </p>
+        <p>
+            Der Schatten verrät dir also, wie viel vom Stift am Tisch entlang zeigt. Genau das war die Frage am Ende von
+            <ChapterLink Lang="Lang" Slug="mixing" />: Wie viel von einem Pfeil zeigt in eine bestimmte Richtung? Hier findest du
+            die Antwort zuerst mit einem Schatten und dann mit vier Zahlen, ganz ohne zu zeichnen.
+        </p>
+        <p>
+            Unser Licht kommt von so weit her wie das der Sonne, deshalb laufen alle Strahlen in dieselbe Richtung. Und sie kommen immer im
+            rechten Winkel an, wie an der Ecke eines Blattes Papier. Eine Lampe ganz in der Nähe würde den Schatten größer machen: Das kommt erst
+            in <ChapterLink Lang="Lang" Slug="space" /> dran.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("A shadow on a line", "Ein Schatten auf einer Geraden")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In the experiment, a line through 0 takes the place of the table. The red arrow <var>b</var> lies on it, and if you turn
+            <var>b</var>, the line turns along with it. The yellow arrow <var>a</var> is the pencil. Its shadow is the broad turquoise arrow on the
+            line.
+        </p>
+        <p>
+            The thin lines show how the light falls. It turns along with the line, so that it still arrives at a right angle.
+        </p>
+    </En>
+    <De>
+        <p>
+            Im Experiment tritt eine Gerade durch 0 an die Stelle des Tisches. Auf ihr liegt der rote Pfeil <var>b</var>, und wenn du
+            <var>b</var> drehst, dreht sie sich mit. Der gelbe Pfeil <var>a</var> ist der Stift. Sein Schatten ist der breite türkise Pfeil auf der
+            Geraden.
+        </p>
+        <p>
+            Die dünnen Linien zeigen, wie das Licht fällt. Es dreht sich mit der Geraden mit, damit es weiterhin im rechten Winkel ankommt.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><ShadowDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Leave <var>a</var> as it is, and turn <var>b</var> until the shadow is as long as possible.</strong> How do the two arrows lie now?</li>
+            <li><strong>Keep turning until only a dot is left of the shadow.</strong> And how do they lie now?</li>
+            <li><strong>Turn a little further.</strong> The shadow is on the other side of 0 and points against <var>b</var>.</li>
+            <li><strong>Turn <var>b</var> back to 0°, so that the line is level. Then drag the tip of <var>a</var> up and down.</strong> What does the shadow do?</li>
+        </En>
+        <De>
+            <li><strong>Lass <var>a</var>, wie es ist, und dreh <var>b</var>, bis der Schatten so lang wie möglich ist.</strong> Wie liegen die beiden Pfeile jetzt?</li>
+            <li><strong>Dreh weiter, bis vom Schatten nur ein Punkt übrig ist.</strong> Und wie liegen sie jetzt?</li>
+            <li><strong>Dreh noch ein Stück weiter.</strong> Der Schatten liegt auf der anderen Seite von 0 und zeigt gegen die Richtung von <var>b</var>.</li>
+            <li><strong>Dreh <var>b</var> zurück auf 0°, sodass die Gerade waagerecht liegt. Zieh dann die Spitze von <var>a</var> nach oben und nach unten.</strong> Was macht der Schatten?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The shadow is never longer than <var>a</var> itself. It is that long when <var>a</var> lies on the line, and only a dot when
+            <var>a</var> stands at a right angle to it. From now on, if the shadow points against <var>b</var>, its length gets a
+            minus sign, just as 2 to the left is −2.
+        </p>
+        <p>
+            On the level line, it does not matter how far <var>a</var> leads up or down. The shadow is as long as the upper number
+            says. We need that in a moment.
+        </p>
+        <p>
+            Books call such a shadow a <dfn id="projection">projection</dfn>. The projector, which throws pictures onto a wall, has its name from
+            the same word.
+        </p>
+    </En>
+    <De>
+        <p>
+            Länger als <var>a</var> selbst wird der Schatten nie. So lang ist er, wenn <var>a</var> auf der Geraden liegt, und nur ein Punkt, wenn
+            <var>a</var> im rechten Winkel zu ihr steht. Zeigt der Schatten gegen die Richtung von <var>b</var>, bekommt seine Länge
+            von jetzt an ein Minus, genau wie 2 nach links −2 ist.
+        </p>
+        <p>
+            Liegt die Gerade waagerecht, ist es egal, wie weit <var>a</var> nach oben oder unten führt. Der Schatten ist so lang, wie die obere
+            Zahl sagt. Das brauchen wir gleich.
+        </p>
+        <p>
+            In Büchern heißt so ein Schatten <dfn id="projection">Projektion</dfn>. Vom selben Wort hat der Projektor seinen Namen, der Bilder an die
+            Wand wirft.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Two parts, two shadows", "Zwei Teile, zwei Schatten")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            How long is the shadow on a line that is slanted? You can find out without drawing if you take <var>a</var> apart. The arrow
+            <Column Lang="Lang" X="2" Y="1" /> is 2 steps to the right, and then 1 step up. Each of the two parts casts a shadow of its own. And as
+            the second part begins where the first one ends, its shadow also begins where the first shadow ends.
+        </p>
+        <p>
+            In the experiment, there are four directions for <var>b</var>. All four arrows are exactly as long as one step: they end on the pale
+            circle, like one step to the right and one step up.
+        </p>
+    </En>
+    <De>
+        <p>
+            Wie lang ist der Schatten auf einer schrägen Geraden? Das findest du ohne Zeichnen heraus, wenn du <var>a</var> zerlegst. Der Pfeil
+            <Column Lang="Lang" X="2" Y="1" /> besteht aus 2 Schritten nach rechts und danach 1 Schritt nach oben. Jeder der beiden Teile wirft
+            seinen eigenen Schatten. Und weil der zweite Teil dort anfängt, wo der erste endet, fängt auch sein Schatten dort an, wo der erste
+            Schatten endet.
+        </p>
+        <p>
+            Im Experiment gibt es für <var>b</var> vier Richtungen. Alle vier Pfeile sind genau so lang wie ein Schritt: Sie enden auf dem blassen
+            Kreis, genau wie ein Schritt nach rechts und ein Schritt nach oben.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><PartsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Make <var>a</var> a single step to the right.</strong> How long is its shadow? Compare it with the two numbers of <var>b</var>, also for “steep” and “downhill”.</li>
+            <li><strong>Now make <var>a</var> a single step up,</strong> and compare again.</li>
+            <li><strong>Choose “downhill”, and drag <var>a</var> back to 2 to the right and 1 up.</strong> Which way does the second shadow lead?</li>
+        </En>
+        <De>
+            <li><strong>Mach aus <var>a</var> einen einzigen Schritt nach rechts.</strong> Wie lang ist sein Schatten? Vergleich ihn mit den beiden Zahlen von <var>b</var>, auch bei „steil“ und „bergab“.</li>
+            <li><strong>Mach aus <var>a</var> jetzt einen einzigen Schritt nach oben</strong> und vergleich noch einmal.</li>
+            <li><strong>Wähl „bergab“ und zieh <var>a</var> zurück auf 2 nach rechts und 1 nach oben.</strong> Wohin führt der zweite Schatten?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            One step to the right casts a shadow as long as the upper number of <var>b</var>, and one step up a shadow as long as the lower one. Two
+            steps cast this shadow twice, one after the other. So with <span class="keep"><Column Lang="Lang" X="0.8" Y="0.6" />,</span> the
+            shadow of <Column Lang="Lang" X="2" Y="1" /> is <span class="keep">2 · 0.8 + 1 · 0.6 = 2.2</span> long. With “downhill”, the second
+            one leads back, and <span class="keep">2 · 0.8 + 1 · (−0.6) = 1</span> is left.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ein Schritt nach rechts wirft einen Schatten, der so lang ist wie die obere Zahl von <var>b</var>, und ein Schritt nach oben einen, der
+            so lang ist wie die untere. Zwei Schritte werfen diesen Schatten zweimal, einen nach dem anderen. Bei
+            <Column Lang="Lang" X="0.8" Y="0.6" /> ist der Schatten von <Column Lang="Lang" X="2" Y="1" /> also
+            <span class="keep">2 · 0,8 + 1 · 0,6 = 2,2</span> lang. Bei „bergab“ führt der zweite zurück, und es bleibt
+            <span class="keep">2 · 0,8 + 1 · (−0,6) = 1</span>.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Why the numbers of b?", "Warum gerade die Zahlen von b?")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            You already know a shadow that is as long as the upper number of <var>b</var>: the one that <var>b</var> itself casts on the level
+            line. There it is <var>b</var> that casts the shadow on the step, and not the step on <var>b</var>. But both shadows are equally long.
+        </p>
+        <p>
+            To see why, draw <var>b</var> and one step to the right from the same point on a sheet of paper. Now fold the paper so that one arrow
+            comes to lie on the other. That works because they are equally long. Everything changes places: the arrows, the light, which still
+            falls at a right angle, and the two shadows. So they lie on each other, too.
+        </p>
+    </En>
+    <De>
+        <p>
+            Du kennst schon einen Schatten, der so lang ist wie die obere Zahl von <var>b</var>: den von <var>b</var> selbst auf der waagerechten
+            Geraden. Dort wirft <var>b</var> einen Schatten auf den Schritt und nicht der Schritt auf <var>b</var>. Trotzdem sind beide Schatten
+            gleich lang.
+        </p>
+        <p>
+            Warum? Zeichne <var>b</var> und einen Schritt nach rechts ab demselben Punkt auf ein Blatt Papier. Falte es dann so, dass der eine
+            Pfeil auf dem anderen liegt. Das klappt, weil beide gleich lang sind. Dabei tauscht alles die Plätze: die Pfeile, das Licht, das
+            weiterhin im rechten Winkel fällt, und die beiden Schatten. Also liegen auch sie aufeinander.
+        </p>
+    </De>
+</L>
+<EqualShadows Lang="Lang" />
+<L Lang="Lang">
+    <En>
+        <p>
+            With one step up, it works in the same way. Only this time, <var>b</var> casts its shadow on the upright line, and there the lower
+            number counts.
+        </p>
+    </En>
+    <De>
+        <p>
+            Mit einem Schritt nach oben geht es genauso. Nur wirft <var>b</var> seinen Schatten diesmal auf die senkrechte Gerade, und dort zählt
+            die untere Zahl.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("One rule, one number", "Eine Regel, eine Zahl")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Upper number times upper number, plus lower number times lower number: this is the whole rule. What comes out is called the
+            <dfn id="dot-product">dot product</dfn> of the two arrows, because it is written with a dot,
+            <span class="keep"><var>a</var> · <var>b</var>.</span> It is a single number and not an arrow. Between two numbers, the dot still means
+            “times”.
+        </p>
+        <p>
+            So far, <var>b</var> had the length 1. What if it is longer? Take <span class="keep"><Column Lang="Lang" X="4" Y="3" />.</span> This is
+            5 times <span class="keep"><Column Lang="Lang" X="0.8" Y="0.6" />,</span> so its length is 5. It lies on the same line, and the shadow
+            of <Column Lang="Lang" X="2" Y="1" /> is still 2.2 long. But the rule says
+            <span class="keep">2 · 4 + 1 · 3 = 11.</span> That is 5 times as much, because both numbers of <var>b</var> are 5 times as large.
+        </p>
+        <p>
+            So the dot product is the length of the shadow times the length of <var>b</var>. If you only want the shadow, divide by the length of
+            <var>b</var>: 11 divided by 5 is 2.2.
+        </p>
+    </En>
+    <De>
+        <p>
+            Obere Zahl mal obere Zahl plus untere Zahl mal untere Zahl: Das ist die ganze Regel. Was herauskommt, heißt
+            <dfn id="dot-product">Skalarprodukt</dfn> der beiden Pfeile, denn es ist eine einzelne Zahl, ein Skalar, und kein Pfeil. Man schreibt
+            es mit einem Punkt: <span class="keep"><var>a</var> · <var>b</var>.</span> Zwischen zwei Zahlen heißt der Punkt weiterhin „mal“.
+        </p>
+        <p>
+            Bisher hatte <var>b</var> die Länge 1. Und wenn es länger ist? Nimm <span class="keep"><Column Lang="Lang" X="4" Y="3" />.</span> Das ist
+            5 mal <span class="keep"><Column Lang="Lang" X="0.8" Y="0.6" />,</span> also hat es die Länge 5. Es liegt auf derselben Geraden, und
+            der Schatten von <Column Lang="Lang" X="2" Y="1" /> ist weiterhin 2,2 lang. Die Regel sagt aber
+            <span class="keep">2 · 4 + 1 · 3 = 11.</span> Das ist 5 mal so viel, weil beide Zahlen von <var>b</var> 5 mal so groß sind.
+        </p>
+        <p>
+            Das Skalarprodukt ist also die Länge des Schattens mal die Länge von <var>b</var>. Willst du nur den Schatten wissen, dann teil durch
+            die Länge von <var>b</var>: 11 geteilt durch 5 ist 2,2.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Right angles", "Rechte Winkel")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            If two arrows stand at a right angle to each other, one casts only a dot on the other. The shadow has the length 0, and so the
+            dot product is 0 as well. And the other way round: if 0 comes out although both arrows have a length, the shadow can only be a dot.
+        </p>
+        <p>
+            So four numbers are enough to recognise a right angle. In this experiment there is no shadow any more, only the calculation.
+        </p>
+    </En>
+    <De>
+        <p>
+            Stehen zwei Pfeile im rechten Winkel zueinander, dann wirft einer auf den anderen nur einen Punkt. Der Schatten hat die Länge 0, also ist
+            auch das Skalarprodukt 0. Und umgekehrt: Kommt 0 heraus, obwohl beide Pfeile eine Länge haben, dann kann der Schatten nur ein Punkt
+            sein.
+        </p>
+        <p>
+            Vier Zahlen reichen also, um einen rechten Winkel zu erkennen. In diesem Experiment gibt es keinen Schatten mehr, nur die Rechnung.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><RightAngleDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag the tip of <var>b</var> until the result is exactly 0.</strong> A small square then marks the right angle.</li>
+            <li><strong>Find the second arrow <var>b</var> with which this works.</strong> What do the numbers of both have in common with those of <var>a</var>?</li>
+            <li><strong>Drag the tip of <var>b</var> to 0.</strong> The result is 0 as well. Why does it not count?</li>
+        </En>
+        <De>
+            <li><strong>Zieh die Spitze von <var>b</var>, bis genau 0 herauskommt.</strong> Ein kleines Quadrat zeigt dann den rechten Winkel.</li>
+            <li><strong>Such den zweiten Pfeil <var>b</var>, mit dem das klappt.</strong> Was haben die Zahlen der beiden mit denen von <var>a</var> gemeinsam?</li>
+            <li><strong>Zieh die Spitze von <var>b</var> auf 0.</strong> Auch dann kommt 0 heraus. Warum zählt das nicht?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            You have found <Column Lang="Lang" X="-2" Y="3" /> and <span class="keep"><Column Lang="Lang" X="2" Y="-3" />.</span> In both, the
+            numbers of <var>a</var> have changed places, and one of them has got another sign. Then the two products cancel each other out:
+            <span class="keep">3 · (−2) + 2 · 3 = −6 + 6 = 0.</span> This works with every arrow that has a length. And if you stretch one of
+            the two arrows, the angle stays as it is.
+        </p>
+        <p>
+            Two arrows at a right angle to each other are called <dfn id="orthogonal">orthogonal</dfn>. And if the dot product is not 0, its sign
+            tells you something, too: above 0, both arrows point rather in the same direction, and below 0, rather in opposite ones.
+        </p>
+    </En>
+    <De>
+        <p>
+            Du hast <Column Lang="Lang" X="-2" Y="3" /> und <Column Lang="Lang" X="2" Y="-3" /> gefunden. Bei beiden haben die Zahlen von
+            <var>a</var> die Plätze getauscht, und eine hat ein anderes Vorzeichen bekommen. Dann heben sich die beiden Produkte auf:
+            <span class="keep">3 · (−2) + 2 · 3 = −6 + 6 = 0.</span> Das klappt mit jedem Pfeil, der eine Länge hat. Und streckst du einen der
+            beiden Pfeile, bleibt der Winkel, wie er ist.
+        </p>
+        <p>
+            Zwei Pfeile, die im rechten Winkel zueinander stehen, heißen <dfn id="orthogonal">orthogonal</dfn>. Und ist das Skalarprodukt nicht 0,
+            dann sagt dir auch sein Vorzeichen etwas: Über 0 zeigen beide Pfeile eher in dieselbe Richtung, unter 0 eher in entgegengesetzte.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("How long is an arrow?", "Wie lang ist ein Pfeil?")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            What is the dot product of an arrow with itself? It lies on its own line, so its shadow is as long as the arrow. What comes out is
+            its length times its length. For <span class="keep"><Column Lang="Lang" X="3" Y="4" />,</span> this is
+            <span class="keep">3 · 3 + 4 · 4 = 25.</span> So its length is 5, because <span class="keep">5 · 5 = 25.</span> If you know the theorem
+            of Pythagoras, you recognise it here.
+        </p>
+        <p>
+            Now you can also check what you have only seen on the circle until now: <Column Lang="Lang" X="0.8" Y="0.6" /> has the length 1, because
+            <span class="keep">0.8 · 0.8 + 0.6 · 0.6 = 0.64 + 0.36 = 1.</span> In books, the length of a vector is also called its
+            <dfn id="norm">norm</dfn>.
+        </p>
+    </En>
+    <De>
+        <p>
+            Was ist das Skalarprodukt eines Pfeils mit sich selbst? Er liegt auf seiner eigenen Geraden, also ist sein Schatten so lang wie er.
+            Heraus kommt seine Länge mal seine Länge. Bei <Column Lang="Lang" X="3" Y="4" /> ist das
+            <span class="keep">3 · 3 + 4 · 4 = 25.</span> Also hat er die Länge 5, denn <span class="keep">5 · 5 = 25.</span> Wenn du den Satz des
+            Pythagoras kennst, erkennst du ihn hier wieder.
+        </p>
+        <p>
+            Jetzt kannst du auch nachrechnen, was du bisher nur am Kreis gesehen hast: <Column Lang="Lang" X="0.8" Y="0.6" /> hat die Länge 1, denn
+            <span class="keep">0,8 · 0,8 + 0,6 · 0,6 = 0,64 + 0,36 = 1.</span> In Büchern heißt die Länge eines Vektors auch seine
+            <dfn id="norm">Norm</dfn>.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What else it is good for", "Wozu das noch gut ist")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            The rule also works for longer lists of numbers. A computer can describe a text or a photo by a list of hundreds of numbers. To find out
+            whether two of them are alike, it often calculates the dot product of their lists.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die Regel funktioniert auch mit längeren Listen von Zahlen. Ein Computer kann einen Text oder ein Foto durch eine Liste aus Hunderten
+            von Zahlen beschreiben. Um herauszufinden, ob sich zwei davon ähneln, rechnet er oft das Skalarprodukt ihrer Listen aus.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Does <Column Lang="Lang" X="4" Y="-1" /> point rather in the direction of <span class="keep"><Column Lang="Lang" X="2" Y="3" />,</span> or rather against it?</En>
+                <De>Zeigt <Column Lang="Lang" X="4" Y="-1" /> eher in die Richtung von <Column Lang="Lang" X="2" Y="3" /> oder eher dagegen?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Rather in its direction, because the dot product is more than 0:
+                        <span class="keep">2 · 4 + 3 · (−1) = 5.</span>
+                    </En>
+                    <De>
+                        Eher in seine Richtung, denn das Skalarprodukt ist größer als 0:
+                        <span class="keep">2 · 4 + 3 · (−1) = 5.</span>
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Name an arrow at a right angle to <span class="keep"><Column Lang="Lang" X="5" Y="2" />.</span></En>
+                <De>Nenn einen Pfeil, der im rechten Winkel zu <Column Lang="Lang" X="5" Y="2" /> steht.</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        For example <span class="keep"><Column Lang="Lang" X="-2" Y="5" />,</span> because
+                        <span class="keep">5 · (−2) + 2 · 5 = 0.</span> Every multiple of it is right as well, such as
+                        <span class="keep"><Column Lang="Lang" X="2" Y="-5" />.</span> Only 0 times this arrow does not count, because nothing is left of it.
+                    </En>
+                    <De>
+                        Zum Beispiel <span class="keep"><Column Lang="Lang" X="-2" Y="5" />,</span> denn
+                        <span class="keep">5 · (−2) + 2 · 5 = 0.</span> Auch jedes Vielfache davon ist richtig, etwa
+                        <span class="keep"><Column Lang="Lang" X="2" Y="-5" />.</span> Nur 0 mal dieser Pfeil zählt nicht, denn davon bleibt nichts übrig.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>How long is the arrow <span class="keep"><Column Lang="Lang" X="6" Y="8" />?</span></En>
+                <De>Wie lang ist der Pfeil <span class="keep"><Column Lang="Lang" X="6" Y="8" />?</span></De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        10. The dot product with itself is <span class="keep">6 · 6 + 8 · 8 = 100,</span> and
+                        <span class="keep">10 · 10 = 100.</span>
+                    </En>
+                    <De>
+                        10. Das Skalarprodukt mit sich selbst ist <span class="keep">6 · 6 + 8 · 8 = 100,</span> und
+                        <span class="keep">10 · 10 = 100.</span>
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>The dot product of two vectors. It does not matter which of them comes first:</En>
+            <De>Das Skalarprodukt zweier Vektoren. Welcher von beiden zuerst kommt, ist egal:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>a</mi><mo>·</mo><mi>b</mi>
+        <mo>=</mo>
+        <msub><mi>a</mi><mn>1</mn></msub><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub>
+        <mo>+</mo>
+        <msub><mi>a</mi><mn>2</mn></msub><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub>
+        <mo>=</mo>
+        <mi>b</mi><mo>·</mo><mi>a</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>The length of a vector is written with two lines. It is never negative, and multiplied by itself, it gives <span class="keep"><var>a</var> · <var>a</var>.</span> Such a number is called a square root:</En>
+            <De>Die Länge eines Vektors schreibt man mit zwei Strichen. Sie ist nie negativ, und mit sich selbst malgenommen ergibt sie <span class="keep"><var>a</var> · <var>a</var>.</span> So eine Zahl heißt Wurzel:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>|</mo><mi>a</mi><mo>|</mo></mrow>
+        <mo>=</mo>
+        <msqrt><mi>a</mi><mo>·</mo><mi>a</mi></msqrt>
+        <mo>=</mo>
+        <msqrt><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>a</mi><mn>2</mn><mn>2</mn></msubsup></msqrt>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The shadow of <var>a</var> on the line of <var>b</var> is itself an arrow, a multiple of <var>b</var>. The fraction says how many times
+                <var>b</var> has to be taken:
+            </En>
+            <De>
+                Der Schatten von <var>a</var> auf der Geraden von <var>b</var> ist selbst ein Pfeil, ein Vielfaches von <var>b</var>. Der Bruch sagt,
+                wie oft man <var>b</var> nehmen muss:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mfrac><mrow><mi>a</mi><mo>·</mo><mi>b</mi></mrow><mrow><mi>b</mi><mo>·</mo><mi>b</mi></mrow></mfrac><mo>·</mo><mi>b</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                If you know the cosine: the shadow has the length <span class="keep"><math><mrow><mo>|</mo><mi>a</mi><mo>|</mo></mrow><mo>·</mo><mi>cos</mi><mspace width="0.2em" /><mi>φ</mi></math>,</span> where <var>φ</var> is the
+                angle between the two arrows. This is how you calculate angles from the numbers of two arrows:
+            </En>
+            <De>
+                Falls du den Kosinus kennst: Der Schatten hat die Länge <span class="keep"><math><mrow><mo>|</mo><mi>a</mi><mo>|</mo></mrow><mo>·</mo><mi>cos</mi><mspace width="0.2em" /><mi>φ</mi></math>,</span> und <var>φ</var> ist der
+                Winkel zwischen den beiden Pfeilen. So rechnest du aus den Zahlen zweier Pfeile ihren Winkel aus:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>a</mi><mo>·</mo><mi>b</mi>
+        <mo>=</mo>
+        <mrow><mo>|</mo><mi>a</mi><mo>|</mo></mrow><mo>·</mo><mrow><mo>|</mo><mi>b</mi><mo>|</mo></mrow><mo>·</mo><mi>cos</mi><mspace width="0.2em" /><mi>φ</mi>
+    </math>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>The shadow of an arrow says how far it leads in the direction of another one. The dot product needs only four numbers for it, and gives the length of the shadow times the length of the other arrow.</li>
+            <li>At a right angle, the dot product is 0. And that of an arrow with itself is its length times its length.</li>
+            <li>With two arrows, you can reach places, find addresses and recognise right angles. But they can do more: take them by their tips, and the whole plane comes along. That is what <ChapterLink Lang="Lang" Slug="moving" /> is about.</li>
+        </En>
+        <De>
+            <li>Der Schatten eines Pfeils sagt, wie weit er in die Richtung eines anderen führt. Dem Skalarprodukt reichen dafür vier Zahlen. Es ist die Länge des Schattens mal die Länge des anderen Pfeils.</li>
+            <li>Im rechten Winkel ist das Skalarprodukt 0. Und das eines Pfeils mit sich selbst ist seine Länge mal seine Länge.</li>
+            <li>Mit zwei Pfeilen kommst du an jeden Ort, findest Adressen und erkennst rechte Winkel. Sie können aber noch mehr: Fass sie an den Spitzen, und die ganze Ebene kommt mit. Darum geht es in <ChapterLink Lang="Lang" Slug="moving" />.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="shadows" />

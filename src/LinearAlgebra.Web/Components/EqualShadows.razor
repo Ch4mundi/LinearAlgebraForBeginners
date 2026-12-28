@@ -1,0 +1,54 @@
+@* A picture for chapter 3: two arrows with the length 1 cast equally long shadows on each other, because folding the paper between them
+   turns one into the other. There is nothing to operate, so it is drawn once on the server. *@
+@using System.Globalization
+@using LinearAlgebra.Core
+
+<figure class="board">
+    <svg viewBox="-12 -78 190 104" role="img" aria-label="@Lang.Pick(
+        $"Two arrows of the same length from one point: one step to the right, and b, which is slanted. Each casts a shadow on the other one, at a right angle, and both shadows are {Number} long. A dashed line in the middle between the arrows shows where to fold.",
+        $"Zwei gleich lange Pfeile ab einem Punkt: ein Schritt nach rechts und b, das schräg steht. Jeder wirft im rechten Winkel einen Schatten auf den anderen, und beide Schatten sind {Number} lang. Eine gestrichelte Linie in der Mitte zwischen den Pfeilen zeigt, wo man faltet.")">
+        <path class="fold" d="@Line(-0.1 * Middle, 1.38 * Middle)" />
+        <path class="ray" d="@(Line(B, ShadowOfB) + Line(Step, ShadowOfStep))" />
+        <path class="shadow" d="@(Line(Vector2D.Zero, ShadowOfB) + Line(Vector2D.Zero, ShadowOfStep))" />
+        <path class="ray" d="@(Corner(ShadowOfB, Step, B) + Corner(ShadowOfStep, B, Step))" />
+        <path class="arrow step" d="@Arrow(Step)" />
+        <path class="arrow b" d="@Arrow(B)" />
+        <text class="b" x="83" y="-64">b</text>
+        <text x="106" y="4">@Lang.Pick("1 to the right", "1 nach rechts")</text>
+        <text class="soft" x="138" y="-41">@Lang.Pick("fold", "falten")</text>
+        <text class="shadow" x="40" y="18" text-anchor="middle">@Number</text>
+        <text class="shadow" x="22" y="-31" text-anchor="middle">@Number</text>
+    </svg>
+</figure>
+
+@code {
+    private static readonly Vector2D Step = new(1, 0);
+    private static readonly Vector2D B = new(0.8, 0.6);
+    private static readonly Vector2D Middle = Step + B is var sum ? 1 / sum.Length * sum : default;
+    private static readonly Vector2D ShadowOfB = B.ShadowOn(Step)!.Value;
+    private static readonly Vector2D ShadowOfStep = Step.ShadowOn(B)!.Value;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    // Both shadows are equally long, so one number is enough.
+    private string Number => Write.Number(Lang, ShadowOfStep.Length);
+
+    // From 0 to the tip, and then the two short lines of the head.
+    private static string Arrow(Vector2D tip)
+    {
+        Vector2D back = tip - 0.09 / tip.Length * tip, aside = 0.045 / tip.Length * new Vector2D(-tip.Y, tip.X);
+        return Line(Vector2D.Zero, tip) + Line(back + aside, tip) + Line(back - aside, tip);
+    }
+
+    // The small square of a right angle, between the line of an arrow and the light that comes from another one.
+    private static string Corner(Vector2D at, Vector2D line, Vector2D light)
+    {
+        Vector2D back = -0.06 / line.Length * line, up = 0.06 / (light - at).Length * (light - at);
+        return Line(at + back, at + back + up) + Line(at + back + up, at + up);
+    }
+
+    // One step has 100 units. In an SVG, y goes down.
+    private static string Line(Vector2D from, Vector2D to) =>
+        string.Create(CultureInfo.InvariantCulture, $"M{100 * from.X:0.##} {0 - 100 * from.Y:0.##}L{100 * to.X:0.##} {0 - 100 * to.Y:0.##}");
+}

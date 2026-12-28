@@ -133,6 +133,18 @@ public class MixingTests
         Assert.That(first.X * second.Y - first.Y * second.X > 0, Is.EqualTo(expected == LabelAt.Right));
     }
 
+    // On a phone, "−0.5 · b" covered "1.5 · a", and that on the way to the first goal.
+    [Test]
+    public void TheNamesOfTheWholeArrowsLeaveRoomForThoseOfTheParts()
+    {
+        foreach (Knobs knobs in from ofA in Positions from ofB in Positions select new Knobs(ofA, ofB))
+        {
+            Assert.That(knobs.NameOfAAt == LabelAt.Beyond, Is.EqualTo(knobs.OfA < 1), $"{knobs}: beyond the point of a only if the part of a does not go on there");
+            Assert.That(knobs.NameOfAAt, Is.Not.EqualTo(knobs.NameAt), $"{knobs}");
+            Assert.That(knobs.NameOfBAt == LabelAt.Beyond, Is.EqualTo(knobs.OfA != 0 || knobs.OfB < 1), $"{knobs}");
+        }
+    }
+
     [TestCase(1.5, 1, 0, "1.5 · 2 + 1 · (−1) = 2, so 2 to the right. 1.5 · 1 + 1 · 1 = 2.5, so 2.5 up. You arrive at (2, 2.5).", "1,5 · 2 + 1 · (−1) = 2, also 2 nach rechts. 1,5 · 1 + 1 · 1 = 2,5, also 2,5 nach oben. Du kommst bei (2 | 2,5) an.")]
     [TestCase(1, -2, 1, "1 · 2 + (−2) · (−1) = 4, so 4 to the right. 1 · 1 + (−2) · 1 = −1, so 1 down. You have reached goal 1. Now you can see goal 2.", "1 · 2 + (−2) · (−1) = 4, also 4 nach rechts. 1 · 1 + (−2) · 1 = −1, also 1 nach unten. Du bist bei Ziel 1. Jetzt siehst du Ziel 2.")]
     [TestCase(1, -2, 3, "1 · 2 + (−2) · (−1) = 4, so 4 to the right. 1 · 1 + (−2) · 1 = −1, so 1 down. This is goal 1.", "1 · 2 + (−2) · (−1) = 4, also 4 nach rechts. 1 · 1 + (−2) · 1 = −1, also 1 nach unten. Das ist Ziel 1.")]

@@ -37,6 +37,15 @@ public sealed record Knobs(double OfA, double OfB, int Reached = 0)
     /// <summary>The names of both parts stand outside of the bend.</summary>
     public LabelAt NameAt => OfA * OfB < 0 ? LabelAt.Left : LabelAt.Right;
 
+    /// <summary>
+    /// The name of the whole arrow a stands beyond its point, as long as the part of a does not go on there. Then it stands on the other
+    /// side than the names of the parts: on a phone, there is no room for two names on one side.
+    /// </summary>
+    public LabelAt NameOfAAt => OfA < 1 ? LabelAt.Beyond : NameAt == LabelAt.Left ? LabelAt.Right : LabelAt.Beside;
+
+    /// <summary>The same for the whole arrow b. The part of b only lies on it if nothing of a is taken.</summary>
+    public LabelAt NameOfBAt => OfA == 0 && OfB >= 1 ? LabelAt.Beside : LabelAt.Beyond;
+
     /// <summary>Turns the knobs. Only the goal that is next can be reached: nobody has seen the later ones yet.</summary>
     public Knobs Turn(double ofA, double ofB)
     {

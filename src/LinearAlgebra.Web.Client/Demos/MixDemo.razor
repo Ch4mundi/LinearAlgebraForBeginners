@@ -100,8 +100,8 @@
         }
 
         // Both arrows as they are, and then as much of them as the knobs say.
-        _plane.DrawArrow("one a", Vector2D.Zero, Knobs.A, Colour.First, "a", isFaint: true, LabelAt.Beside);
-        _plane.DrawArrow("one b", Vector2D.Zero, Knobs.B, Colour.Second, "b", isFaint: true, LabelAt.Beside);
+        _plane.DrawArrow("one a", Vector2D.Zero, Knobs.A, Colour.First, "a", isFaint: true, _knobs.NameOfAAt);
+        _plane.DrawArrow("one b", Vector2D.Zero, Knobs.B, Colour.Second, "b", isFaint: true, _knobs.NameOfBAt);
         DrawPart("a", Vector2D.Zero, _knobs.Corner, Colour.First, _knobs.OfA);
         DrawPart("b", _knobs.Corner, _knobs.End, Colour.Second, _knobs.OfB);
         _plane.DrawLabel("end", _knobs.End, "", Colour.Result);

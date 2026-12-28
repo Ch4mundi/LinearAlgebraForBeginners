@@ -63,6 +63,12 @@ async function twoKnobs(page) {
         '1,5 · 2 + 1 · (−1) = 2, also 2 nach rechts. 1,5 · 1 + 1 · 1 = 2,5, also 2,5 nach oben. Du kommst bei (2 | 2,5) an.'));
     await page.expect('the streets are hidden at first', demo.hasStreets(A, B), false);
 
+    // On the way to the goals, there is little room for the names on a phone.
+    await demo.slide(sliderOfB, -0.5);
+    await expectMix('on the way to goal 1', 1.5, -0.5, 0, pick(
+        '1.5 · 2 + (−0.5) · (−1) = 3.5, so 3.5 to the right. 1.5 · 1 + (−0.5) · 1 = 1, so 1 up. You arrive at (3.5, 1).',
+        '1,5 · 2 + (−0,5) · (−1) = 3,5, also 3,5 nach rechts. 1,5 · 1 + (−0,5) · 1 = 1, also 1 nach oben. Du kommst bei (3,5 | 1) an.'));
+
     // All three goals, one after the other
     await demo.slide(sliderOfA, 1);
     await demo.slide(sliderOfB, -2);
@@ -70,6 +76,9 @@ async function twoKnobs(page) {
         '1 · 2 + (−2) · (−1) = 4, so 4 to the right. 1 · 1 + (−2) · 1 = −1, so 1 down. You have reached goal 1. Now you can see goal 2.',
         '1 · 2 + (−2) · (−1) = 4, also 4 nach rechts. 1 · 1 + (−2) · 1 = −1, also 1 nach unten. Du bist bei Ziel 1. Jetzt siehst du Ziel 2.'));
     await demo.slide(sliderOfA, -1);
+    await expectMix('on the way to goal 2', -1, -2, 1, pick(
+        '−1 · 2 + (−2) · (−1) = 0, so neither to the right nor to the left. −1 · 1 + (−2) · 1 = −3, so 3 down. You arrive at (0, −3).',
+        '−1 · 2 + (−2) · (−1) = 0, also weder nach rechts noch nach links. −1 · 1 + (−2) · 1 = −3, also 3 nach unten. Du kommst bei (0 | −3) an.'));
     await demo.slide(sliderOfB, 1);
     await expectMix('at goal 2', -1, 1, 2, pick(
         '−1 · 2 + 1 · (−1) = −3, so 3 to the left. −1 · 1 + 1 · 1 = 0, so neither up nor down. You have reached goal 2. Now you can see goal 3.',

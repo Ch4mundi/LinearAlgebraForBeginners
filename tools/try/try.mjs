@@ -382,7 +382,7 @@ class Experiment {
         return this.#ask('hasLine', colour, from, to);
     }
 
-    /** Whether a name in this colour stands beside the arrow between two places, or beside a single place. */
+    /** Whether a name in this colour stands beside the arrow between two places, or beside a single place, and no other name lies on it. */
     hasName(label, colour, from, to = from) {
         return this.#ask('hasName', label, colour, from, to);
     }
@@ -485,14 +485,15 @@ function eyes() {
     };
 
     // On the canvas, a name is nothing but pixels. So whatever is written there is noted, until the canvas is wiped for the next picture.
-    const written = new Map(); // canvas -> texts, each with its colour and the pixel in its middle
+    const written = new Map(); // canvas -> texts, each with its colour, the pixel in its middle, and how far it reaches from there
     const { clearRect, fillText } = CanvasRenderingContext2D.prototype;
     CanvasRenderingContext2D.prototype.clearRect = function (...box) {
         written.set(this.canvas, []);
         clearRect.apply(this, box);
     };
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
-        written.get(this.canvas)?.push({ text: clean(text), colour: this.fillStyle, at: [x + this.measureText(text).width / 2, y] });
+        const { width, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = this.measureText(text);
+        written.get(this.canvas)?.push({ text: clean(text), colour: this.fillStyle, at: [x + width / 2, y + (down - up) / 2], reach: [width / 2, (up + down) / 2] });
         fillText.call(this, text, x, y);
     };
 
@@ -744,9 +745,11 @@ function eyes() {
             const box = canvas.getBoundingClientRect();
             const wanted = getComputedStyle(plane).getPropertyValue(`--${colour}`).trim().toLowerCase();
             const way = shares(0, 1, 40).map(share => toPixels(along(from, to, share), { scale, left: left - box.left, top: top - box.top }));
-            const near = 45; // pixels: a name has to give way to rings and to other names
-            return (written.get(canvas) ?? []).some(({ text, colour, at }) => text === label && colour === wanted
-                && way.some(([x, y]) => Math.hypot(at[0] - x, at[1] - y) < near));
+            const near = 30; // pixels from its edge: a name has to give way to rings and to other names
+            const all = written.get(canvas) ?? [];
+            const isCovered = (one, i) => all.slice(i + 1).some(other => [0, 1].every(k => Math.abs(one.at[k] - other.at[k]) < one.reach[k] + other.reach[k]));
+            return all.some((one, i) => one.text === label && one.colour === wanted && !isCovered(one, i)
+                && way.some(place => Math.hypot(...[0, 1].map(k => Math.max(0, Math.abs(one.at[k] - place[k]) - one.reach[k]))) < near));
         },
         isGoalReached: async (name, place, colour) => {
             const { shows, scale } = await look(name, colour);

@@ -159,6 +159,9 @@ async function whenItFails(page) {
     // The mix for P changes, that for Q does not.
     await demo.drag(tip, [1, 2]);
     await expectPair('with b at P', [1, 2], mix(page, 0, 1), []);
+    await demo.drag(tip, [2, 2]);
+    await demo.expectName('b', 'second', [2, 2]); // on a phone, there is little room for it beside P
+    await demo.expectName('P', 'chalk', P);
     await demo.drag(tip, [-1, 1]);
     await expectPair('with the arrows of the first experiment', [-1, 1], mix(page, 1, 1), []);
     await demo.keys(tip, 'ArrowLeft');

@@ -1,0 +1,253 @@
+Linear Algebra for Beginners {{VERSION}} ({{COMMIT}}) - Release, win-x64, self-contained, .NET {{RUNTIME}}
+====================================================================================================
+
+  TARGET:   the IIS application /LinearAlgebra behind https://www.ch4mundi.net/LinearAlgebra
+            (Windows Server 2019, IIS, in-process), with an application pool of its own, LinearAlgebra
+  BUILT:    {{DATE}} from commit {{COMMIT}}
+  REBUILD:  scripts/publish.sh
+
+  The package brings its own .NET runtime. The server only needs the ASP.NET Core Module for IIS, which
+  is already there, because the other apps on this site use it.
+
+  The app stores nothing: no database, no uploads, no secrets. Everything in its folder can be deleted
+  and replaced at any time. The server does not calculate anything either: that happens in the browser.
+
+  Nothing in this guide touches the other apps on the server, Fourier for Beginners and Complex Numbers
+  and Fractals for Beginners included. This app has a folder, an application pool and an address of its own.
+
+
+WHAT DO YOU WANT TO DO?
+
+  The app is not on the server yet      PREPARE, then FIRST INSTALLATION, then CHECK
+  A new version for the app             PREPARE, then UPDATE, then CHECK
+  The new version does not work         IF IT DOES NOT WORK, or at once GOING BACK
+  Remove the app                        REMOVING THE APP
+
+  Always use the DEPLOY.txt that came with the package you are installing: this one is for {{VERSION}}
+  ({{COMMIT}}), and some commands contain that.
+
+  The commands are in blocks. Copy a whole block, paste it into the PowerShell window and press Enter, once
+  more if the window shows ">>". A block that starts with "& {" stops at the first error and ends with a
+  line that starts with "OK:". If this line does not come, read the red text before you go on.
+
+
+PREPARE
+
+  1. Copy linear-algebra-win-x64.zip and this file to the server, for example into the folder Downloads.
+
+  2. On the server, open Windows PowerShell as administrator: Start, type "PowerShell", right-click
+     "Windows PowerShell", "Run as administrator". Not the one with "(x86)", and not PowerShell 7.
+
+  3. Find out the name of the site and where the other apps are:
+
+       Import-Module WebAdministration
+       Get-Website
+       Get-WebApplication
+
+     If a path ends with "...", make the window wider and repeat the line.
+
+  4. Put your own values between the quotation marks, then run the three lines. $folder is the folder for
+     this app, not the one that contains all apps. For a first installation, take the folder that contains
+     the other apps and add \LinearAlgebra. For an update, take what Get-WebApplication shows for
+     /LinearAlgebra. If a path begins with %SystemDrive%, write C: instead.
+
+       $site   = 'name of the site'
+       $folder = 'C:\folder of the other apps\LinearAlgebra'.TrimEnd('\')
+       $zip    = 'C:\folder with the download\linear-algebra-win-x64.zip'
+
+     PowerShell forgets these lines when its window is closed. Then run 3 and 4 again.
+
+  5. Unpack the zip beside the folder of the app. This does not change the running app:
+
+       & {
+         $ErrorActionPreference = 'Stop'
+         if (-not (Test-Path (Split-Path $folder))) { throw "There is no folder $(Split-Path $folder)" }
+         if (Test-Path "$folder-new\linear-algebra-win-x64") { Remove-Item "$folder-new" -Recurse }
+         Unblock-File $zip
+         Expand-Archive $zip "$folder-new"
+         Get-Item "$folder-new\linear-algebra-win-x64\LinearAlgebraForBeginners.exe" | Out-Null
+         'OK: unpacked'
+       }
+
+
+FIRST INSTALLATION
+
+  1. Do everything in PREPARE.
+
+  2. Put the folder in its place, and create the application pool and the application:
+
+       & {
+         $ErrorActionPreference = 'Stop'
+         if (-not (Get-Website | Where-Object { $_.Name -eq $site })) { throw "There is no site named $site" }
+         if (Test-Path $folder) { throw "$folder is already there. Is this an UPDATE?" }
+         Move-Item "$folder-new\linear-algebra-win-x64" $folder
+         Remove-Item "$folder-new"
+         New-WebAppPool -Name LinearAlgebra | Out-Null
+         Set-ItemProperty IIS:\AppPools\LinearAlgebra -Name managedRuntimeVersion -Value ''
+         Set-ItemProperty IIS:\AppPools\LinearAlgebra -Name enable32BitAppOnWin64 -Value $false
+         icacls $folder /grant "IIS AppPool\LinearAlgebra:(OI)(CI)RX"
+         New-WebApplication -Site $site -Name LinearAlgebra -PhysicalPath $folder -ApplicationPool LinearAlgebra | Out-Null
+         'OK: installed'
+       }
+
+     The app needs an application pool of its own: IIS can run only one in-process app per pool.
+     The line with icacls lets this pool read the folder.
+
+     If it says that there is no such site, or that the folder is already there, nothing has been changed
+     yet: correct $site or $folder and run it again. If it stops with another error, do REMOVING THE APP
+     and PREPARE step 5 first.
+
+  3. Go on with CHECK.
+
+
+UPDATE
+
+  1. Do everything in PREPARE.
+
+  2. If you have changed appsettings.json or web.config on the server by hand, make the same changes in
+     the folder that ends with LinearAlgebra-new\linear-algebra-win-x64.
+
+  3. Replace the folder. The app is away for a few seconds. The version before stays on the server, in a
+     folder that ends with LinearAlgebra-before-{{VERSION}}-{{COMMIT}}:
+
+       & {
+         $ErrorActionPreference = 'Stop'
+         $old = "$folder-before-{{VERSION}}-{{COMMIT}}"
+         $new = "$folder-new\linear-algebra-win-x64"
+         if (-not (Test-Path "$folder\LinearAlgebraForBeginners.exe")) { throw "The app is not in $folder" }
+         if (-not (Test-Path $new)) { throw "$new is missing. Do PREPARE step 5 first" }
+         if (Test-Path $old) { throw "$old is already there, so this update has been made before" }
+         if ((Get-WebAppPoolState LinearAlgebra).Value -ne 'Stopped') { Stop-WebAppPool LinearAlgebra }
+         while ((Get-WebAppPoolState LinearAlgebra).Value -ne 'Stopped') { Start-Sleep 1 }
+         try {
+           Move-Item $folder $old
+           Move-Item $new $folder
+           icacls $folder /grant "IIS AppPool\LinearAlgebra:(OI)(CI)RX"
+         } catch {
+           if (-not (Test-Path $folder)) { Move-Item $old $folder }
+           throw
+         } finally {
+           Start-WebAppPool LinearAlgebra
+         }
+         Remove-Item "$folder-new"
+         'OK: updated'
+       }
+
+     If the block stops with red text, the version before is running again. If the text says that something
+     is in use or that access is denied: close every window that shows the folder of the app, also in
+     PowerShell (Set-Location \), wait a moment, and run the same block again.
+
+  4. Go on with CHECK. Later, when you are content with the new version, you can delete the folders of older
+     versions. Each takes about 130 MB.
+
+
+CHECK
+
+  Use your own computer. The browser on a server is often too old or too slow for the experiments.
+
+  - https://www.ch4mundi.net/LinearAlgebra/en/check says "Everything works on this device." after a few
+    seconds, and the line "App version" says {{VERSION}} ({{COMMIT}}).
+  - https://www.ch4mundi.net/LinearAlgebra/de/check says the same in German, with the same version.
+  - On these pages, the two rings can be dragged, and the plane follows.
+  - https://www.ch4mundi.net/LinearAlgebra opens the start page in the language of your browser.
+  - The other apps still work, for example https://www.ch4mundi.net/BundesligaWeb and, if they are
+    installed, https://www.ch4mundi.net/Fourier and https://www.ch4mundi.net/Fractals
+
+  If another version is shown, press Ctrl+F5. If it stays, the update has not been made: look again for
+  the line "OK: updated".
+
+
+IF IT DOES NOT WORK
+
+  What does the browser show? If it is only "500" without a number after a point, open the address in a
+  browser on the server: there IIS says more.
+
+  404                       IIS does not know the app. Get-WebApplication has to list /LinearAlgebra, below
+                            the site whose address you have opened.
+  500.19                    IIS cannot read the folder. Run the line with icacls from FIRST INSTALLATION
+                            again. If the page names the code 0x8007000d, the ASP.NET Core Module is missing.
+  500.30, 500.31, 500.37    The app does not start. See WHY DOES IT NOT START below.
+  500.32                    The pool runs programs for 32 bits. Run the line with enable32BitAppOnWin64 from
+                            FIRST INSTALLATION again.
+  500.34, 500.35            Another app uses the same application pool. Give each its own.
+  503                       The pool is stopped: Start-WebAppPool LinearAlgebra
+                            If it stops again, see WHY DOES IT NOT START below.
+  The page has no colours,  Press F12, choose the tab Network, load the page again, and note which address
+  or the check never ends   fails and with which status. This is a problem of the package or of IIS.
+  One line of the check     The app is installed correctly, but this browser or device cannot do something.
+  says "Failed"             Try another one. Only "App version" is different: press Ctrl+F5.
+
+  WHY DOES IT NOT START
+
+  1. Look into the event log. It usually names the reason:
+
+       Get-EventLog Application -Newest 200 | Where-Object { $_.Source -match 'AspNetCore|\.NET Runtime' } |
+         Select-Object -First 5 | Format-List TimeGenerated, Source, Message
+
+  2. Start the app by hand, without IIS:
+
+       Set-Location $folder
+       $env:ASPNETCORE_URLS = 'http://127.0.0.1:0'
+       .\LinearAlgebraForBeginners.exe
+
+     If it says "Now listening on", the package is fine and the reason is in the settings of IIS. Stop it
+     with Ctrl+C. Otherwise it says what is wrong. Then leave the folder, or the next update cannot
+     replace it:
+
+       Set-Location \
+       Remove-Item Env:\ASPNETCORE_URLS
+
+  3. If both say nothing: create a folder named logs in the folder of the app, set stdoutLogEnabled="true"
+     in web.config, let the pool write into logs, load the page again and read logs\stdout_*.log.
+
+       New-Item "$folder\logs" -ItemType Directory
+       icacls "$folder\logs" /grant "IIS AppPool\LinearAlgebra:(OI)(CI)M"
+
+     Set it back to "false" afterwards, because the log grows without limit.
+
+
+GOING BACK TO THE VERSION BEFORE
+
+  After a first installation there is no version before: see REMOVING THE APP.
+
+  1. If the PowerShell window has been closed, do steps 2 to 4 of PREPARE again. $zip is not needed.
+
+  2. Exchange the folders again. The version that does not work stays in a folder that ends with
+     LinearAlgebra-failed:
+
+       & {
+         $ErrorActionPreference = 'Stop'
+         $old = "$folder-before-{{VERSION}}-{{COMMIT}}"
+         if (-not (Test-Path "$old\LinearAlgebraForBeginners.exe")) { throw "There is no older version in $old" }
+         if ((Get-WebAppPoolState LinearAlgebra).Value -ne 'Stopped') { Stop-WebAppPool LinearAlgebra }
+         while ((Get-WebAppPoolState LinearAlgebra).Value -ne 'Stopped') { Start-Sleep 1 }
+         try {
+           if (Test-Path $folder) {
+             if (Test-Path "$folder-failed") { Remove-Item "$folder-failed" -Recurse }
+             Move-Item $folder "$folder-failed"
+           }
+           Move-Item $old $folder
+         } finally {
+           Start-WebAppPool LinearAlgebra
+         }
+         'OK: the version before is back'
+       }
+
+     If something is in use, close its window and run the same block again.
+
+  3. Open https://www.ch4mundi.net/LinearAlgebra/en/check. Now "App version" says the older version.
+
+  If the block says that there is no older version: this guide knows only the folder that the update to
+  {{VERSION}} ({{COMMIT}}) has made. Look for another folder that begins with LinearAlgebra-before-, and put
+  its full path between the quotation marks in the line that begins with $old.
+
+
+REMOVING THE APP
+
+  If the PowerShell window has been closed, do steps 2 to 4 of PREPARE again. Then:
+
+       Remove-WebApplication -Site $site -Name LinearAlgebra
+       Remove-WebAppPool -Name LinearAlgebra
+
+  If one of the two lines says that there is nothing to remove, that is fine. Then delete the folder of the
+  app, and the folders beside it that begin with LinearAlgebra-, if you do not need older versions any more.

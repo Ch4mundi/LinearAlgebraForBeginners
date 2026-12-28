@@ -94,7 +94,19 @@ public sealed partial class Plane : IDisposable
     /// <param name="isFaint">Thin and dashed, for something that only helps or that was there before.</param>
     /// <param name="labelAt">Where the label stands.</param>
     public void DrawArrow(string name, Vector2D from, Vector2D to, Colour colour, string label = "", bool isFaint = false, LabelAt labelAt = LabelAt.Beyond) =>
-        UpdateArrow(_id, name, from.X, from.Y, to.X, to.Y, colour.CssVariable(), label, NameOf(labelAt), isFaint);
+        UpdateArrow(_id, name, from.X, from.Y, to.X, to.Y, colour.CssVariable(), label, NameOf(labelAt), isFaint, isBroad: false);
+
+    /// <summary>
+    /// Draws a shadow: an arrow so broad that it can still be seen when another arrow lies on it. Without a length it is a dot. Draw it
+    /// before the arrows that may cover it.
+    /// </summary>
+    /// <param name="name">For replacing or removing it later.</param>
+    /// <param name="from">Where it begins.</param>
+    /// <param name="to">Where its point is.</param>
+    /// <param name="label">What stands beside it.</param>
+    /// <param name="labelAt">Where the label stands.</param>
+    public void DrawShadow(string name, Vector2D from, Vector2D to, string label = "", LabelAt labelAt = LabelAt.Beyond) =>
+        UpdateArrow(_id, name, from.X, from.Y, to.X, to.Y, Colour.Result.CssVariable(), label, NameOf(labelAt), isFaint: false, isBroad: true);
 
     /// <summary>
     /// Draws the lines of the grid where a matrix takes them. They lie directly on the resting grid, which becomes paler, and below
@@ -214,7 +226,7 @@ public sealed partial class Plane : IDisposable
 
     [JSImport("updateArrow", "plane")]
     private static partial void UpdateArrow(string id, string name, double fromX, double fromY, double toX, double toY, string colour, string label,
-        string labelAt, bool isFaint);
+        string labelAt, bool isFaint, bool isBroad);
 
     [JSImport("updateMovedGrid", "plane")]
     private static partial void UpdateMovedGrid(string id, string name, double firstX, double firstY, double secondX, double secondY, bool isFlat);

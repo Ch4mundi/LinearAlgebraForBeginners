@@ -111,5 +111,17 @@ public class WriteTests
         Assert.That(Write.Mix(Lang.De, ofA, ofB), Is.EqualTo(Keep(german)));
     }
 
+    [TestCase(2, "2", "2")]
+    [TestCase(-0.5, "−0.5", "−0,5")]
+    [TestCase(2.8284271247461903, "≈_2.83", "≈_2,83")]
+    [TestCase(3.5980762113533160, "≈_3.6", "≈_3,6")]
+    [TestCase(1.0000000000000002, "1", "1")] // what doubles make of half of 2
+    [TestCase(0, "0", "0")]
+    public void ANumberSaysIfItHasBeenRounded(double value, string english, string german)
+    {
+        Assert.That(Write.Rounded(Lang.En, value), Is.EqualTo(Keep(english)));
+        Assert.That(Write.Rounded(Lang.De, value), Is.EqualTo(Keep(german)));
+    }
+
     private static string Keep(string text) => text.Replace("|", "|\u2060").Replace('_', '\u00A0');
 }

@@ -377,6 +377,11 @@ class Experiment {
         return this.#ask('hasArrow', colour, from, to);
     }
 
+    /** Whether a shadow leads from one place to another. It is broader than an arrow, so thin ones may lie on it, and another shadow may go on. */
+    hasShadow(from, to) {
+        return this.#ask('hasShadow', from, to);
+    }
+
     /** Whether a line, perhaps a dashed one, leads from one place to another. */
     hasLine(colour, from, to) {
         return this.#ask('hasLine', colour, from, to);
@@ -403,6 +408,11 @@ class Experiment {
     /** Waits for an arrow and reports if it does not come. */
     async expectArrow(colour, from, to) {
         await this.#expectOnBoard(() => this.hasArrow(colour, from, to), `there is no arrow in the colour "${colour}" from ${from.join(' | ')} to ${to.join(' | ')}`);
+    }
+
+    /** Waits for a shadow and reports if it does not come. */
+    async expectShadow(from, to) {
+        await this.#expectOnBoard(() => this.hasShadow(from, to), `there is no shadow from ${from.join(' | ')} to ${to.join(' | ')}`);
     }
 
     /** Waits for a line and reports if it does not come. */
@@ -713,6 +723,17 @@ function eyes() {
             const beyond = 7; // pixels. The name of the arrow is farther away, and its ring is not on the canvas
             return shares(6 / scale / length, 1 - 3 / scale / length, 12).every(share => has(along(from, to, share)))
                 && !has(from, 1, [-right * beyond, -down * beyond]) && !has(to, 1, [right * beyond, down * beyond]);
+        },
+        hasShadow: async (name, from, to) => {
+            const { has, scale } = await look(name, 'result');
+            const length = Math.hypot(to[0] - from[0], to[1] - from[1]) * scale; // everything in pixels, as in plane.js
+            const [right, down] = [(to[0] - from[0]) * scale / length, (from[1] - to[1]) * scale / length];
+            const head = Math.min(20, 0.6 * length);
+            const isBeside = (ahead, aside, reach) => [aside, -aside].some(side => has(from, reach, [ahead * right + side * down, ahead * down - side * right]));
+            const shaft = shares(3, length - head, 24);
+            return shaft.filter(ahead => isBeside(ahead, 3.5, 1)).length > 0.75 * shaft.length // the point of a thin arrow, or a name, may cover some of it
+                && isBeside(length - head + 2, 7, 1) && !isBeside(length - head - 3, 7, 1) // here its point begins, which is broader
+                && !isBeside(-4, 4, 0.5);
         },
         hasLine: async (name, colour, from, to) => {
             const { has } = await look(name, colour);

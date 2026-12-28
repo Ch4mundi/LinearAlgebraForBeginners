@@ -24,6 +24,9 @@ public static class Write
         return lang.Format(rounded, Math.Abs(rounded) < 10_000 ? "0.###############" : "#,0.###############");
     }
 
+    /// <summary>Writes a number that may not be exact, for example a length: 2, but ≈ 2.83.</summary>
+    public static string Rounded(Lang lang, double value) => $"{(IsExact(value) ? "" : $"≈{Space}")}{Number(lang, value)}";
+
     /// <summary>Writes a number that always has the same decimals, for example beside a slider: 1.50. Never "-0.00".</summary>
     public static string Fixed(Lang lang, double value, string format)
     {

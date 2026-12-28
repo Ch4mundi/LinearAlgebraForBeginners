@@ -12,8 +12,11 @@ const ENDLESS_LINE = 2;
 const ARROW_LINE = 3;
 const FAINT_LINE = 2;
 const FAINT_DASHES = [6, 5];
+const BROAD_LINE = 9;
 const HEAD_LENGTH = 14;
 const HEAD_WIDTH = 0.42; // half of it, compared with its length
+const BROAD_HEAD_LENGTH = 20;
+const BROAD_HEAD_SIDE = 10; // half of its width
 const DOT_RADIUS = 5;
 const GOAL_RADIUS = 13;
 
@@ -58,9 +61,12 @@ export function create(id, description, locale, xMin, yMin, xMax, yMax, grid, li
     }
 }
 
-/** The label stands "beyond" the point of the arrow or "beside" it, or at its middle: on its "left" or "right", seen along the arrow. */
-export function updateArrow(id, name, fromX, fromY, toX, toY, colour, label, labelAt, isFaint) {
-    planes.get(id)?.set(name, { kind: 'arrow', from: [fromX, fromY], to: [toX, toY], colour, label, labelAt, isFaint });
+/**
+ * The label stands "beyond" the point of the arrow or "beside" it, or at its middle: on its "left" or "right", seen along the arrow. A
+ * broad arrow can still be seen when another one lies on it.
+ */
+export function updateArrow(id, name, fromX, fromY, toX, toY, colour, label, labelAt, isFaint, isBroad) {
+    planes.get(id)?.set(name, { kind: 'arrow', from: [fromX, fromY], to: [toX, toY], colour, label, labelAt, isFaint, isBroad });
 }
 
 /**
@@ -598,7 +604,7 @@ class Plane {
 
     #drawItem(item, place, layout) {
         switch (item.kind) {
-            case 'arrow': this.#drawArrow(item, place); break;
+            case 'arrow': item.isBroad ? this.#drawBroadArrow(item, place) : this.#drawArrow(item, place); break;
             case 'line': this.#drawLine(item, layout); break;
             case 'path': this.#drawPath(item, place); break;
             case 'shape': this.#drawShape(item, place); break;
@@ -626,6 +632,25 @@ class Plane {
         this.#pen(colour, thickness, isFaint ? FAINT_DASHES : []);
         this.#line(start, [end[0] - right * head * 0.9, end[1] - down * head * 0.9]);
         this.#head(end, right, down, head, colour);
+    }
+
+    /** It begins exactly where it should, and not half a line before: whoever compares two lengths looks at both ends. */
+    #drawBroadArrow({ from, to, colour }, place) {
+        const [start, end] = [place(from), place(to)];
+        const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+        if (length < ARROW_LINE) {
+            this.#dot(end, DOT_RADIUS, colour); // an arrow without a length
+            return;
+        }
+
+        // A short one still has to look like an arrow: its point gets shorter, but stays broader than its line.
+        const head = Math.min(BROAD_HEAD_LENGTH, length * 0.6);
+        const [right, down] = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
+        this.#pen(colour, Math.min(BROAD_LINE, length * 0.45));
+        this.#context.lineCap = 'butt';
+        this.#line(start, [end[0] - right * head * 0.9, end[1] - down * head * 0.9]);
+        this.#context.lineCap = 'round';
+        this.#head(end, right, down, head, colour, Math.min(BROAD_HEAD_SIDE, length / 2));
     }
 
     #drawLine({ at: [x, y], direction: [right, up], colour }, layout) {
@@ -704,7 +729,7 @@ class Plane {
         context.stroke();
     }
 
-    #drawName({ kind, label, from, to, at, radius, colour, labelAt, hasDot }, place, { width, height }, names) {
+    #drawName({ kind, label, from, to, at, radius, colour, labelAt, hasDot, isBroad }, place, { width, height }, names) {
         if (!label) {
             return;
         }
@@ -720,13 +745,13 @@ class Plane {
             const start = place(from);
             point = place(to);
             const length = Math.hypot(point[0] - start[0], point[1] - start[1]);
-            [right, down] = length > 1 ? [(point[0] - start[0]) / length, (point[1] - start[1]) / length] : [0.7, -0.7];
+            [right, down] = length > 0.001 ? [(point[0] - start[0]) / length, (point[1] - start[1]) / length] : [0.7, -0.7];
             distance = NAME_DISTANCE;
             if (length > 1 && (labelAt === 'left' || labelAt === 'right')) {
                 const aside = labelAt === 'left' ? [down, -right] : [-down, right];
                 const reach = ([right, down]) => Math.abs(right) * halfWidth + Math.abs(down) * halfHeight; // of the name in this direction
                 // Beside a short arrow, the rings at its ends need the room.
-                const gap = length / 2 > reach([right, down]) + NAME_DISTANCE ? NAME_BORDER / 2 + 2 : NAME_DISTANCE;
+                const gap = length / 2 > reach([right, down]) + NAME_DISTANCE ? NAME_BORDER / 2 + 2 + (isBroad ? BROAD_LINE / 2 : 0) : NAME_DISTANCE;
                 middle = [0, 1].map(i => (start[i] + point[i]) / 2 + aside[i] * (gap + reach(aside)));
             }
         } else if (kind === 'angle') {
@@ -810,10 +835,9 @@ class Plane {
     }
 
     /** The point of an arrow. It ends exactly at the given place. */
-    #head([x, y], right, down, length, colour) {
+    #head([x, y], right, down, length, colour, side = length * HEAD_WIDTH) {
         const context = this.#context;
         const [backX, backY] = [x - right * length, y - down * length];
-        const side = length * HEAD_WIDTH;
         context.fillStyle = this.#css(colour);
         context.beginPath();
         context.moveTo(x, y);

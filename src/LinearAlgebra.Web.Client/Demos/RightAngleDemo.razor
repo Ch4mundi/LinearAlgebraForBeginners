@@ -1,0 +1,90 @@
+@* "Find the right angle": the visitor drags b until the dot product with a is 0. The angle is only marked when it is a right one. The rules
+   are in RightAngle.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="right-angle" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: find the right angle", "Experiment: Such den rechten Winkel")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div>
+            <div class="equation" style="--field: 2.5rem; gap: var(--space-s)">
+                <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="RightAngle.A" />
+                <span aria-hidden="true">·</span>
+                <ColumnBox Lang="Lang" Word="b" Colour="Colour.Second" Value="_angle.B" />
+                <span aria-hidden="true">= @Write.Number(Lang, _angle.Product)</span>
+            </div>
+            <p class="refused" role="status">@_angle.Progress(Lang)</p>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 4">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _angle.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "right-angle-plane";
+
+    private RightAngle _angle = RightAngle.Beginning;
+    private Plane? _plane;
+    private Handle? _b;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, RightAngle.Area, Lang.Pick(
+            "A grid with the arrow a, 3 to the right and 2 up, and the arrow b, both from 0. If they stand at a right angle to each other, a small square marks it.",
+            "Ein Gitter mit dem Pfeil a, 3 nach rechts und 2 nach oben, und dem Pfeil b, beide ab 0. Stehen sie im rechten Winkel zueinander, zeigt das ein kleines Quadrat.")));
+        Draw();
+        _b = _plane.AddHandle(Lang.Pick("tip of b", "Spitze von b"), _angle.B, Colour.Second, Track.Free(RightAngle.Snap, RightAngle.Limits), b => Set(_angle.Try(b)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(RightAngle angle)
+    {
+        _angle = angle;
+        Draw();
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.Remove("mark");
+        if (_angle.Kind == AngleKind.Right)
+        {
+            _plane.DrawPath("mark", _angle.Mark, Colour.Chalk);
+        }
+
+        foreach ((int i, Vector2D b) in _angle.Found.Index())
+        {
+            _plane.DrawLabel($"found {i}", b, "", Colour.Second);
+        }
+
+        // Beside the points there is room for the names, even at the edge.
+        NamedArrow.DrawOnLine(_plane, new("a", RightAngle.A, Colour.First), new("b", _angle.B, Colour.Second));
+        _b?.MoveTo(_angle.B);
+    }
+}

@@ -1,0 +1,139 @@
+@* "Two parts, two shadows": the steps of a to the side and up cast a shadow each on the line of b, one after the other. That is where the
+   rule for the dot product comes from. The rules are in Parts.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="parts" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: two parts, two shadows", "Experiment: Zwei Teile, zwei Schatten")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div class="equation" style="--field: 3rem; gap: var(--space-m)">
+            <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="_parts.A" />
+            <ColumnBox Lang="Lang" Word="b" Colour="Colour.Second" Value="_parts.B" />
+        </div>
+        <fieldset class="choice" style="display: grid; grid-template-columns: repeat(2, auto); justify-content: start">
+            <legend>@Lang.Pick("Where does b lead?", "Wohin führt b?")</legend>
+            @foreach (Slope slope in Enum.GetValues<Slope>())
+            {
+                <label>
+                    <input type="radio" name="parts-slope" checked="@(_parts.Slope == slope)" @onchange="() => GoTo(slope)" />
+                    @NameOf(slope)
+                </label>
+            }
+        </fieldset>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 5">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _parts.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "parts-plane";
+
+    private Parts _parts = Parts.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _a;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Parts.Area, Lang.Pick(
+            "A grid with the arrow a, and dashed lines for its steps to the side and up. The arrow b has the length 1 and lies on a pale line without ends. On this line lie two shadows, one after the other.",
+            "Ein Gitter mit dem Pfeil a und gestrichelten Linien für seine Schritte zur Seite und nach oben. Der Pfeil b hat die Länge 1 und liegt auf einer blassen Geraden. Darauf liegen zwei Schatten, einer nach dem anderen.")));
+        _plane.ShowUnitCircle(true);
+        Draw(_parts.B);
+        _a = _plane.AddHandle(Lang.Pick("tip of a", "Spitze von a"), _parts.A, Colour.First, Track.Free(Parts.Snap, Parts.Limits), a => Set(_parts with { A = a }));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    private string NameOf(Slope slope) => slope switch
+    {
+        Slope.Uphill => Lang.Pick("uphill", "bergauf"),
+        Slope.Downhill => Lang.Pick("downhill", "bergab"),
+        Slope.Steep => Lang.Pick("steep", "steil"),
+        _ => Lang.Pick("level", "eben"),
+    };
+
+    private void Set(Parts parts)
+    {
+        _motion?.Stop();
+        _parts = parts;
+        Draw(parts.B);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // The line swings round, and both shadows grow or shrink. The numbers are those of the end all the time.
+    private void GoTo(Slope slope)
+    {
+        _motion?.Finish();
+        double before = Degrees(_parts.B);
+        _parts = _parts with { Slope = slope };
+        double after = Degrees(_parts.B);
+        _motion?.Run(0.8, share => Draw(share == 1 ? _parts.B : Vector2D.At(before + share * (after - before))));
+
+        // All of them point to the right, so this is between -90 and 90.
+        static double Degrees(Vector2D b) => (b.Direction ?? 0) is var direction && direction > 180 ? direction - 360 : direction;
+    }
+
+    private void Draw(Vector2D b)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // They have to go first: what is replaced keeps its layer.
+        foreach (string name in (string[])["side", "up", "ray 1", "ray 2", "shadow 1", "shadow 2"])
+        {
+            _plane.Remove(name);
+        }
+
+        (Parts.Piece side, Parts.Piece up) = _parts.PiecesOn(b);
+        _plane.DrawLine("line", Vector2D.Zero, b, Colour.ChalkSoft);
+        _plane.DrawPath("ray 1", [_parts.Corner, side.To], Colour.ChalkSoft, thickness: 1);
+        _plane.DrawPath("ray 2", [_parts.A, up.To + up.Aside], Colour.ChalkSoft, thickness: 1);
+        if (_parts.A.X != 0)
+        {
+            _plane.DrawShadow("shadow 1", side.From + side.Aside, side.To + side.Aside, Write.Number(Lang, side.Length), side.NameAt);
+        }
+
+        if (_parts.A.Y != 0)
+        {
+            _plane.DrawShadow("shadow 2", up.From + up.Aside, up.To + up.Aside, Write.Number(Lang, up.Length), up.NameAt);
+        }
+
+        // If it leads only to the side, or only up, it is its own dashed line.
+        if (_parts.A.X != 0 && _parts.A.Y != 0)
+        {
+            _plane.DrawArrow("side", Vector2D.Zero, _parts.Corner, Colour.Chalk, isFaint: true);
+            _plane.DrawArrow("up", _parts.Corner, _parts.A, Colour.Chalk, isFaint: true);
+        }
+
+        NamedArrow.DrawOnLine(_plane, new("a", _parts.A, Colour.First), new("b", b, Colour.Second));
+        _a?.MoveTo(_parts.A);
+    }
+}

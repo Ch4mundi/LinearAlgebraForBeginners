@@ -1,0 +1,98 @@
+@* "The shadow": the visitor turns the arrow b, and the light always falls at a right angle on its line. The arrow a casts a shadow there:
+   long, short, backwards, or only a dot. The rules are in Shadow.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="shadow" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: the shadow", "Experiment: Der Schatten")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div class="equation" style="--field: 3rem">
+            <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="_shadow.A" />
+        </div>
+        <div>
+            <Slider Lang="Lang" Label="@Lang.Pick("Turn b", "b drehen")" Colour="Colour.Second" Min="0" Max="360 - Shadow.Step" Step="Shadow.Step"
+                    Text="@($"{Lang.Format(_shadow.Degrees, "0")}°")" Value="_shadow.Degrees" ValueChanged="degrees => Set(_shadow.Turn(degrees))" />
+            <p class="refused" role="status">@_shadow.Found.Progress(Lang)</p>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 3">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _shadow.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "shadow-plane";
+    private const int Rays = 4;
+
+    private Shadow _shadow = Shadow.Beginning;
+    private Plane? _plane;
+    private Handle? _a, _b;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Shadow.Area, Lang.Pick(
+            "A grid with the arrows a and b, both from 0. The arrow b lies on a pale line without ends. Rays of light lead from a to this line at a right angle, and there lies the shadow of a.",
+            "Ein Gitter mit den Pfeilen a und b, beide ab 0. Der Pfeil b liegt auf einer blassen Geraden. Lichtstrahlen führen von a im rechten Winkel zu dieser Geraden, und dort liegt der Schatten von a.")));
+        Draw();
+        _a = _plane.AddHandle(Lang.Pick("tip of a", "Spitze von a"), _shadow.A, Colour.First, Track.Free(Shadow.Snap, Shadow.Limits), a => Set(_shadow.Drag(a)));
+        _b = _plane.AddHandle(Lang.Pick("tip of b", "Spitze von b"), _shadow.B, Colour.Second, Track.Circle(Vector2D.Zero, Shadow.LengthOfB, Shadow.Step), b => Set(_shadow.Turn(b.Direction ?? 0)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(Shadow shadow)
+    {
+        _shadow = shadow;
+        Draw();
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawLine("line", Vector2D.Zero, _shadow.B, Colour.ChalkSoft);
+        for (int i = 1; i <= Rays; i++)
+        {
+            double share = (double)i / Rays;
+            _plane.DrawPath($"ray {i}", [share * _shadow.A, share * _shadow.End], Colour.ChalkSoft, thickness: 1);
+        }
+
+        if (_shadow.Kind == ShadowKind.Missing)
+        {
+            _plane.Remove("shadow");
+        }
+        else
+        {
+            // A dot has no direction, but its name needs one: away from a.
+            Vector2D end = _shadow.Kind == ShadowKind.Dot ? -0.0001 * _shadow.A : _shadow.End;
+            _plane.DrawShadow("shadow", Vector2D.Zero, end, Lang.Pick("shadow", "Schatten"), _shadow.NameAt);
+        }
+
+        NamedArrow.DrawOnLine(_plane, new("a", _shadow.A, Colour.First), new("b", _shadow.B, Colour.Second));
+        _a?.MoveTo(_shadow.A);
+        _b?.MoveTo(_shadow.B);
+    }
+}

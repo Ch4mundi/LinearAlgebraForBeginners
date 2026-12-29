@@ -135,6 +135,10 @@ Left out: the golden ratio in shells, faces and temples.
 
 Those in bold are named in the plan. As before, a wrong word in the running text is found only by a reader.
 
+### Independent check afterwards
+
+A second look in a fresh copy: 21,442 comparisons of sentences, tables, buttons and heights with a separate calculation, in five windows, and no difference. Of 11 other planted faults, the tests did not find three: the arc of the angle on the wrong side, the wrong month marked in the table, and a name on the ring. `own-directions.mjs` looks at all three now. One sentence of "In short" has been completed: with the factors 1 and −1 of the mirror, neither line wins.
+
 ## Issues Encountered
 - None that are still open
 

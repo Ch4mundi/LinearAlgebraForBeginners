@@ -127,6 +127,12 @@ async function whichStay(page) {
             }
         }
 
+        // The arc from v to w, in its middle. It is 26 pixels from 0, and there is room for it if v swings far enough.
+        const [from, swing] = [Math.atan2(v[1], v[0]), Math.atan2(v[0] * w[1] - v[1] * w[0], v[0] * w[0] + v[1] * w[1])];
+        if (!line && Math.abs(swing) > Math.PI / 4) {
+            await page.expect(`${when}: the arc from v to w`, demo.hasBeside('chalk-soft', ZERO, [26 * Math.cos(from + swing / 2), -26 * Math.sin(from + swing / 2)]), true);
+        }
+
         // The lines that have been found, and no others. Each factor is written once, beside the newest of its lines.
         const candidates = chosen === larger ? [[1, 1], [1, 0], [0, 1], [2, 1], [1, -1], [0.5, 1.5]].map(along => ({ along, ...twice })) : [...pulled.lines, ...mirrored.lines, ...slanted.lines];
         for (const candidate of candidates) {
@@ -266,6 +272,8 @@ async function whichStay(page) {
     await expectAll('slanted, level', hints.onlyThis);
     await walk(-2, 0);
     await expectAll('slanted, level to the left', hints.onlyThis);
+    await walk(-1.5, 0.5);
+    await expectAll('slanted, where the name of w would lie on the ring', hints.onlyThis);
     await walk(2, -1.5);
     await expectAll('slanted, down', hints.onlyThis);
     await choose(turned);
@@ -555,6 +563,7 @@ async function rabbits(page) {
         await page.expect(`${when}: the sliders`, [await demo.slider(adultPairs), await demo.slider(youngPairs)], start.map(String));
         await page.expect(`${when}: whether the buttons are off`, await Promise.all([later, beginAgain].map(button => demo.isOff(button))), [month === 12 || areNone, month === 0]);
         await page.expect(`${when}: the table`, demo.table(), Array.from({ length: 13 }, (_, i) => i <= month ? [`${i}`, `${all[i][0]}`, `${all[i][1]}`, quotient(all[i])] : [`${i}`, '', '', '']));
+        await page.expect(`${when}: the row that is marked`, demo.text('tbody .now th'), `${month}`);
         const time = month === 0 ? pick('At the beginning', 'Am Anfang') : month === 1 ? pick('After 1 month', 'Nach 1 Monat') : pick(`After ${month} months`, `Nach ${month} Monaten`);
         await page.expect(`${when}: the sentence`, demo.sentence(), areNone ? pick('No rabbits at all: then there are none next month either.', 'Gar keine Kaninchen: Dann gibt es auch nächsten Monat keine.') : [
             pick(`${time}: ${adults} adult ${adults === 1 ? 'pair' : 'pairs'} and ${young} young ${young === 1 ? 'pair' : 'pairs'}.`,

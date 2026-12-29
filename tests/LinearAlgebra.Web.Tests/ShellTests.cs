@@ -583,7 +583,7 @@ public class ShellTests
 
     // Columns or rows: whoever exchanges them gets another move, and nothing else on the page would notice.
     [Test]
-    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row", "area")] string slug, [Values] Lang lang)
+    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row", "area", "way-back")] string slug, [Values] Lang lang)
     {
         string html = await ReadHtml(await Get($"/LinearAlgebra/{Chapters.All.Single(chapter => chapter.Slug == slug).Href(lang)}"));
 
@@ -598,6 +598,17 @@ public class ShellTests
         })];
 
         string[] expected = slug == "area" ? ["3 1 | 1 2"] // the first question
+        : slug == "way-back" ?
+        [
+            "0.5 −0.25 | 0.5 0.75", // read off in the experiment
+            "1.5 0.5 | −1 1", // the example of the rule, and what comes out
+            "0.5 −0.25 | 0.5 0.75",
+            "1.5 0.5 | −0.5 1", // goal 5 of chapter 4, and its way back before the division
+            "1 −0.5 | 0.5 1.5",
+            "3 1 | 2 1", // the second question with its answer, and the third one
+            "1 −1 | −2 3",
+            "1 2 | 3 6",
+        ]
         : slug == "moving" ?
         [
             "1.5 0.5 | −0.5 1", // goal 5

@@ -1,0 +1,500 @@
+@page "/{LangCode:regex(^(en|de)$)}/way-back"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("The way back", "Der Weg zurück")"
+          Description="@Lang.Pick(
+              "Bring a moved F home, ask every place where it came from, and see why a flat plane has no way back and why pictures get holes if you draw them forwards, with three experiments in your browser.",
+              "Bring ein bewegtes F nach Hause, frag jeden Ort, woher er kommt, und sieh selbst, warum eine flache Ebene keinen Weg zurück hat und Bilder vorwärts gezeichnet Löcher bekommen, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("The way back", "Der Weg zurück")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            In the morning, first the socks and then the shoes. In the evening, it is the other way round: as long as the shoes are on, you do not get at the
+            socks. You can undo both, but only in reverse order.
+        </p>
+        <p>
+            Other things cannot be undone at all. Think of the pencil in <ChapterLink Lang="Lang" Slug="shadows" /> that casts its shadow on the table. From
+            the shadow alone, nobody can tell how high above the table the pencil was.
+        </p>
+        <p>
+            In this chapter, you bring a moved plane back to rest, work out where a place came from, and find out which moves have no way back.
+        </p>
+    </En>
+    <De>
+        <p>
+            Morgens kommen erst die Socken und dann die Schuhe. Abends ist es umgekehrt: Solange die Schuhe an sind, kommst du an die Socken nicht heran.
+            Rückgängig machen kannst du beides, aber nur in umgekehrter Reihenfolge.
+        </p>
+        <p>
+            Anderes lässt sich gar nicht rückgängig machen. Denk an den Stift aus <ChapterLink Lang="Lang" Slug="shadows" />, der seinen Schatten auf den Tisch
+            wirft. Am Schatten allein kann niemand erkennen, wie hoch der Stift über dem Tisch war.
+        </p>
+        <p>
+            In diesem Kapitel bringst du eine bewegte Ebene wieder in Ruhe, rechnest aus, woher ein Ort kommt, und findest heraus, welche Bewegungen keinen Weg
+            zurück haben.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Bring the F home", "Bring das F nach Hause")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In the experiment, the moves of <ChapterLink Lang="Lang" Slug="in-a-row" /> have taken the F away. The dashed outline shows its home, and you have two
+            moves to bring it back. “Turn back” is a quarter turn to the right, “slant back” pushes to the left what a slant has pushed to the right, and “narrow”
+            makes everything half as wide.
+        </p>
+    </En>
+    <De>
+        <p>
+            Im Experiment haben die Bewegungen aus <ChapterLink Lang="Lang" Slug="in-a-row" /> das F weggebracht. Der gestrichelte Umriss zeigt sein Zuhause, und du hast
+            zwei Bewegungen, um es zurückzuholen. „Zurückdrehen“ ist eine Vierteldrehung nach rechts, „gerade ziehen“ schiebt nach links, was das Schrägziehen nach
+            rechts geschoben hat, und mit „schmaler machen“ wird alles halb so breit.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><UndoDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Solve task&nbsp;1.</strong> One move is enough for it.</li>
+            <li><strong>Solve the other three.</strong> Each time, compare the order in which the F was moved with the order in which you brought it back.</li>
+        </En>
+        <De>
+            <li><strong>Lös Aufgabe&nbsp;1.</strong> Dafür reicht eine Bewegung.</li>
+            <li><strong>Lös die anderen drei.</strong> Vergleich jedes Mal, in welcher Reihenfolge das F bewegt wurde und in welcher du es zurückgeholt hast.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            What came last has to be undone first, like the shoes before the socks. And every move needs a way back of its own. Of these moves, only the mirror undoes
+            itself: if you mirror twice, everything is where it was.
+        </p>
+    </En>
+    <De>
+        <p>
+            Was zuletzt kam, muss zuerst rückgängig gemacht werden, wie die Schuhe vor den Socken. Und jede Bewegung braucht ihren eigenen Weg zurück. Von diesen
+            macht nur das Spiegeln sich selbst rückgängig: Wer zweimal spiegelt, hat alles wieder da, wo es war.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Where did it come from?", "Woher kommt dieser Ort?")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Can you also find the way back if you only know the matrix? The way back is a move as well, so it has two columns. The first one says what becomes of the
+            place <span class="keep">@Write.Place(Lang, new(1, 0))</span> on the way back. In other words: where did the place come from that is now at
+            <span class="keep">@Write.Place(Lang, new(1, 0))?</span>
+        </p>
+        <p>
+            You can read that off. When the plane moves, every place keeps its address, as in <ChapterLink Lang="Lang" Slug="moving" />. What is now at
+            <span class="keep">2 · <var>a</var> + 1 · <var>b</var></span> was at <span class="keep">@Write.Place(Lang, new(2, 1))</span> before. So look for the address
+            in the moved grid, as in <ChapterLink Lang="Lang" Slug="mixing" />.
+        </p>
+        <p>
+            In the experiment, you choose a place with the turquoise ring. The dashed arrows show its address, and the white dot shows where it came from.
+        </p>
+    </En>
+    <De>
+        <p>
+            Findest du den Weg zurück auch, wenn du nur die Matrix kennst? Er ist selbst eine Bewegung, hat also zwei Spalten. Die erste sagt, was auf dem Weg zurück
+            aus dem Ort <span class="keep">@Write.Place(Lang, new(1, 0))</span> wird. Anders gefragt: Woher kommt der Ort, der jetzt bei
+            <span class="keep">@Write.Place(Lang, new(1, 0))</span> liegt?
+        </p>
+        <p>
+            Das kannst du ablesen. Bewegt sich die Ebene, behält jeder Ort seine Adresse, wie in <ChapterLink Lang="Lang" Slug="moving" />. Was jetzt bei
+            <span class="keep">2 · <var>a</var> + 1 · <var>b</var></span> liegt, war vorher bei <span class="keep">@Write.Place(Lang, new(2, 1)).</span> Du suchst also die
+            Adresse im bewegten Gitter, wie in <ChapterLink Lang="Lang" Slug="mixing" />.
+        </p>
+        <p>
+            Im Experiment wählst du mit dem türkisen Ring einen Ort. Die gestrichelten Pfeile zeigen seine Adresse, und der weiße Punkt zeigt, woher er kommt.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><CameFromDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Back”.</strong> The ring goes along with the plane. Where does it end? Then press “Move”.</li>
+            <li><strong>Drag the ring to <span class="keep">@Write.Place(Lang, new(1, 0)),</span> and then to <span class="keep">@Write.Place(Lang, new(0, 1)).</span></strong> The answers fill the box “The way back”.</li>
+            <li><strong>Choose “flat”, and drag the ring to <span class="keep">@Write.Place(Lang, new(2, 1))</span> and to <span class="keep">@Write.Place(Lang, new(1, 2)).</span></strong> What happens now if you press “Back”?</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „Zurück“.</strong> Der Ring geht mit der Ebene mit. Wo kommt er an? Drück dann auf „Bewegen“.</li>
+            <li><strong>Zieh den Ring nach <span class="keep">@Write.Place(Lang, new(1, 0))</span> und dann nach <span class="keep">@Write.Place(Lang, new(0, 1)).</span></strong> Die Antworten füllen den Kasten „Der Weg zurück“.</li>
+            <li><strong>Wähl „flach“ und zieh den Ring nach <span class="keep">@Write.Place(Lang, new(2, 1))</span> und nach <span class="keep">@Write.Place(Lang, new(1, 2)).</span></strong> Was passiert jetzt, wenn du auf „Zurück“ drückst?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            What is now at <span class="keep">@Write.Place(Lang, new(1, 0))</span> came from <span class="keep">@Write.Place(Lang, new(0.5, -0.25)),</span> and what is at
+            <span class="keep">@Write.Place(Lang, new(0, 1))</span> came from <span class="keep">@Write.Place(Lang, new(0.5, 0.75)).</span> So the way back has the matrix
+            <span class="keep"><TwoColumns Lang="Lang" First="new(0.5, -0.25)" Second="new(0.5, 0.75)" />.</span> It is called the
+            <dfn id="inverse-matrix">inverse matrix</dfn> of the move, and it is nothing but a table of two addresses. With it, you can calculate where every other place
+            came from, too.
+        </p>
+    </En>
+    <De>
+        <p>
+            Was jetzt bei <span class="keep">@Write.Place(Lang, new(1, 0))</span> liegt, kommt von <span class="keep">@Write.Place(Lang, new(0.5, -0.25)),</span> und was bei
+            <span class="keep">@Write.Place(Lang, new(0, 1))</span> liegt, von <span class="keep">@Write.Place(Lang, new(0.5, 0.75)).</span> Der Weg zurück hat also die Matrix
+            <span class="keep"><TwoColumns Lang="Lang" First="new(0.5, -0.25)" Second="new(0.5, 0.75)" />.</span> Sie heißt <dfn id="inverse-matrix">inverse Matrix</dfn> der
+            Bewegung und ist nichts weiter als eine Tabelle aus zwei Adressen. Mit ihr rechnest du auch für jeden anderen Ort aus, woher er kommt.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("When there is no way back", "Wenn es keinen Weg zurück gibt")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            On the flat plane, <span class="keep">@Write.Place(Lang, new(2, 0)),</span> <span class="keep">@Write.Place(Lang, new(0, 1))</span> and endlessly many other places
+            have all ended at <span class="keep">@Write.Place(Lang, new(2, 1)).</span> There they lie on each other, and nothing tells them apart any more. Beside the line, no place
+            has ended at all. None, one or endlessly many: these are the three cases of <ChapterLink Lang="Lang" Slug="mixing" />.
+        </p>
+        <p>
+            So it is not that the calculation would be too hard. What is lost is the knowledge of where each place was, like the height of the pencil. That answers the question at the end of
+            <ChapterLink Lang="Lang" Slug="area" />: a plane that has grown can shrink again, but one that is flat stays flat. Every area in it has become 0, and 0 times any number is
+            still 0.
+        </p>
+        <p>
+            A matrix with a way back is called <dfn id="invertible">invertible</dfn>. You recognise it by its determinant, which is not 0.
+        </p>
+    </En>
+    <De>
+        <p>
+            In der flachen Ebene sind <span class="keep">@Write.Place(Lang, new(2, 0)),</span> <span class="keep">@Write.Place(Lang, new(0, 1))</span> und unendlich viele andere Orte alle
+            bei <span class="keep">@Write.Place(Lang, new(2, 1))</span> gelandet. Dort liegen sie aufeinander, und nichts unterscheidet sie mehr. Neben der Geraden ist gar kein Ort
+            gelandet. Keiner, einer oder unendlich viele: Das sind die drei Fälle aus <ChapterLink Lang="Lang" Slug="mixing" />.
+        </p>
+        <p>
+            Es liegt also nicht daran, dass die Rechnung zu schwer wäre. Verloren ist das Wissen, wo jeder Ort war, wie die Höhe des Stifts. Damit ist auch die Frage vom Ende von
+            <ChapterLink Lang="Lang" Slug="area" /> beantwortet: Eine Ebene, die gewachsen ist, kann wieder schrumpfen, aber eine, die flach ist, bleibt flach. Jede Fläche darin ist 0
+            geworden, und 0 mal irgendeine Zahl ist immer noch 0.
+        </p>
+        <p>
+            Eine Matrix mit einem Weg zurück heißt <dfn id="invertible">invertierbar</dfn>. Du erkennst sie an ihrer Determinante: Die ist nicht 0.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Without drawing", "Ohne zu zeichnen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            You can also get the way back from the four numbers alone. Here it is for the move from the experiment,
+            <span class="keep"><TwoColumns Lang="Lang" First="new(1.5, 0.5)" Second="new(-1, 1)" />:</span>
+        </p>
+        <ol>
+            <li>Calculate the determinant: <span class="keep">1.5 · 1 − 0.5 · (−1) = 2.</span></li>
+            <li>Exchange the numbers on the upper left and the lower right, here 1.5 and 1.</li>
+            <li>Change the signs of the other two: 0.5 becomes −0.5, and −1 becomes 1.</li>
+            <li>Divide all four by the determinant.</li>
+        </ol>
+        <p>
+            Out comes <span class="keep"><TwoColumns Lang="Lang" First="new(0.5, -0.25)" Second="new(0.5, 0.75)" />,</span> the two addresses that you have read off. With the determinant 0,
+            step&nbsp;4 is not possible, because nothing can be divided by 0. That is not the reason why there is no way back, but it is the sign of it.
+        </p>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="moving" />, you found by trying which place ends at <span class="keep">@Write.Place(Lang, new(2, 3)).</span> Now you can
+            calculate it. The matrix there was <span class="keep"><TwoColumns Lang="Lang" First="new(1.5, 0.5)" Second="new(-0.5, 1)" />,</span> and its determinant is 1.75. After steps 2
+            and 3, it is <span class="keep"><TwoColumns Lang="Lang" First="new(1, -0.5)" Second="new(0.5, 1.5)" />,</span> and that takes
+            <span class="keep">@Write.Place(Lang, new(2, 3))</span> to <span class="keep">@Write.Place(Lang, new(3.5, 3.5)).</span> Divide by 1.75, and you are at
+            <span class="keep">@Write.Place(Lang, new(2, 2)).</span>
+        </p>
+    </En>
+    <De>
+        <p>
+            Den Weg zurück bekommst du auch aus den vier Zahlen allein. Hier ist er für die Bewegung aus dem Experiment,
+            <span class="keep"><TwoColumns Lang="Lang" First="new(1.5, 0.5)" Second="new(-1, 1)" />:</span>
+        </p>
+        <ol>
+            <li>Rechne die Determinante aus: <span class="keep">1,5 · 1 − 0,5 · (−1) = 2.</span></li>
+            <li>Vertausch die Zahlen links oben und rechts unten, hier 1,5 und 1.</li>
+            <li>Ändere bei den anderen beiden das Vorzeichen: Aus 0,5 wird −0,5, aus −1 wird 1.</li>
+            <li>Teil alle vier durch die Determinante.</li>
+        </ol>
+        <p>
+            Heraus kommt <span class="keep"><TwoColumns Lang="Lang" First="new(0.5, -0.25)" Second="new(0.5, 0.75)" />,</span> also die beiden Adressen, die du abgelesen hast. Bei der
+            Determinante 0 geht Schritt&nbsp;4 nicht, denn durch 0 kann man nicht teilen. Das ist nicht der Grund, warum es keinen Weg zurück gibt, aber das Zeichen dafür.
+        </p>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="moving" /> hast du durch Probieren gefunden, welcher Ort bei <span class="keep">@Write.Place(Lang, new(2, 3))</span> landet. Jetzt kannst du es
+            ausrechnen. Die Matrix war dort <span class="keep"><TwoColumns Lang="Lang" First="new(1.5, 0.5)" Second="new(-0.5, 1)" />,</span> und ihre Determinante ist 1,75. Nach den Schritten 2
+            und 3 wird daraus <span class="keep"><TwoColumns Lang="Lang" First="new(1, -0.5)" Second="new(0.5, 1.5)" />,</span> und das bringt
+            <span class="keep">@Write.Place(Lang, new(2, 3))</span> nach <span class="keep">@Write.Place(Lang, new(3.5, 3.5)).</span> Teilst du durch 1,75, bist du bei
+            <span class="keep">@Write.Place(Lang, new(2, 2)).</span>
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("There and back, back and there", "Hin und zurück, zurück und hin")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="in-a-row" />, you looked for a first move that the second one undoes. Now you do not have to try any more: it is the inverse matrix of the
+            second one.
+        </p>
+        <p>
+            In exercise&nbsp;3 there, <var>B</var> undid what <var>A</var> had done, and <span class="keep"><var>A</var> · <var>B</var></span> was the same as
+            <span class="keep"><var>B</var> · <var>A</var>.</span> Here is the reason. First there and then back: every place is where it was. First back and then there:
+            <var>B</var> takes a place to where it came from, and from there <var>A</var> takes it to where it was. So in both orders, the plane is at rest in the end.
+        </p>
+    </En>
+    <De>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="in-a-row" /> hast du eine erste Bewegung gesucht, die von der zweiten rückgängig gemacht wird. Probieren musst du jetzt nicht mehr: Es ist die
+            inverse Matrix der zweiten.
+        </p>
+        <p>
+            In Aufgabe&nbsp;3 dort machte <var>B</var> rückgängig, was <var>A</var> getan hatte, und <span class="keep"><var>A</var> · <var>B</var></span> war dasselbe wie
+            <span class="keep"><var>B</var> · <var>A</var>.</span> Hier ist der Grund. Erst hin und dann zurück: Jeder Ort ist wieder, wo er war. Erst zurück und dann hin:
+            <var>B</var> bringt einen Ort dorthin, woher er kommt, und von dort bringt <var>A</var> ihn dahin, wo er war. In beiden Reihenfolgen ist die Ebene also am Ende in Ruhe.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Why it is better to draw backwards", "Warum es rückwärts besser geht")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            A picture on a screen consists of pixels, small squares with one colour each. A program that enlarges or turns the picture can send every old pixel forwards to
+            its new place. Or it works backwards: it goes through the new pixels and asks each of them where it came from. Try both. In the two pictures, 0 lies in the middle.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ein Bild auf dem Bildschirm besteht aus Pixeln, kleinen Quadraten mit je einer Farbe. Ein Programm, das es vergrößert oder dreht, kann jedes alte Pixel vorwärts an
+            seinen neuen Platz schicken. Oder es arbeitet rückwärts: Es geht die neuen Pixel durch und fragt jedes, woher es kommt. Probier beides aus. In beiden Bildern liegt 0 in der Mitte.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><PixelsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Draw”.</strong> Every old pixel is sent forwards. How much of the new picture stays empty? The holes are hatched.</li>
+            <li><strong>Choose “Ask every new pixel where it came from”, and draw again.</strong></li>
+            <li><strong>Choose “turned by 30°”, and compare both ways.</strong> Nothing becomes larger here. Are there holes all the same?</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „Zeichnen“.</strong> Jedes alte Pixel wird vorwärts geschickt. Wie viel vom neuen Bild bleibt leer? Die Löcher sind schraffiert.</li>
+            <li><strong>Wähl „Jedes neue Pixel fragen, woher es kommt“ und zeichne noch einmal.</strong></li>
+            <li><strong>Wähl „um 30° gedreht“ und vergleich beide Wege.</strong> Größer wird hier nichts. Gibt es trotzdem Löcher?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Forwards, 144 pixels cannot fill 576 squares, so three quarters stay empty. Even if the picture is only turned, some squares get two pixels, and 16 inside the picture get none.
+        </p>
+        <p>
+            Backwards, none of the new pixels is forgotten. The inverse matrix gives each of them its answer, and if it leads outside the old picture, the square rightly stays empty. The Picture Lab
+            in <ChapterLink Lang="Lang" Slug="lab" /> will work like this.
+        </p>
+    </En>
+    <De>
+        <p>
+            Vorwärts können 144 Pixel keine 576 Kästchen füllen, also bleiben drei Viertel leer. Und auch wenn sich das Bild nur dreht, bekommen manche Kästchen zwei Pixel und 16 im Innern des Bildes keins.
+        </p>
+        <p>
+            Rückwärts wird keines der neuen Pixel vergessen. Die inverse Matrix gibt jedem seine Antwort, und führt sie aus dem alten Bild hinaus, bleibt das Kästchen zu Recht leer. So wird
+            auch das Bildlabor in <ChapterLink Lang="Lang" Slug="lab" /> arbeiten.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>First, you mirror the plane, and then you turn it a quarter to the left. How do you undo that?</En>
+                <De>Erst spiegelst du die Ebene, dann drehst du sie eine Vierteldrehung nach links. Wie machst du das rückgängig?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>First a quarter turn to the right, and then mirror. The turn came last, so it has to go first.</En>
+                    <De>Erst eine Vierteldrehung nach rechts, dann spiegeln. Die Drehung kam zuletzt, also muss sie zuerst weg.</De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>What is the inverse matrix of <span class="keep"><TwoColumns Lang="Lang" First="new(3, 1)" Second="new(2, 1)" />?</span></En>
+                <De>Welche inverse Matrix hat <span class="keep"><TwoColumns Lang="Lang" First="new(3, 1)" Second="new(2, 1)" />?</span></De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        <span class="keep"><TwoColumns Lang="Lang" First="new(1, -1)" Second="new(-2, 3)" />.</span> The determinant is <span class="keep">3 · 1 − 1 · 2 = 1,</span> so dividing
+                        changes nothing. You have seen both matrices in exercise&nbsp;3 of <ChapterLink Lang="Lang" Slug="in-a-row" />.
+                    </En>
+                    <De>
+                        <span class="keep"><TwoColumns Lang="Lang" First="new(1, -1)" Second="new(-2, 3)" />.</span> Die Determinante ist <span class="keep">3 · 1 − 1 · 2 = 1,</span> also ändert das
+                        Teilen nichts. Beide Matrizen kennst du aus Aufgabe&nbsp;3 in <ChapterLink Lang="Lang" Slug="in-a-row" />.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Can you undo the move with the matrix <span class="keep"><TwoColumns Lang="Lang" First="new(1, 2)" Second="new(3, 6)" />?</span></En>
+                <De>Kannst du die Bewegung mit der Matrix <TwoColumns Lang="Lang" First="new(1, 2)" Second="new(3, 6)" /> rückgängig machen?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        No. The second column is 3 times the first one, so both arrows lie on one line, and the plane is flat. The determinant says so, too:
+                        <span class="keep">1 · 6 − 2 · 3 = 0.</span>
+                    </En>
+                    <De>
+                        Nein. Die zweite Spalte ist <span class="keep">3-mal</span> die erste, also liegen beide Pfeile auf einer Geraden, und die Ebene ist flach. Das sagt auch die Determinante:
+                        <span class="keep">1 · 6 − 2 · 3 = 0.</span>
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                The inverse matrix of <var>A</var> is written with a small −1. This is only a sign for the way back, and it does not mean “divided by”. With <var>a</var> and
+                <var>b</var> for the columns of <var>A</var> and “det” for the determinant, the rule is:
+            </En>
+            <De>
+                Die inverse Matrix von <var>A</var> schreibt man mit einer kleinen −1. Sie ist nur ein Zeichen für den Weg zurück und heißt nicht „geteilt durch“. Mit <var>a</var>
+                und <var>b</var> für die Spalten von <var>A</var> und „det“ für die Determinante lautet die Regel:
+            </De>
+        </L>
+    </p>
+    @* In two lines, so that it fits on the narrowest phone. *@
+    <math display="block">
+        <mtable>
+            <mtr>
+                <mtd>
+                    <mi>det</mi><mspace width="0.2em" /><mi>A</mi><mo>=</mo><msub><mi>a</mi><mn>1</mn></msub><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub>
+                </mtd>
+            </mtr>
+            <mtr>
+                <mtd>
+                    <msup><mi>A</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup>
+                    <mo>=</mo>
+                    <mfrac displaystyle="true"><mn>1</mn><mrow><mi>det</mi><mspace width="0.2em" /><mi>A</mi></mrow></mfrac>
+                    <mo>·</mo>
+                    <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>b</mi><mn>2</mn></msub></mtd><mtd><mrow><mo>−</mo><msub><mi>b</mi><mn>1</mn></msub></mrow></mtd></mtr><mtr><mtd><mrow><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub></mrow></mtd><mtd><msub><mi>a</mi><mn>1</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+                </mtd>
+            </mtr>
+        </mtable>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Why these numbers? The first column is the address of <span class="keep">@Write.Place(Lang, new(1, 0)).</span> So we look for <var>x</var> and <var>y</var> with
+            </En>
+            <De>
+                Warum gerade diese Zahlen? Die erste Spalte ist die Adresse von <span class="keep">@Write.Place(Lang, new(1, 0)).</span> Gesucht sind also <var>x</var> und <var>y</var> mit
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>x</mi><mo>·</mo><mi>a</mi><mo>+</mo><mi>y</mi><mo>·</mo><mi>b</mi>
+        <mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The arrow
+                <span class="keep"><math><mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd><mrow><mo>−</mo><msub><mi>b</mi><mn>1</mn></msub></mrow></mtd></mtr></mtable><mo>)</mo></mrow></math></span>
+                stands at a right angle to <span class="keep"><var>b</var>.</span> So <var>b</var> casts only a dot on it, as in <ChapterLink Lang="Lang" Slug="shadows" />, and the dot product of the
+                two is 0. Take the dot product of both sides with this arrow, and <var>y</var> drops out:
+            </En>
+            <De>
+                Der Pfeil
+                <span class="keep"><math><mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd><mrow><mo>−</mo><msub><mi>b</mi><mn>1</mn></msub></mrow></mtd></mtr></mtable><mo>)</mo></mrow></math></span>
+                steht im rechten Winkel zu <span class="keep"><var>b</var>.</span> Also wirft <var>b</var> nur einen Punkt auf ihn, wie in <ChapterLink Lang="Lang" Slug="shadows" />, und das
+                Skalarprodukt der beiden ist 0. Nimm auf beiden Seiten das Skalarprodukt mit diesem Pfeil, dann fällt <var>y</var> weg:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>x</mi><mo>·</mo><mrow><mo>(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub><mo>)</mo></mrow>
+        <mo>=</mo>
+        <msub><mi>b</mi><mn>2</mn></msub>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                In the brackets stands the determinant, and <var>x</var> is the number on the upper left. With <span class="keep">@Write.Place(Lang, new(0, 1))</span> on the right side, you get the
+                one beside it. And with an arrow at a right angle to <var>a</var> instead, you get the lower row.
+            </En>
+            <De>
+                In der Klammer steht die Determinante, und <var>x</var> ist die Zahl links oben. Steht rechts <span class="keep">@Write.Place(Lang, new(0, 1)),</span> bekommst du die daneben. Und mit einem Pfeil im
+                rechten Winkel zu <var>a</var> bekommst du die untere Zeile.
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>There and back in both orders, with <var>I</var> for the identity matrix, and two moves undone in reverse order:</En>
+            <De>Hin und zurück in beiden Reihenfolgen, mit <var>E</var> für die Einheitsmatrix, und zwei Bewegungen, die in umgekehrter Reihenfolge rückgängig gemacht werden:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mtable>
+            <mtr>
+                <mtd>
+                    <msup><mi>A</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>·</mo><mi>A</mi><mo>=</mo><mi>A</mi><mo>·</mo><msup><mi>A</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>=</mo><mi>@Lang.Pick("I", "E")</mi>
+                </mtd>
+            </mtr>
+            <mtr>
+                <mtd>
+                    <msup><mrow><mo>(</mo><mi>B</mi><mo>·</mo><mi>A</mi><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>=</mo><msup><mi>A</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>·</mo><msup><mi>B</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup>
+                </mtd>
+            </mtr>
+        </mtable>
+    </math>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>The way back is a move as well. The two columns of its matrix say where <span class="keep">@Write.Place(Lang, new(1, 0))</span> and <span class="keep">@Write.Place(Lang, new(0, 1))</span> came from. Several moves are undone in reverse order.</li>
+            <li>A flat plane has no way back: too many places lie on each other, and nobody can tell them apart. The sign of it is the determinant 0.</li>
+            <li>“Where did it come from?” is a question with two unknown numbers. Many other questions turn out to be the same one. You will solve some of them in <ChapterLink Lang="Lang" Slug="equations" />.</li>
+        </En>
+        <De>
+            <li>Der Weg zurück ist auch eine Bewegung. Die beiden Spalten ihrer Matrix sagen, woher <span class="keep">@Write.Place(Lang, new(1, 0))</span> und <span class="keep">@Write.Place(Lang, new(0, 1))</span> kommen. Mehrere Bewegungen macht man in umgekehrter Reihenfolge rückgängig.</li>
+            <li>Eine flache Ebene hat keinen Weg zurück: Zu viele Orte liegen aufeinander, und niemand kann sie auseinanderhalten. Das Zeichen dafür ist die Determinante 0.</li>
+            <li>„Woher kommt dieser Ort?“ ist eine Frage nach zwei unbekannten Zahlen. Hinter vielen anderen steckt dieselbe Frage. Einige davon löst du in <ChapterLink Lang="Lang" Slug="equations" />.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="way-back" />

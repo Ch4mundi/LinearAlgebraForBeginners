@@ -1,0 +1,131 @@
+@* "Bring the F home": one or two moves have taken the F away, and the visitor chooses up to two that bring it back. The rules are in Undo.cs,
+   the moves in Moves.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="undo" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: bring the F home", "Experiment: Bring das F nach Hause")">
+    <div id="@PlaneId" class="plane pinned" style="--shape-narrow: 1.22"></div>
+    <div class="controls">
+        <div>
+            <fieldset class="choice" style="column-gap: var(--space-m)">
+                <legend>@Lang.Pick("Which task?", "Welche Aufgabe?")</legend>
+                @for (int i = 0; i < Undo.Tasks.Count; i++)
+                {
+                    int task = i;
+                    <label>
+                        <input type="radio" name="undo-task" checked="@(_undo.Task == task)" @onchange="() => Set(_undo.Choose(task))" />
+                        @* The place of the tick is there from the beginning, so that nothing jumps. *@
+                        <span style="min-width: 2rem">@(task + 1) @(_undo.Solved.Contains(task) ? "✓" : "")</span>
+                    </label>
+                }
+            </fieldset>
+            @* Two lines all the time: the longest one needs them. *@
+            <p class="caption" role="status" style="min-height: 2.8em">@_undo.Story(Lang)</p>
+        </div>
+        <fieldset class="choice pairs">
+            <legend>@Lang.Pick("First", "Erst")</legend>
+            @foreach (Move move in Undo.Choices)
+            {
+                <label>
+                    <input type="radio" name="undo-first" checked="@(_undo.First == move)" @onchange="() => Set(_undo.Choose(move, _undo.Then))" />
+                    @move.Name(Lang)
+                </label>
+            }
+        </fieldset>
+        <fieldset class="choice pairs">
+            <legend>@Lang.Pick("Then", "Dann")</legend>
+            @foreach (Move move in Undo.Choices)
+            {
+                <label>
+                    <input type="radio" name="undo-then" checked="@(_undo.Then == move)" @onchange="() => Set(_undo.Choose(_undo.First, move))" />
+                    @move.Name(Lang)
+                </label>
+            }
+        </fieldset>
+        <div>
+            <button type="button" class="run" @onclick="Go">@Lang.Pick("Go", "Los")</button>
+            <p class="refused" role="status" style="--lines-hint: 1">@_missing</p>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-narrow: 4">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _undo.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "undo-plane";
+
+    private Undo _undo = Undo.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private string? _missing;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Undo.Area, Lang.Pick(
+            "A grid that has been moved, with the arrows a and b, and between them a square with a letter F in it. A dashed outline shows where the square and the F lie at rest. The moves that you choose take the grid along.",
+            "Ein Gitter, das bewegt worden ist, mit den Pfeilen a und b und dazwischen einem Quadrat mit einem Buchstaben F darin. Ein gestrichelter Umriss zeigt, wo Quadrat und F in Ruhe liegen. Die Bewegungen, die du wählst, nehmen das Gitter mit."),
+            LinesApart: 1));
+        Draw(_undo.Happened);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // Another task or another move puts the plane back to where the task has left it.
+    private void Set(Undo undo)
+    {
+        _motion?.Stop();
+        _missing = null;
+        _undo = undo;
+        Draw(undo.Happened);
+    }
+
+    // Always from where the task has left the plane, also for the second time. The sentence is that of the end all the time.
+    private void Go()
+    {
+        _undo = _undo.Go();
+        if (!_undo.IsDone)
+        {
+            _missing = Undo.Missing(Lang);
+            return;
+        }
+
+        Undo undo = _undo;
+        _motion?.Run(undo.Seconds, time => Draw(undo.Way(time)), isEven: true);
+    }
+
+    private void Draw(Matrix2D matrix)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        Moved.Draw(_plane, matrix, outline: Matrix2D.Resting);
+        NamedArrow.Draw(_plane, new("a", matrix.First, Colour.First), new("b", matrix.Second, Colour.Second));
+    }
+}

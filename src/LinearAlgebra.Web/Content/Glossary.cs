@@ -118,6 +118,16 @@ public static class Glossary
             WordDe: "Determinante",
             TextEn: "One number calculated from the four numbers of a matrix. It says how many times as large every area becomes. Less than 0 means turned over, and 0 means flat.",
             TextDe: "Eine Zahl, die man aus den vier Zahlen einer Matrix ausrechnet. Sie sagt, wievielmal so groß jede Fläche wird. Unter 0 heißt umgeklappt, und 0 heißt flach."),
+        new("way-back", "inverse-matrix",
+            WordEn: "Inverse matrix",
+            WordDe: "Inverse Matrix",
+            TextEn: "The matrix of the way back. Its two columns say where the places (1, 0) and (0, 1) came from. After the move and the way back, in either order, everything is where it was.",
+            TextDe: "Die Matrix des Wegs zurück. Ihre beiden Spalten sagen, woher die Orte (1 | 0) und (0 | 1) kommen. Erst hin und dann zurück oder umgekehrt: Danach ist alles in Ruhe."),
+        new("way-back", "invertible",
+            WordEn: "Invertible",
+            WordDe: "Invertierbar",
+            TextEn: "A matrix is invertible if its move can be undone. Then every place has come from exactly one other, the plane is not flat, and the determinant is not 0.",
+            TextDe: "So heißt eine Matrix, deren Bewegung sich rückgängig machen lässt. Dann kommt jeder Ort von genau einem anderen, die Ebene ist nicht flach und die Determinante nicht 0."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

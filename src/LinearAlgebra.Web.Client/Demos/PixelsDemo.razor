@@ -1,0 +1,137 @@
+@* "Who asks whom?": a small picture and an empty raster. Either every old pixel is sent to its new place, or every new one asks where it came from. The rules
+   are in Pixels.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. Every colour is a single path, so there is little to compare
+   when something changes. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="pixels" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: who asks whom?", "Experiment: Wer fragt wen?")">
+    <div class="pictures pinned">
+        <figure>
+            <figcaption>@Lang.Pick("Old", "Alt")</figcaption>
+            <svg class="old" viewBox="0 0 @Pixels.OldSize @Pixels.OldSize" role="img" aria-label="@Lang.Pick(
+                $"{Pixels.OldSize} times {Pixels.OldSize} pixels: a house on the left and a tree on the right, below a pale moon.",
+                $"{Pixels.OldSize} mal {Pixels.OldSize} Pixel: links ein Haus und rechts ein Baum, darüber ein blasser Mond.")">
+                @foreach ((char colour, string path) in s_old)
+                {
+                    <path @key="colour" class="@Pixels.Colours[colour]" d="@path" />
+                }
+            </svg>
+        </figure>
+        <figure>
+            <figcaption>@Lang.Pick("New", "Neu")</figcaption>
+            <svg class="new" viewBox="0 0 @Pixels.NewSize @Pixels.NewSize" role="img" aria-label="@Lang.Pick(
+                $"A raster of {Pixels.NewSize} times {Pixels.NewSize} squares. Below the experiment you can read how many of them have been filled.",
+                $"Ein Raster aus {Pixels.NewSize} mal {Pixels.NewSize} Kästchen. Unter dem Experiment liest du, wie viele davon gefüllt sind.")">
+                <path class="raster" d="@s_raster" />
+                @foreach ((char colour, string name) in Pixels.Colours)
+                {
+                    <path @key="colour" class="@name" d="@_new[colour]" />
+                }
+                <path class="hole" d="@_holes" />
+            </svg>
+        </figure>
+    </div>
+    <div class="controls">
+        <fieldset class="choice">
+            <legend>@Lang.Pick("What happens to the picture?", "Was passiert mit dem Bild?")</legend>
+            @foreach (bool isTurn in (bool[])[false, true])
+            {
+                <label>
+                    <input type="radio" name="pixels-move" checked="@(_state.IsTurn == isTurn)" @onchange="() => Set(_state.Choose(isTurn, _state.IsAsking))" />
+                    @(isTurn ? Lang.Pick("turned by 30°", "um 30° gedreht") : Lang.Pick("twice as wide and high", "doppelt so breit und hoch"))
+                </label>
+            }
+        </fieldset>
+        <fieldset class="choice">
+            <legend>@Lang.Pick("Who asks whom?", "Wer fragt wen?")</legend>
+            @foreach (bool isAsking in (bool[])[false, true])
+            {
+                <label>
+                    <input type="radio" name="pixels-way" checked="@(_state.IsAsking == isAsking)" @onchange="() => Set(_state.Choose(_state.IsTurn, isAsking))" />
+                    @(isAsking ? Lang.Pick("Ask every new pixel where it came from", "Jedes neue Pixel fragen, woher es kommt") : Lang.Pick("Send every old pixel forwards", "Jedes alte Pixel vorwärts schicken"))
+                </label>
+            }
+        </fieldset>
+        <div class="presets">
+            <button type="button" class="run" @onclick="Draw">@Lang.Pick("Draw", "Zeichnen")</button>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _state.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const double Seconds = 1.2;
+
+    private static readonly (char Colour, string Path)[] s_old = [.. Pixels.Colours.Keys.Select(colour =>
+        (colour, Pixels.Path(Pixels.Squares(Pixels.OldSize, Pixels.OldSize).Where(square => Pixels.Old[square.Row][square.Column] == colour))))];
+
+    private static readonly string s_raster = string.Concat(Enumerable.Range(0, Pixels.NewSize + 1).Select(i => $"M{i} 0v{Pixels.NewSize}M0 {i}h{Pixels.NewSize}"));
+
+    private readonly Dictionary<char, string> _new = Pixels.Colours.Keys.ToDictionary(colour => colour, _ => "");
+    private string _holes = "";
+    private Pixels _state = Pixels.Beginning;
+    private Motion? _motion;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _motion?.Dispose();
+
+    // Another move or another way: the new picture is empty at once.
+    private void Set(Pixels state)
+    {
+        _motion?.Stop();
+        Show(state);
+    }
+
+    // Row by row from an empty raster, also for the second time.
+    private void Draw()
+    {
+        Pixels begin = _state with { Rows = 0 };
+        Show(begin);
+        _motion?.Run(Seconds, time =>
+        {
+            int rows = Math.Max(1, (int)Math.Ceiling(time * begin.AllRows));
+            if (rows != _state.Rows)
+            {
+                Show(begin with { Rows = rows });
+                StateHasChanged(); // a movement does not do that by itself
+            }
+        }, isEven: true);
+    }
+
+    private void Show(Pixels state)
+    {
+        _state = state;
+        char[,] picture = state.New;
+        foreach (char colour in Pixels.Colours.Keys)
+        {
+            _new[colour] = Pixels.Path(Pixels.Squares(Pixels.NewSize, Pixels.NewSize).Where(square => picture[square.Row, square.Column] == colour));
+        }
+
+        _holes = Pixels.Hatching(state.Holes);
+    }
+}

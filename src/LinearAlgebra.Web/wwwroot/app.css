@@ -768,13 +768,16 @@ button:disabled {
 
 /* <div class="plane pinned">, if the controls do not fit into the window of a phone together with the plane. It stays at the upper edge
    while they pass below it, so the visitor always sees what a control does. Not in a very low window, such as that of a phone on its
-   side: there would be no room left for the controls. */
+   side: there would be no room left for the controls. Anything else that is pinned takes care of its height itself: half of the window. */
 @media (max-width: 45rem) and (min-height: 30rem) {
     .experiment .plane.pinned {
+        max-height: 50svh;
+    }
+
+    .experiment .pinned {
         position: sticky;
         top: 0;
         z-index: 1;
-        max-height: 50svh;
         background: var(--board);
         box-shadow: 0 0 0 0.5rem var(--board); /* also covers the frame of a focused control that passes below */
     }

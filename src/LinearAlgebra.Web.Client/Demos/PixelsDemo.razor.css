@@ -1,0 +1,78 @@
+/* The new picture has twice as many squares to the side, so a pixel is equally large in both. */
+.pictures {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-m);
+    max-width: 46.25rem; /* then the new picture is as high as a plane, 30rem */
+    forced-color-adjust: none; /* it is a picture */
+}
+
+figure {
+    margin: 0;
+}
+
+figcaption {
+    margin-bottom: var(--space-xs);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+path {
+    stroke: none;
+    shape-rendering: crispEdges; /* no pale seams between two pixels */
+}
+
+.raster, .hole {
+    fill: none;
+    stroke: var(--board-grid);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+}
+
+/* On the bare board, and hatched: a pixel of any colour is filled. */
+.hole {
+    stroke: var(--chalk-soft);
+    shape-rendering: auto;
+}
+
+/* Yellow, red and turquoise are the names of the arrows, so none of them is in here. */
+.sky {
+    fill: #b9a9e4;
+}
+
+.moon {
+    fill: #fdf9ee;
+}
+
+.roof {
+    fill: #94613f;
+}
+
+.wall {
+    fill: #ecdccb;
+}
+
+.door {
+    fill: #7a55a8;
+}
+
+.tree {
+    fill: #3f9464;
+}
+
+.grass {
+    fill: #86bf74;
+}
+
+@media (max-width: 45rem) and (min-height: 30rem) {
+    .pictures {
+        max-width: calc(1.5 * (50svh - 2rem)); /* pinned: together with their names not more than half of the window */
+    }
+}

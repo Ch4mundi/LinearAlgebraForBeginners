@@ -24,7 +24,8 @@ public static class Moves
     /// <summary>How long two moves in a row take, together with the short stop between them.</summary>
     public const double SecondsForTwo = 2.9;
 
-    private const double SecondsForOne = 1.2;
+    /// <summary>How long a single one takes.</summary>
+    public const double SecondsForOne = 1.2;
 
     /// <summary>A quarter turn to the left.</summary>
     public static readonly Move Turn = new(Matrix2D.Turn(90), "turn", "drehen", IsTurn: true);
@@ -44,6 +45,18 @@ public static class Moves
     public static IReadOnlyList<Move> Simple { get; } = [Turn, Slant, Mirror, Widen];
 
     public static IReadOnlyList<Move> All { get; } = [.. Simple, TurnAndEnlarge];
+
+    /// <summary>No move at all: the plane stays where it is.</summary>
+    public static readonly Move Nothing = new(Matrix2D.Resting, "nothing", "nichts");
+
+    /// <summary>Undoes <see cref="Turn"/>: a quarter turn to the right.</summary>
+    public static readonly Move TurnBack = new(Matrix2D.Turn(-90), "turn back", "zurückdrehen", IsTurn: true);
+
+    /// <summary>Undoes <see cref="Slant"/>: the same slant to the other side.</summary>
+    public static readonly Move SlantBack = new(Matrix2D.Slant(-1), "slant back", "gerade ziehen");
+
+    /// <summary>Undoes <see cref="Widen"/>: everything becomes half as wide.</summary>
+    public static readonly Move Narrow = new(Matrix2D.Stretch(0.5, 1), "narrow", "schmaler machen");
 
     /// <summary>
     /// A move that is only known by its matrix. As long as one of the two arrows keeps its direction, nothing has to swing round: then it

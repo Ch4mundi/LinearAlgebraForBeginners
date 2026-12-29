@@ -27,17 +27,22 @@
                 @Field((column, 0))
                 @Field((column, 1))
             }
+            else if (entry.Value is not { } value)
+            {
+                <span class="number">?</span>
+                <span class="number">?</span>
+            }
             else if (CanChange)
             {
                 <NumberField Lang="Lang" Colour="entry.Colour" Label="@($"{entry.Word}, {Lang.Pick("to the right", "nach rechts")}")" Min="Limits.XMin" Max="Limits.XMax"
-                             Value="entry.Value.X" ValueChanged="x => Changed.InvokeAsync((column, entry.Value with { X = x }))" Refused="Tell" />
+                             Value="value.X" ValueChanged="x => Changed.InvokeAsync((column, value with { X = x }))" Refused="Tell" />
                 <NumberField Lang="Lang" Colour="entry.Colour" Label="@($"{entry.Word}, {Lang.Pick("up", "nach oben")}")" Min="Limits.YMin" Max="Limits.YMax"
-                             Value="entry.Value.Y" ValueChanged="y => Changed.InvokeAsync((column, entry.Value with { Y = y }))" Refused="Tell" />
+                             Value="value.Y" ValueChanged="y => Changed.InvokeAsync((column, value with { Y = y }))" Refused="Tell" />
             }
             else
             {
-                <span class="number">@Write.Number(Lang, entry.Value.X, Decimals)</span>
-                <span class="number">@Write.Number(Lang, entry.Value.Y, Decimals)</span>
+                <span class="number">@Write.Number(Lang, value.X, Decimals)</span>
+                <span class="number">@Write.Number(Lang, value.Y, Decimals)</span>
             }
         </div>
     }
@@ -50,8 +55,8 @@
 @code {
     private string? _refused;
 
-    /// <summary>One column: the word above it, its colour, and where its arrow leads.</summary>
-    public readonly record struct Entry(string Word, Colour Colour, Vector2D Value);
+    /// <summary>One column: the word above it, its colour, and where its arrow leads. Without a value, question marks say that it is unknown.</summary>
+    public readonly record struct Entry(string Word, Colour Colour, Vector2D? Value);
 
     [Parameter, EditorRequired]
     public Lang Lang { get; set; }
@@ -110,7 +115,7 @@
     {
         get
         {
-            string columns = string.Join(" ", All.Select(entry => $"{entry.Word}: {Write.Way(Lang, entry.Value, Decimals)}."));
+            string columns = string.Join(" ", All.Select(entry => $"{entry.Word}: {(entry.Value is { } value ? Write.Way(Lang, value, Decimals) : Lang.Pick("unknown", "unbekannt"))}."));
             return All.Count == 1 ? columns : $"{Label}. {columns}";
         }
     }

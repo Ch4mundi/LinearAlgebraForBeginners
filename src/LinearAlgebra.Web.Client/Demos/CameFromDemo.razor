@@ -1,0 +1,174 @@
+@* "Where did it come from?": the plane has been moved, and the visitor asks its places where they were before. Two dashed arrows show the address of the
+   place in the moved grid, and a white dot shows where it came from. The rules are in CameFrom.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="came-from" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: where did it come from?", "Experiment: Woher kommt dieser Ort?")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <fieldset class="choice">
+            <legend>@Lang.Pick("How does the plane lie?", "Wie liegt die Ebene?")</legend>
+            @foreach (bool isFlat in (bool[])[false, true])
+            {
+                <label>
+                    <input type="radio" name="came-from-plane" checked="@(_state.IsFlat == isFlat)" @onchange="() => Set(_state.Choose(isFlat))" />
+                    @(isFlat ? Lang.Pick("flat", "flach") : Lang.Pick("slanted", "schräg"))
+                </label>
+            }
+        </fieldset>
+        <div class="presets" style="--field: 3.6rem; --column-font: 1.25rem">
+            <div>
+                <p class="caption">@TheMove</p>
+                <MatrixBox Lang="Lang" Label="@TheMove" First="a" Second="b" Value="_state.Matrix" />
+            </div>
+            <div>
+                <p class="caption">@TheWayBack</p>
+                <Columns Lang="Lang" Label="@TheWayBack" CanChange="false" All="WayBack" />
+            </div>
+        </div>
+        <div>
+            @* One button that changes its name, as in "Where does this place go?". On the flat plane it says why it cannot do anything. *@
+            <button type="button" class="run" @onclick="Toggle">@(_state.IsBack ? Lang.Pick("Move", "Bewegen") : Lang.Pick("Back", "Zurück"))</button>
+            <p class="refused" role="status" style="--lines-hint: 3">@(_noWayBack ?? _state.Hint(Lang))</p>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 7">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _state.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "came-from-plane";
+
+    private CameFrom _state = CameFrom.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _place;
+    private string? _noWayBack;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string TheMove => Lang.Pick("The move", "Die Bewegung");
+
+    private string TheWayBack => Lang.Pick("The way back", "Der Weg zurück");
+
+    // Above each column stands the place whose origin it is.
+    private Columns.Entry[] WayBack =>
+    [
+        new(Write.Place(Lang, Matrix2D.Resting.First), Colour.First, _state.First),
+        new(Write.Place(Lang, Matrix2D.Resting.Second), Colour.Second, _state.Second),
+    ];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, CameFrom.Area, Lang.Pick(
+            "A grid that has been moved, with the arrows a and b, and a place on it. Two dashed arrows lead from 0 to the place: first along a, then along b. A white dot shows where the place came from. If the plane is flat, there is a white line of such places, or none.",
+            "Ein Gitter, das bewegt worden ist, mit den Pfeilen a und b und einem Ort darauf. Zwei gestrichelte Pfeile führen von 0 zum Ort: erst an a entlang, dann an b. Ein weißer Punkt zeigt, woher der Ort kommt. Ist die Ebene flach, gibt es eine weiße Linie solcher Orte oder gar keinen."),
+            LinesApart: 1));
+        Draw(_state.Matrix);
+        _place = _plane.AddHandle(Lang.Pick("place", "Ort"), _state.Place, Colour.Result, Track.Free(CameFrom.Snap, CameFrom.Limits), place => Set(_state.Ask(place)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // Another place or another plane. The ring can only be moved while the plane is not back at rest.
+    private void Set(CameFrom state)
+    {
+        _motion?.Stop();
+        _noWayBack = null;
+        _state = state;
+        _place?.Fix(state.IsBack);
+        Draw(state.Matrix);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // The place goes along with the grid. The sentence is that of the end all the time.
+    private void Toggle()
+    {
+        if (_state.IsFlat)
+        {
+            _noWayBack = CameFrom.NoWayBack(Lang);
+            return;
+        }
+
+        _motion?.Finish();
+        _state = _state.Toggle();
+        bool isBack = _state.IsBack;
+        _place?.Fix(isBack);
+        _motion?.Run(1.6, share => Draw(_state.Matrix.TurningWay(isBack ? 1 - share : share)));
+    }
+
+    private void Draw(Matrix2D matrix)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // They have to go first: what is replaced keeps its layer.
+        foreach (string name in (string[])["origins", "one", "other", "along a", "along b", "a", "b", "arrow 0", "arrow 1", "place"])
+        {
+            _plane.Remove(name);
+        }
+
+        _plane.DrawMovedGrid("grid", matrix);
+        Vector2D place = _state.Place;
+        if (_state.Origin is { } origin)
+        {
+            _plane.DrawLabel("one", origin, "", Colour.Chalk);
+            (Vector2D corner, place) = (origin.X * matrix.First, matrix * origin);
+            if (origin.X != 0)
+            {
+                _plane.DrawArrow("along a", Vector2D.Zero, corner, Colour.First, isFaint: true);
+            }
+
+            if (origin.Y != 0)
+            {
+                _plane.DrawArrow("along b", corner, place, Colour.Second, isFaint: true);
+            }
+        }
+        else if (_state.Examples is [var one, var other])
+        {
+            _plane.DrawLine("origins", one, CameFrom.AlongOrigins, Colour.Chalk);
+            _plane.DrawLabel("one", one, "", Colour.Chalk);
+            _plane.DrawLabel("other", other, "", Colour.Chalk);
+        }
+
+        if (_state.IsFlat)
+        {
+            NamedArrow.Draw(_plane, new("a", matrix.First, Colour.First), new("b", matrix.Second, Colour.Second)); // one lies on the other
+        }
+        else
+        {
+            _plane.DrawArrow("a", Vector2D.Zero, matrix.First, Colour.First, "a", labelAt: LabelOf(Matrix2D.Resting.First));
+            _plane.DrawArrow("b", Vector2D.Zero, matrix.Second, Colour.Second, "b", labelAt: LabelOf(Matrix2D.Resting.Second));
+        }
+
+        _plane.DrawLabel("place", place, "", Colour.Result);
+        _place?.ShowAt(place); // it belongs to its place on the moved plane, also while the plane is on its way
+    }
+
+    private LabelAt LabelOf(Vector2D atRest) => _state.IsPointCrowded(atRest) ? LabelAt.Left : LabelAt.Beyond;
+}

@@ -150,6 +150,20 @@ public class MatrixBoxTests
         Assert.That(html, Does.Contain("--number: var(--result)"));
     }
 
+    [Test]
+    public async Task AColumnThatNobodyKnowsYetHasQuestionMarks([Values] Lang lang)
+    {
+        string html = await Show<Columns>(lang, new()
+        {
+            [nameof(Columns.Label)] = "B",
+            [nameof(Columns.CanChange)] = false,
+            [nameof(Columns.All)] = new Columns.Entry[] { new("a", Colour.First, null), new("b", Colour.Second, new Vector2D(0, 0.75)) },
+        });
+
+        Assert.That(html, Does.Contain(lang.Pick("aria-label=\"B. a: unknown. b: 0 to the right, 0.75 up.\"", "aria-label=\"B. a: unbekannt. b: 0 nach rechts, 0,75 nach oben.\"")));
+        Assert.That(Regex.Matches(html, "<span class=\"number\"[^>]*>(.*?)</span>").Select(match => match.Groups[1].Value), Is.EqualTo(new[] { "?", "?", "0", lang.Pick("0.75", "0,75") }));
+    }
+
     [TestCase("first arrow, to the right", 1.5, -1, 0.5, 1.5)]
     [TestCase("first arrow, up", 2, -1, 1.5, 1.5)]
     [TestCase("second arrow, to the right", 2, 1.5, 0.5, 1.5)]

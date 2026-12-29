@@ -17,8 +17,8 @@
 // for some seconds. In the narrow window a finger does what the mouse does in the wide one.
 //
 // Without being asked, tryPage also reports: errors in scripts, missing files, requests to other servers, a page that scrolls
-// sideways, an experiment that changes its height, and on a phone a plane that does not stay in view while its controls are used, or
-// that keeps a finger from scrolling.
+// sideways, an experiment that changes its height, and on a phone a plane (or another picture that is pinned) that does not stay in view
+// while its controls are used, or a plane that keeps a finger from scrolling.
 
 import { sleep, startChrome, stopChrome, watchForErrors } from '../probe/chrome.mjs';
 
@@ -148,10 +148,12 @@ class Page {
             this.report(`the page is ${sideways} px wider than the window`);
         }
         if (this.isPhone) {
-            for (const name of await this.ask('planes')) {
-                for (const problem of await this.ask('hiddenPlanes', name)) {
+            for (const name of await this.ask('pictures')) {
+                for (const problem of await this.ask('hiddenPictures', name)) {
                     this.report(problem);
                 }
+            }
+            for (const name of await this.ask('planes')) {
                 await this.#scrollBesideTheRings(name);
             }
         }
@@ -392,6 +394,14 @@ class Experiment {
         return this.#ask('sentence');
     }
 
+    /**
+     * What the squares of a raster look like that is drawn as an SVG, row by row from the top: "#b9a9e4" for one that is filled with this colour, "hatched"
+     * for one that is not filled but has a line through its middle, and "" for an empty one.
+     */
+    squares(picture) {
+        return this.#ask('squares', picture);
+    }
+
     /** What stands in any other element of the experiment. */
     text(selector) {
         return this.#ask('text', selector);
@@ -605,7 +615,7 @@ function eyes() {
             const question = choice => clean(choice.closest('.choice')?.querySelector('legend')?.textContent);
             return all.map(([label, choice]) => [all.filter(([other]) => other === label).length > 1 ? `${question(choice)}: ${label}` : label, choice]);
         },
-        box: demo => [...demo.querySelectorAll('.columns[role="img"]')].map(box => [box.ariaLabel.split(':')[0], box]),
+        box: demo => [...demo.querySelectorAll('.columns[role="img"]')].map(box => [clean(box.ariaLabel).split(':')[0], box]),
     };
     const find = (name, kind, wanted) => {
         const all = kinds[kind](demoOf(name));
@@ -706,10 +716,13 @@ function eyes() {
         planes: () => [...document.querySelectorAll('[data-demo]:has(.plane)')].map(demo => demo.dataset.demo),
         sideways: () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 
+        /** The experiments that have a plane, or something else that is pinned to the upper edge of the window. */
+        pictures: () => [...document.querySelectorAll('[data-demo]:has(.plane, .pinned)')].map(demo => demo.dataset.demo),
+
         /** Goes through all controls as with the Tab key, and looks whether the plane can be seen completely beside each of them. */
-        hiddenPlanes: name => {
+        hiddenPictures: name => {
             const demo = demoOf(name);
-            const canvas = demo.querySelector('.plane canvas');
+            const canvas = demo.querySelector('.plane canvas') ?? demo.querySelector('.pinned');
             return [...demo.querySelectorAll('button, input')].flatMap(control => {
                 control.scrollIntoView({ block: 'nearest' });
                 const [plane, own] = [canvas, control].map(element => element.getBoundingClientRect());
@@ -756,7 +769,8 @@ function eyes() {
         },
 
         isAtRest: async name => {
-            const picture = () => [demoOf(name).querySelector('.plane canvas').toDataURL(), ...kinds.ring(demoOf(name)).map(([, ring]) => ring.style.transform)].join();
+            const drawn = demo => demo.querySelector('.plane canvas')?.toDataURL() ?? [...demo.querySelectorAll('svg path')].map(path => path.getAttribute('d')).join();
+            const picture = () => [drawn(demoOf(name)), ...kinds.ring(demoOf(name)).map(([, ring]) => ring.style.transform)].join();
             const first = picture();
             for (let frames = 0; frames < 30; frames++) {
                 await new Promise(resolve => requestAnimationFrame(resolve));
@@ -832,6 +846,24 @@ function eyes() {
         box: (name, word) => clean(find(name, 'box', word).ariaLabel),
         isChosen: (name, choice) => find(name, 'choice', choice).checked,
         sentence: name => clean(demoOf(name).querySelector('.reading').innerText),
+        squares: (name, picture) => {
+            const svg = demoOf(name).querySelector(`svg${picture}`) ?? stop(`${name}: there is no picture "${picture}"`);
+            const paths = [...svg.querySelectorAll('path')].filter(path => path.getAttribute('d')).reverse().map(path => ({ path, style: getComputedStyle(path) })); // the uppermost one first
+            const hex = colour => `#${colour.match(/\d+/g).slice(0, 3).map(channel => Number(channel).toString(16).padStart(2, '0')).join('')}`;
+            const lookOf = middle => {
+                for (const { path, style } of paths) {
+                    if (style.fill !== 'none' && path.isPointInFill(middle)) {
+                        return hex(style.fill);
+                    }
+                    if (style.stroke !== 'none' && path.isPointInStroke(middle)) {
+                        return 'hatched';
+                    }
+                }
+                return '';
+            };
+            const { width, height } = svg.viewBox.baseVal;
+            return Array.from({ length: height }, (_, row) => Array.from({ length: width }, (_, column) => lookOf(new DOMPoint(column + 0.5, row + 0.5))));
+        },
         text: (name, selector) => clean((demoOf(name).querySelector(selector) ?? stop(`${name}: there is no ${selector}`)).innerText),
 
         has: async (name, colour, place, reach) => (await look(name, colour)).has(place, reach),

@@ -12,6 +12,9 @@ public readonly record struct Matrix2D(Vector2D First, Vector2D Second)
     // digits, columns that are not on one line are at least 5E-7 apart, and rounding makes errors of about 1E-16.
     private const double FlatAngle = 1e-9;
 
+    // The same for an arrow and what the matrix makes of it. With three digits everywhere, they are on one line or at least 2.5E-10 beside it.
+    private const double SwingAngle = 1e-12;
+
     /// <summary>The plane at rest: every arrow stays as it is.</summary>
     public static Matrix2D Resting { get; } = new(new Vector2D(1, 0), new Vector2D(0, 1));
 
@@ -60,6 +63,70 @@ public readonly record struct Matrix2D(Vector2D First, Vector2D Second)
     /// with the lengths of the columns, not with a fixed number: a plane that has only been shrunk a lot is not flat.
     /// </remarks>
     public bool IsFlat => Math.Abs(Determinant) <= FlatAngle * First.Length * Second.Length;
+
+    // All four numbers together, as the length of one arrow. Rounding errors are compared with it.
+    private double Size => double.Hypot(First.Length, Second.Length);
+
+    /// <summary>
+    /// The factor by which the matrix multiplies this arrow, if it stays on its line. Less than 0 if it turns around on it. Null if it swings
+    /// round, and also for the arrow without length: that one lies on every line and says nothing about any of them.
+    /// </summary>
+    public double? FactorOf(Vector2D arrow)
+    {
+        Vector2D end = this * arrow;
+        double square = arrow.Dot(arrow);
+        bool isOnItsLine = Math.Abs(arrow.X * end.Y - arrow.Y * end.X) <= SwingAngle * Size * square;
+        return arrow != Vector2D.Zero && isOnItsLine ? arrow.Dot(end) / square + 0.0 : null; // never -0
+    }
+
+    /// <summary>Finds the lines through 0 that stay where they are, and the factor by which the arrows on them become longer or shorter.</summary>
+    /// <remarks>
+    /// <para>
+    /// The only place that decides how many there are. The factors are the solutions of a quadratic equation, and the number below its root says it:
+    /// more than 0 is two lines, less than 0 is none. In doubles it is hardly ever exactly 0. So it is compared with the size of the matrix, as in
+    /// <see cref="IsFlat"/>. With numbers of up to three digits it is 0 or at least 6E-8 of that.
+    /// </para>
+    /// <para>
+    /// One line is always on the border: the smallest change makes two lines or none out of it. Close to the border, two lines with nearly the same
+    /// direction or factor count as one. So a matrix that has been calculated in many steps may get another answer than the exact one would.
+    /// </para>
+    /// </remarks>
+    public OwnDirections OwnDirections()
+    {
+        ((double a, double c), (double b, double d)) = this;
+        (double middle, double half) = ((a + d) / 2, (a - d) / 2);
+        double border = FlatAngle * Size;
+        if (Math.Abs(b) <= border && Math.Abs(c) <= border && Math.Abs(half) <= border)
+        {
+            return new(OwnKind.Every, [new(new Vector2D(1, 0), middle), new(new Vector2D(0, 1), middle)]);
+        }
+
+        double belowTheRoot = half * half + b * c;
+        if (Math.Abs(belowTheRoot) <= border * Size)
+        {
+            return new(OwnKind.One, [new(LineWithout(middle), middle)]);
+        }
+
+        if (belowTheRoot < 0)
+        {
+            return new(OwnKind.None, []);
+        }
+
+        double root = Math.Sqrt(belowTheRoot);
+        (double strong, double weak) = middle < 0 ? (middle - root, middle + root) : (middle + root, middle - root);
+        return new(OwnKind.Two, [new(LineWithout(weak), strong + 0.0), new(LineWithout(strong), weak + 0.0)]); // never -0
+    }
+
+    // Every arrow has a part on each of the two lines. If the matrix minus one factor meets it, the part with this factor disappears, and what is
+    // left lies on the other line. So both columns do, and the longer one says it with fewer rounding errors.
+    private Vector2D LineWithout(double factor)
+    {
+        (Vector2D first, Vector2D second) = (First - new Vector2D(factor, 0), Second - new Vector2D(0, factor));
+        Vector2D along = first.Length >= second.Length ? first : second;
+        Vector2D direction = 1 / along.Length * along;
+        bool isUpright = Math.Abs(direction.X) <= FlatAngle;
+        return isUpright ? new Vector2D(0, 1) : direction.X < 0 ? -direction : direction + Vector2D.Zero;
+    }
 
     /// <summary>Finds the way back: the matrix that undoes this one.</summary>
     /// <returns>False if the plane is flat. Nobody can tell any more where a point came from.</returns>

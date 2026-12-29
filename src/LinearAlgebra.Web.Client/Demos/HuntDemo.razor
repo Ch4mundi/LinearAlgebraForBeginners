@@ -1,0 +1,172 @@
+@* "Which arrows stay on their line?": the visitor drags the arrow v, and w shows what the matrix makes of it. Whenever both lie on one line, this line
+   appears and stays. Then the plane can move, and these lines keep their place. The rules are in Hunt.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="hunt" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: which arrows stay on their line?", "Experiment: Welche Pfeile bleiben auf ihrer Geraden?")">
+    <div id="@PlaneId" class="plane pinned" style="--shape-narrow: 1.28"></div>
+    <div class="controls">
+        <fieldset class="choice pairs">
+            <legend>@Lang.Pick("Which move?", "Welche Bewegung?")</legend>
+            @for (int i = 0; i < Hunt.Moves.Count; i++)
+            {
+                int move = i;
+                <label>
+                    <input type="radio" name="hunt-move" checked="@(_hunt.Chosen == move)" @onchange="() => Set(_hunt.Choose(move))" />
+                    @* The tick takes no room, so nothing jumps when it comes. In the narrowest window it stands on the edge. *@
+                    <span style="white-space: nowrap; margin-right: -1.2em">@Hunt.Moves[move].Name(Lang) @(_hunt.Solved.Contains(move) ? "✓" : "")</span>
+                </label>
+            }
+        </fieldset>
+        <div>
+            <p class="caption">@Caption</p>
+            <MatrixBox Lang="Lang" Label="@Caption" First="a" Second="b" Value="_hunt.Move.Matrix" />
+        </div>
+        <div>
+            <fieldset class="choice" style="column-gap: var(--space-m)">
+                <legend>@Lang.Pick("How many lines through 0 keep their place?", "Wie viele Geraden durch 0 behalten ihren Platz?")</legend>
+                @foreach (OwnKind answer in Hunt.Answers)
+                {
+                    <label>
+                        <input type="radio" name="hunt-answer" checked="@(_hunt.Answer == answer)" @onchange="() => Set(_hunt.Say(answer))" />
+                        @(answer switch
+                        {
+                            OwnKind.None => Lang.Pick("none", "keine"),
+                            OwnKind.One => Lang.Pick("one", "eine"),
+                            OwnKind.Two => Lang.Pick("two", "zwei"),
+                            _ => Lang.Pick("every one", "jede"),
+                        })
+                    </label>
+                }
+            </fieldset>
+            <p class="refused" role="status" style="--lines-hint: 3">@_hunt.Hint(Lang)</p>
+        </div>
+        <div>
+            @* One button that changes its name, and not two of which one is switched off: so the keyboard never loses its place. *@
+            <button type="button" class="run" @onclick="Toggle">@(_hunt.IsMoved ? Lang.Pick("Back to rest", "Zurück zur Ruhe") : Lang.Pick("Move the plane", "Ebene bewegen"))</button>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _hunt.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "hunt-plane";
+
+    // In milliseconds. The browser counts the clicks as well, but on some phones every tap is a first one for it.
+    private const long DoubleClick = 400;
+
+    private Hunt _hunt = Hunt.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _v;
+    private double _share; // how far the plane has come on its way: 0 is at rest, 1 is moved
+    private int _drawnLines;
+    private long _lastClick = -DoubleClick;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Caption => Lang.Pick("The matrix makes w out of v", "Die Matrix macht aus v den Pfeil w");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Hunt.Area, Lang.Pick(
+            "A grid with the arrow v, which you can drag by its tip, and the arrow w, which a matrix makes of it. Lines on which both lie stay on the plane, each with its factor.",
+            "Ein Gitter mit dem Pfeil v, den du an der Spitze ziehen kannst, und dem Pfeil w, den eine Matrix daraus macht. Geraden, auf denen beide liegen, bleiben auf der Ebene, jede mit ihrem Faktor."),
+            LinesApart: 1));
+        Draw(0);
+        _v = _plane.AddHandle(Lang.Pick("tip of v", "Spitze von v"), _hunt.V, Colour.Chalk, Track.Free(Hunt.Snap, Hunt.Limits), v => Set(_hunt.Take(v)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // Every change but the button leaves the plane at rest.
+    private void Set(Hunt hunt)
+    {
+        _motion?.Stop();
+        _hunt = hunt;
+        Draw(0);
+        _v?.MoveTo(hunt.V);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // From wherever the plane is now. The sentence is that of the end all the time. The second click of a double click does not count: it would take
+    // back at once what the first one has begun.
+    private void Toggle()
+    {
+        long now = Environment.TickCount64;
+        bool isDouble = now - _lastClick < DoubleClick;
+        _lastClick = now;
+        if (isDouble)
+        {
+            return;
+        }
+
+        _hunt = _hunt.Toggle();
+        (double from, double to) = (_share, _hunt.IsMoved ? 1 : 0);
+        _motion?.Run(Moves.SecondsForOne * Math.Abs(to - from), share => Draw(share == 1 ? to : from + share * (to - from)));
+    }
+
+    private void Draw(double share)
+    {
+        _share = share;
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // While hunting, there are only the arrows and the lines on the resting grid. The F shows what the plane does: a grid that has made a
+        // quarter turn looks as before.
+        if (share == 0)
+        {
+            Moved.Remove(_plane);
+        }
+        else
+        {
+            Moved.Draw(_plane, _hunt.Move.Way(share));
+        }
+
+        // They have to go first: what is replaced keeps its layer. The arrows do the same.
+        for (int i = 0; i < _drawnLines; i++)
+        {
+            _plane.Remove($"line {i}");
+        }
+
+        _drawnLines = _hunt.Found.Count;
+        foreach ((int i, Vector2D line) in _hunt.Found.Index())
+        {
+            _plane.DrawLine($"line {i}", _hunt.NamePlace(line), line, Colour.First, _hunt.NameOf(Lang, i), Hunt.SideOf(line));
+        }
+
+        _plane.Remove("swing");
+        if (_hunt is { Factor: null } && _hunt.V.Direction is { } direction)
+        {
+            _plane.DrawAngle("swing", Vector2D.Zero, direction, direction + _hunt.Swing, Colour.ChalkSoft, radius: 26);
+        }
+
+        NamedArrow.DrawInTheClear(_plane, new("v", _hunt.V, Colour.Chalk), new("w", _hunt.W, Colour.Result));
+    }
+}

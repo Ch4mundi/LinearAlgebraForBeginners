@@ -47,6 +47,9 @@ public enum LabelAt
     /// <summary>Beside its point, because something else goes on beyond it.</summary>
     Beside,
 
+    /// <summary>Beyond its point if there is room, otherwise around it: where no arrow, no line and no ring crosses it.</summary>
+    Clear,
+
     /// <summary>At its middle, on the left as seen along the arrow: for arrows that begin where others end.</summary>
     Left,
 
@@ -230,7 +233,7 @@ public sealed partial class Plane : IDisposable
 
     private static string NameOf(Grid grid) => grid == Grid.Plane ? "plane" : "none";
 
-    private static string NameOf(LabelAt labelAt) => labelAt switch { LabelAt.Beside => "beside", LabelAt.Left => "left", LabelAt.Right => "right", _ => "beyond" };
+    private static string NameOf(LabelAt labelAt) => labelAt switch { LabelAt.Beside => "beside", LabelAt.Clear => "clear", LabelAt.Left => "left", LabelAt.Right => "right", _ => "beyond" };
 
     // An arrow is nothing but two doubles, so nothing has to be copied.
     private static Span<double> AsDoubles(Span<Vector2D> points) => MemoryMarshal.Cast<Vector2D, double>(points);

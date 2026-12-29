@@ -1,0 +1,11 @@
+@page "/{LangCode:regex(^(en|de)$)}/own-directions"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Arrows that keep their direction", "Pfeile, die ihre Richtung behalten")"
+          Description="@Lang.Pick(
+              "Hunt for the arrows that a matrix only makes longer or shorter, make the same move again and again, and find the golden ratio among rabbits, with three experiments in your browser.",
+              "Such die Pfeile, die eine Matrix nur länger oder kürzer macht, wiederhole dieselbe Bewegung und finde den Goldenen Schnitt bei Kaninchen, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("Arrows that keep their direction", "Pfeile, die ihre Richtung behalten")</h1>
+<Demo Lang="Lang"><HuntDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<ChapterPager Lang="Lang" Slug="own-directions" />

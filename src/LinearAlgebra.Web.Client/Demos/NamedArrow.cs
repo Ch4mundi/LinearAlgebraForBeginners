@@ -20,12 +20,15 @@ public readonly record struct NamedArrow(string Label, Vector2D Place, Colour Co
     /// <remarks>
     /// For one group of arrows on a plane, and always with the same number of arrows. One that needs no name gets the label "".
     /// </remarks>
-    public static void Draw(Plane plane, params ReadOnlySpan<NamedArrow> arrows) => Draw(plane, arrows, areNamesBeside: false);
+    public static void Draw(Plane plane, params ReadOnlySpan<NamedArrow> arrows) => Draw(plane, arrows, null);
 
     /// <summary>The same, for arrows on a line that goes on beyond their points: all names stand beside them, and it does not cross them out.</summary>
-    public static void DrawOnLine(Plane plane, params ReadOnlySpan<NamedArrow> arrows) => Draw(plane, arrows, areNamesBeside: true);
+    public static void DrawOnLine(Plane plane, params ReadOnlySpan<NamedArrow> arrows) => Draw(plane, arrows, LabelAt.Beside);
 
-    private static void Draw(Plane plane, ReadOnlySpan<NamedArrow> arrows, bool areNamesBeside)
+    /// <summary>The same, for arrows that may come close to each other or to a line in every possible way: each name looks for a place where nothing crosses it.</summary>
+    public static void DrawInTheClear(Plane plane, params ReadOnlySpan<NamedArrow> arrows) => Draw(plane, arrows, LabelAt.Clear);
+
+    private static void Draw(Plane plane, ReadOnlySpan<NamedArrow> arrows, LabelAt? labelAt)
     {
         // They have to go first: what is replaced keeps its layer.
         for (int i = 0; i < arrows.Length; i++)
@@ -36,7 +39,7 @@ public readonly record struct NamedArrow(string Label, Vector2D Place, Colour Co
         int count = 0;
         foreach ((string label, bool isBeside, NamedArrow arrow) in Arrange(arrows))
         {
-            plane.DrawArrow($"arrow {count}", Vector2D.Zero, arrow.Place, arrow.Colour, label, arrow.IsFaint, labelAt: isBeside || areNamesBeside ? LabelAt.Beside : LabelAt.Beyond);
+            plane.DrawArrow($"arrow {count}", Vector2D.Zero, arrow.Place, arrow.Colour, label, arrow.IsFaint, labelAt: labelAt ?? (isBeside ? LabelAt.Beside : LabelAt.Beyond));
             count++;
         }
     }

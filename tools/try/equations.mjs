@@ -49,11 +49,11 @@ async function whichPlacesFit(page) {
     const [ring, beginAgain] = [pick('place', 'Ort'), pick('Begin again', 'Von vorn')];
     const [showOne, showBoth] = [pick('Show the line', 'Gerade anzeigen'), pick('Show both lines', 'Beide Geraden anzeigen')];
     const FIRST = [2, 1, 5];
-    // A line is given by two places on it, between which nothing else is in the way. "beside" is where its name stands.
+    // A line is given by two places on it, between which nothing else is in the way. "beside" is where its name stands, and "side" is seen upwards.
     const none = { name: pick('none yet', 'noch keine') };
-    const crossing = { name: 'x + y = 3', numbers: [1, 1, 3], line: [[-2, 5], [1.5, 1.5]], beside: [[2.5, 0.5], [3, 0]] };
+    const crossing = { name: 'x + y = 3', numbers: [1, 1, 3], line: [[-2, 5], [1.5, 1.5]], beside: [[2.5, 0.5], [3, 0]], side: 'right' };
     const same = { name: '4x + 2y = 10', numbers: [4, 2, 10] };
-    const parallel = { name: '4x + 2y = 6', numbers: [4, 2, 6], line: [[-1, 5], [2, -1]], beside: [[2, -1], [2.25, -1.5]] };
+    const parallel = { name: '4x + 2y = 6', numbers: [4, 2, 6], line: [[-1, 5], [2, -1]], beside: [[2, -1], [2.25, -1.5]], side: 'left' };
     const all = [none, crossing, same, parallel];
     const seven = [[0, 5], [0.5, 4], [1, 3], [1.5, 2], [2, 1], [2.5, 0], [3, -1]];
 
@@ -69,11 +69,19 @@ async function whichPlacesFit(page) {
         await page.expect(`${when}: the ring`, demo.ring(ring), { place, says: way(page, place), colour: 'chalk' });
         await page.expect(`${when}: the first line`, demo.hasLine('chalk', [0, 5], [2, 1]), hasFirst);
         await page.expect(`${when}: the name of the first line alone`, demo.hasName(onPlane(page, 1), 'chalk', [0.5, 4], [0, 5]), hasFirst && !areSame);
+        if (hasFirst) {
+            const name = areSame ? pick('equations 1 and 2', 'Gleichungen 1 und 2') : onPlane(page, 1);
+            await page.expect(`${when}: the side of the first line on which its name stands`, demo.sideOfName(name, 'chalk', [0.5, 4], [0, 5]), 'right');
+        }
         await page.expect(`${when}: one name for both lines`, demo.hasName(pick('equations 1 and 2', 'Gleichungen 1 und 2'), 'chalk', [0.5, 4], [0, 5]), areSame);
         for (const other of [crossing, parallel]) {
             const isThere = hasSecond && other === second;
             await page.expect(`${when}: the line of ${other.name}`, demo.hasLine('result', ...other.line), isThere);
             await page.expect(`${when}: the name of ${other.name}`, demo.hasName(onPlane(page, 2), 'result', ...other.beside), isThere);
+            if (isThere) {
+                // Its other side is towards the first line, whose name could stand there.
+                await page.expect(`${when}: the side of ${other.name} on which its name stands`, demo.sideOfName(onPlane(page, 2), 'result', ...[...other.beside].reverse()), other.side);
+            }
         }
         await page.expect(`${when}: the second line on the first one`, demo.hasLine('result', [0, 5], [3, -1]), areSame);
         for (const other of seven) {
@@ -81,6 +89,10 @@ async function whichPlacesFit(page) {
             // Not quite in the middle of a dot, because a line goes through it. Its inner part has the colour of the second equation if it fits that, too.
             const aside = page.isPhone ? 0.055 : 0.035;
             await page.expect(`${when}: a dot at ${placeOf(page, other)}`, demo.has(isSecond ? 'result' : 'chalk', plus(other, [aside, aside]), 0), isFound(other));
+            // Its rim stays white: these places are at a right angle to the first line, half way between the edges of both dots.
+            for (const [right, down] of [[4.8, -2.4], [-4.8, 2.4]]) {
+                await page.expect(`${when}: the white rim of the dot at ${placeOf(page, other)}`, demo.hasBeside('chalk', other, [right, down]), isFound(other));
+            }
         }
         for (const choice of all) {
             await page.expect(`${when}: "${choice.name}" is chosen`, demo.isChosen(choice.name), choice === second);

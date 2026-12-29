@@ -184,16 +184,21 @@ class Page {
         await this.ask('frames', 2);
     }
 
+    /** Lets so many milliseconds pass on the clock of the page, on which its movements run. For looking or acting in the middle of one. */
+    async pause(milliseconds) {
+        await this.ask('pause', milliseconds);
+    }
+
     /** Clicks, or taps with a finger, and waits until the page has heard of it: a phone makes a click out of a tap only a little later. */
-    async click([x, y], what, event = 'click') {
+    async click([x, y], what, event = 'click', count = 1) {
         const before = await this.ask('heard', event);
         if (this.isPhone) {
             await this.touch('touchStart', [x, y]);
             await this.touch('touchEnd');
         } else {
             await this.mouse('mouseMoved', [x, y]);
-            await this.mouse('mousePressed', [x, y]);
-            await this.mouse('mouseReleased', [x, y]);
+            await this.mouse('mousePressed', [x, y], true, count);
+            await this.mouse('mouseReleased', [x, y], true, count);
         }
         if (await this.wait(() => this.ask('heard', event), count => count !== before) === before) {
             throw new Error(`${what} does not react to a ${this.isPhone ? 'finger' : 'click'}`);
@@ -201,8 +206,8 @@ class Page {
         await this.settle();
     }
 
-    async mouse(type, [x, y], isHeld = type !== 'mouseMoved') {
-        await this.#send('Input.dispatchMouseEvent', { type, x, y, button: isHeld ? 'left' : 'none', buttons: isHeld && type !== 'mouseReleased' ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 });
+    async mouse(type, [x, y], isHeld = type !== 'mouseMoved', count = 1) {
+        await this.#send('Input.dispatchMouseEvent', { type, x, y, button: isHeld ? 'left' : 'none', buttons: isHeld && type !== 'mouseReleased' ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : count });
     }
 
     async touch(type, ...points) {
@@ -319,6 +324,13 @@ class Experiment {
 
     async press(button) {
         await this.#page.click(await this.#ask('spot', 'button', button), `the button "${button}"`);
+    }
+
+    /** As people do who are used to double clicks: twice at the same place, as fast as a hand can. What the button is called after the first time does not matter. */
+    async pressTwice(button) {
+        const spot = await this.#ask('spot', 'button', button);
+        await this.#page.click(spot, `the button "${button}"`, 'click', 1);
+        await this.#page.click(spot, `the button "${button}" the second time`, 'click', 2);
     }
 
     /** One of several choices, by its name. If two questions have the same answers, by both: "First: turn". */
@@ -457,6 +469,24 @@ class Experiment {
     /** Whether a name in this colour stands beside the arrow between two places, or beside a single place, and no other name lies on it. */
     hasName(label, colour, from, to = from) {
         return this.#ask('hasName', label, colour, from, to);
+    }
+
+    /**
+     * On which side of the line from one place to another a name stands: "left" or "right", as seen along the line. Undefined if there is no such name.
+     * hasName only says that it is close to the line.
+     */
+    sideOfName(label, colour, from, to) {
+        return this.#ask('sideOfName', label, colour, from, to);
+    }
+
+    /** The names on the board that can hardly be read, because a ring, another name or one of these arrows lies on them. Each arrow is a pair of places. */
+    crossedOut(...arrows) {
+        return this.#ask('crossedOut', arrows);
+    }
+
+    /** Whether there is this colour so many pixels to the right of a place and below it, and exactly there. For what is drawn around a dot. */
+    hasBeside(colour, place, [right, down]) {
+        return this.#ask('hasBeside', colour, place, [right, down]);
     }
 
     /** Whether the goal at this place looks as if it had been reached: then its ring is filled with a paler shade of its colour. */
@@ -698,6 +728,18 @@ function eyes() {
         }
         return longest;
     };
+    /** What is written on the canvas now, a colour as it is noted there, and a function that says where a place of the plane is on it, in pixels. */
+    const namesOn = async (name, colour) => {
+        const { scale, left, top, plane } = await layout(name);
+        const canvas = plane.querySelector('canvas');
+        const box = canvas.getBoundingClientRect();
+        return {
+            canvas,
+            names: written.get(canvas) ?? [],
+            wanted: getComputedStyle(plane).getPropertyValue(`--${colour}`).trim().toLowerCase(),
+            onCanvas: place => toPixels(place, { scale, left: left - box.left, top: top - box.top }),
+        };
+    };
     const shares = (first, last, count) => Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
 
     return {
@@ -712,6 +754,11 @@ function eyes() {
         },
         frames: async count => {
             for (let i = 0; i < count; i++) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+            }
+        },
+        pause: async milliseconds => {
+            for (const start = performance.now(); performance.now() - start < milliseconds;) {
                 await new Promise(resolve => requestAnimationFrame(resolve));
             }
         },
@@ -874,6 +921,7 @@ function eyes() {
         text: (name, selector) => clean((demoOf(name).querySelector(selector) ?? stop(`${name}: there is no ${selector}`)).innerText),
 
         has: async (name, colour, place, reach) => (await look(name, colour)).has(place, reach),
+        hasBeside: async (name, colour, place, aside) => (await look(name, colour)).has(place, 0, aside),
         hasArrow: async (name, colour, from, to) => {
             const { has, scale } = await look(name, colour);
             const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
@@ -934,14 +982,27 @@ function eyes() {
             return [[first, second], [second, first]].every(([along, next]) =>
                 [-2, -1, 1, 2].every(count => isStreet(times(count, next), along)) && [-1.5, -0.5, 0.5, 1.5].every(count => isEmpty(times(count, next), along)));
         },
-        hasName: async (name, label, colour, from, to) => {
-            const { scale, left, top, plane } = await layout(name);
-            const canvas = plane.querySelector('canvas');
+        sideOfName: async (name, label, colour, from, to) => {
+            const { names, wanted, onCanvas } = await namesOn(name, colour);
+            const [[x1, y1], [x2, y2]] = [from, to].map(onCanvas);
+            const sides = names.filter(one => one.text === label && one.colour === wanted).map(({ at: [x, y] }) => (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) < 0 ? 'left' : 'right');
+            return sides.length === 1 ? sides[0] : undefined;
+        },
+        crossedOut: async (name, arrows) => {
+            const { names, onCanvas, canvas } = await namesOn(name);
             const box = canvas.getBoundingClientRect();
-            const wanted = getComputedStyle(plane).getPropertyValue(`--${colour}`).trim().toLowerCase();
-            const way = shares(0, 1, 40).map(share => toPixels(along(from, to, share), { scale, left: left - box.left, top: top - box.top }));
+            const ring = 11; // pixels from its middle to its edge
+            const rings = kinds.ring(demoOf(name)).map(([, element]) => middleOf(element)).map(([x, y]) => [x - box.left, y - box.top]);
+            const distance = ({ at, reach }, place) => Math.hypot(...[0, 1].map(k => Math.max(0, Math.abs(at[k] - place[k]) - reach[k])));
+            const areNames = names.filter(({ text }) => text !== '' && !/^\u2212?[\d.,]+$/.test(text)); // the others are the numbers of the axes
+            return areNames.filter((one, i) => rings.some(place => distance(one, place) < ring)
+                || arrows.some(([from, to]) => shares(0, 1, 200).some(share => distance(one, onCanvas(along(from, to, share))) < 1))
+                || areNames.some((other, j) => i !== j && [0, 1].every(k => Math.abs(one.at[k] - other.at[k]) < one.reach[k] + other.reach[k]))).map(({ text }) => text);
+        },
+        hasName: async (name, label, colour, from, to) => {
+            const { names: all, wanted, onCanvas } = await namesOn(name, colour);
+            const way = shares(0, 1, 40).map(share => onCanvas(along(from, to, share)));
             const near = 30; // pixels from its edge: a name has to give way to rings and to other names
-            const all = written.get(canvas) ?? [];
             const isCovered = (one, i) => all.slice(i + 1).some(other => [0, 1].every(k => Math.abs(one.at[k] - other.at[k]) < one.reach[k] + other.reach[k]));
             return all.some((one, i) => one.text === label && one.colour === wanted && !isCovered(one, i)
                 && way.some(place => Math.hypot(...[0, 1].map(k => Math.max(0, Math.abs(one.at[k] - place[k]) - one.reach[k]))) < near));

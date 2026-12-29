@@ -33,6 +33,9 @@ const EDGE = 4; // so far names and numbers stay away from the edge
 const NAME_BORDER = 9; // wide enough to close the gaps between "a", "+" and "b", where a line would look like a minus sign
 const NUMBER_BORDER = 4;
 const PATH_BORDER = 3; // the dark edge of a path on a picture, on both sides together
+const CLEAR = 2; // so many pixels at least are between a name "in the clear" and everything else
+const RING_RADIUS = 12; // of a handle, as in app.css
+const WAYS_ASIDE = [0, 30, -30, 60, -60, 90, -90, 120, -120]; // in degrees, where such a name looks for room around the point of its arrow
 const STEEP = 0.4; // an arrow with less than this share of its length to the side is close to the upright axis
 
 // Whole numbers get lines if these are between so many pixels apart. Otherwise other round steps are used.
@@ -63,7 +66,7 @@ export function create(id, description, locale, xMin, yMin, xMax, yMax, grid, li
 }
 
 /**
- * The label stands "beyond" the point of the arrow or "beside" it, or at its middle: on its "left" or "right", seen along the arrow. A
+ * The label stands "beyond" the point of the arrow, "beside" it or "clear" of everything else around it, or at its middle: on its "left" or "right", seen along the arrow. A
  * broad arrow can still be seen when another one lies on it.
  */
 export function updateArrow(id, name, fromX, fromY, toX, toY, colour, label, labelAt, isFaint, isBroad) {
@@ -830,11 +833,36 @@ class Plane {
         const [oneSide, otherSide] = [middleOf(side), middleOf(side.map(part => -part))];
         const isFree = ([x, y]) => names.every(name =>
             Math.abs(x - name.x) > halfWidth + name.halfWidth + EDGE || Math.abs(y - name.y) > halfHeight + name.halfHeight);
-        const atPoint = labelAt === 'beside' ? [oneSide, otherSide, beyond] : [beyond, oneSide, otherSide];
+        const atPoint = labelAt === 'beside' ? [oneSide, otherSide, beyond]
+            : labelAt === 'clear' ? this.#placesInTheClear([beyond, ...WAYS_ASIDE.slice(1).map(degrees => middleOf(turned([right, down], degrees)))], [halfWidth, halfHeight], place)
+            : [beyond, oneSide, otherSide];
         const wanted = middle ? [[keep(middle[0], halfWidth, width), keep(middle[1], halfHeight, height)], ...atPoint] : atPoint;
         const [x, y] = wanted.find(isFree) ?? wanted[0];
         names.push({ x, y, halfWidth, halfHeight });
         this.#write(label, x - halfWidth, y, colour, NAME_BORDER);
+    }
+
+    /** Of these places for a name, those where neither an arrow, a line nor a ring crosses it. Between too many lines, those without arrows and rings. */
+    #placesInTheClear(all, [halfWidth, halfHeight], place) {
+        const items = [...this.#items.values()];
+        const arrows = items.filter(({ kind }) => kind === 'arrow').map(({ from, to }) => [place(from), place(to)]);
+        const lines = items.filter(({ kind }) => kind === 'line').map(({ at: [x, y], direction: [right, up] }) => [-1, 1].map(end => place([x + end * 100 * right, y + end * 100 * up])));
+        const rings = [...this.#handles.values()].map(({ at }) => place(at));
+        const distance = ([x, y], [toRight, down]) => Math.hypot(Math.max(0, Math.abs(toRight - x) - halfWidth), Math.max(0, Math.abs(down - y) - halfHeight));
+        const withRoom = ways => all.filter(middle => rings.every(ring => distance(middle, ring) >= RING_RADIUS + CLEAR) && ways.every(way => {
+            // The part of the way that is close enough to touch the name, in steps of two pixels.
+            const [[x1, y1], [x2, y2]] = way;
+            const length = Math.hypot(x2 - x1, y2 - y1);
+            const nearest = length === 0 ? 0 : ((middle[0] - x1) * (x2 - x1) + (middle[1] - y1) * (y2 - y1)) / length;
+            const reach = halfWidth + halfHeight + CLEAR;
+            for (let along = Math.max(0, nearest - reach); along <= Math.min(length, nearest + reach); along += 2) {
+                if (distance(middle, [x1 + along / length * (x2 - x1), y1 + along / length * (y2 - y1)]) < CLEAR) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+        return [withRoom([...arrows, ...lines]), withRoom(arrows), all].find(places => places.length > 0);
     }
 
     #setFont(size, weight) {
@@ -880,6 +908,11 @@ class Plane {
         context.lineTo(backX + down * side, backY - right * side);
         context.fill();
     }
+}
+
+function turned([right, down], degrees) {
+    const [cos, sin] = [Math.cos(degrees * Math.PI / 180), Math.sin(degrees * Math.PI / 180)];
+    return [right * cos - down * sin, right * sin + down * cos];
 }
 
 /** How far the lines along one side of a moved square are from each other in pixels, and which of them are drawn: every 1st, 2nd, 5th, ... */

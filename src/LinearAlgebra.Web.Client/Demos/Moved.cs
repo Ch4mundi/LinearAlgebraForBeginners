@@ -15,11 +15,7 @@ public static class Moved
     /// <param name="outline">Another matrix. Dashed outlines show where it takes the square and the F. They lie below everything else.</param>
     public static void Draw(Plane plane, Matrix2D matrix, Matrix2D? outline = null)
     {
-        // They have to go first: what is replaced keeps its layer.
-        foreach (string name in (string[])["outline of the square", "outline of the figure", "grid", "square", "figure"])
-        {
-            plane.Remove(name);
-        }
+        Remove(plane); // what is replaced keeps its layer
 
         if (outline is { } other)
         {
@@ -30,5 +26,14 @@ public static class Moved
         plane.DrawMovedGrid("grid", matrix);
         plane.DrawShape("square", Square(matrix), Colour.Result);
         plane.DrawShape("figure", Figure.Moved(matrix, Figure.F), Colour.Chalk);
+    }
+
+    /// <summary>Removes all of it, for a plane that only shows it while it moves.</summary>
+    public static void Remove(Plane plane)
+    {
+        foreach (string name in (string[])["outline of the square", "outline of the figure", "grid", "square", "figure"])
+        {
+            plane.Remove(name);
+        }
     }
 }

@@ -1,0 +1,64 @@
+.note {
+    color: var(--chalk-soft);
+    font-size: var(--text-s);
+    line-height: 1.4;
+}
+
+/* The table is higher than the plane. In a wide window, the note uses the place that is left below the plane. */
+@media (min-width: 64rem) {
+    .experiment {
+        grid-template-rows: auto 1fr auto;
+    }
+
+    .controls {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+}
+
+.starts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-m);
+}
+
+/* The numbers stand on the right, so that their digits line up. */
+table {
+    width: 100%;
+    max-width: 24rem;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+th, td {
+    height: 1.5rem;
+    padding: 0 0 0 var(--space-s);
+    text-align: right;
+}
+
+thead th {
+    border-bottom: 2px solid var(--chalk-soft);
+    font-size: var(--text-s);
+    line-height: 1.3;
+    vertical-align: bottom;
+}
+
+tbody th {
+    color: var(--chalk-soft);
+    font-weight: 400;
+}
+
+.now > * {
+    color: var(--result);
+    font-weight: 600;
+}
+
+@media (max-width: 22rem) {
+    th, td {
+        padding-left: var(--space-xs);
+    }
+
+    thead th {
+        font-size: 0.75rem;
+    }
+}

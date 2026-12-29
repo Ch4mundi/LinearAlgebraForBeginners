@@ -419,6 +419,11 @@ class Experiment {
         return this.#ask('text', selector);
     }
 
+    /** What stands in the table of the experiment, row by row, without its head. */
+    table() {
+        return this.#ask('table');
+    }
+
     /** Whether a button cannot be pressed at the moment. */
     isOff(button) {
         return this.#ask('isOff', button);
@@ -897,6 +902,7 @@ function eyes() {
         },
         slider: (name, slider) => clean(find(name, 'slider', slider).ariaValueText),
         box: (name, word) => clean(find(name, 'box', word).ariaLabel),
+        table: name => [...demoOf(name).querySelectorAll('tbody tr')].map(row => [...row.cells].map(cell => clean(cell.textContent))),
         isChosen: (name, choice) => find(name, 'choice', choice).checked,
         sentence: name => clean(demoOf(name).querySelector('.reading').innerText),
         squares: (name, picture) => {

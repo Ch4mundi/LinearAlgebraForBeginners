@@ -1,0 +1,158 @@
+@* "Rabbits": how many pairs there are month by month, in a table, and beside it the direction of the arrow (adults, young). The rules are in Rabbits.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="rabbits" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: rabbits", "Experiment: Kaninchen")">
+    <div id="@PlaneId" class="plane pinned" style="--shape-narrow: 1.5"></div>
+    <p class="note">@Lang.Pick("The arrow shows only the direction, so it is always equally long.", "Der Pfeil zeigt nur die Richtung, deshalb ist er immer gleich lang.")</p>
+    <div class="controls">
+        <div>
+            <p class="caption">@Lang.Pick("Pairs at the beginning", "Paare am Anfang")</p>
+            <div class="starts">
+                <Slider Lang="Lang" Label="@Lang.Pick("Adults", "Erwachsene")" Min="0" Max="Rabbits.Most" Value="_rabbits.Adults"
+                        ValueChanged="adults => Set(_rabbits.Begin((int)adults, _rabbits.Young))" />
+                <Slider Lang="Lang" Label="@Lang.Pick("Young", "Junge")" Min="0" Max="Rabbits.Most" Value="_rabbits.Young"
+                        ValueChanged="young => Set(_rabbits.Begin(_rabbits.Adults, (int)young))" />
+            </div>
+        </div>
+        <div class="presets">
+            <button type="button" class="run" disabled="@(!_rabbits.CanGoOn)" @onclick="Wait">@Lang.Pick("One month later", "Einen Monat später")</button>
+            <button type="button" class="quiet" disabled="@(_rabbits.Month == 0)" @onclick="() => Set(_rabbits.BeginAgain())">@Lang.Pick("Begin again", "Von vorn")</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">@Lang.Pick("Month", "Monat")</th>
+                    <th scope="col">@Lang.Pick("Adults", "Erwachsene")</th>
+                    <th scope="col">@Lang.Pick("Young", "Junge")</th>
+                    <th scope="col">@Lang.Pick("Adults / young", "Erwachsene : Junge")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @* All months from the beginning, so that nothing jumps when they are filled. *@
+                @for (int i = 0; i <= Rabbits.LastMonth; i++)
+                {
+                    int month = i;
+                    <tr class="@(month == _rabbits.Month ? "now" : "")">
+                        <th scope="row">@month</th>
+                        @if (month <= _rabbits.Month)
+                        {
+                            <td>@Write.Number(Lang, Pairs[month].X)</td>
+                            <td>@Write.Number(Lang, Pairs[month].Y)</td>
+                            <td>@Rabbits.WriteQuotient(Lang, Pairs[month])</td>
+                        }
+                        else
+                        {
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 7">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _rabbits.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "rabbits-plane";
+    private const double Seconds = 0.6; // for one month
+    private const double Length = 3; // of every arrow
+
+    private static readonly OwnLine s_line = Rabbits.Matrix.OwnDirections().Lines[0];
+
+    private Rabbits _rabbits = Rabbits.Beginning;
+    private double _shown = Rabbits.Beginning.Now.Direction ?? 0; // where the arrow points, also on its way
+    private Plane? _plane;
+    private Motion? _motion;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private IReadOnlyList<Vector2D> Pairs => _rabbits.Pairs;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, new Area(-1, -0.9, 4.4, 3.5), Lang.Pick(
+            "Two axes, adult pairs to the right and young pairs up, and an arrow that shows the direction of both numbers. The directions of the months before stay there as thin lines.",
+            "Zwei Achsen, erwachsene Paare nach rechts und junge Paare nach oben, und ein Pfeil, der die Richtung beider Zahlen zeigt. Die Richtungen der Monate davor bleiben als dünne Linien stehen."),
+            Grid.None));
+        _plane.DrawArrow("adults", Vector2D.Zero, new Vector2D(4.3, 0), Colour.ChalkSoft, Lang.Pick("adults", "Erwachsene"), labelAt: LabelAt.Right);
+        _plane.DrawArrow("young", Vector2D.Zero, new Vector2D(0, 3.4), Colour.ChalkSoft, Lang.Pick("young", "Junge"), labelAt: LabelAt.Left);
+        Draw(_shown);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // Without a movement: a movement that has not ended yet is over.
+    private void Set(Rabbits rabbits)
+    {
+        _motion?.Stop();
+        _rabbits = rabbits;
+        Draw(rabbits.Now.Direction ?? 0);
+    }
+
+    // From wherever the arrow is now, so it does not jump if somebody presses the button faster than it moves. Every press counts.
+    private void Wait()
+    {
+        _rabbits = _rabbits.Wait();
+        (double from, double to) = (_shown, _rabbits.Now.Direction ?? 0);
+        _motion?.Run(Seconds, share => Draw(share == 1 ? to : from + share * (to - from)));
+    }
+
+    private void Draw(double shown)
+    {
+        _shown = shown;
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // What is replaced keeps its layer, so everything goes first.
+        for (int i = 0; i < Rabbits.LastMonth; i++)
+        {
+            _plane.Remove($"month {i}");
+        }
+
+        _plane.Remove("line");
+        _plane.Remove("now");
+        foreach ((int i, Vector2D pairs) in Pairs.SkipLast(1).Index())
+        {
+            _plane.DrawPath($"month {i}", [Vector2D.Zero, Vector2D.At(pairs.Direction ?? 0, Length)], Colour.ChalkSoft, thickness: 1.5);
+        }
+
+        if (_rabbits.IsSettled)
+        {
+            _plane.DrawLine("line", 4 * s_line.Direction, s_line.Direction, Colour.First, Lang.Pick("times 1.618", "mal 1,618"), LabelAt.Left);
+        }
+
+        if (_rabbits.Now != Vector2D.Zero)
+        {
+            _plane.DrawArrow("now", Vector2D.Zero, Vector2D.At(shown, Length), Colour.Result);
+        }
+    }
+}

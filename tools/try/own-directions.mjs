@@ -2,13 +2,16 @@
 //
 //   node tools/try/own-directions.mjs http://localhost:5495/LinearAlgebra
 
-import { F, moved, placeOf, way, written, ZERO } from './matrices.mjs';
+import { F, moved, placeOf, plus, times, way, written, ZERO } from './matrices.mjs';
 import { tryPage } from './try.mjs';
 
 const LONGER_THAN_A_DOUBLE_CLICK = 450; // milliseconds
+const DASH = '\u2011'; // one that does not let a new line begin
 
 await tryPage('own-directions', async page => {
     await whichStay(page);
+    await againAndAgain(page);
+    await rabbits(page);
     await page.leave();
 });
 
@@ -315,4 +318,342 @@ async function whichStay(page) {
     isMoved = true;
     await page.expect('a double click', () => demo.isAtRest(), true);
     await expectAll('after a double click');
+}
+
+async function againAndAgain(page) {
+    const { pick } = page;
+    const demo = page.experiment('again');
+    const [ring, more, beginAgain, showParts] = [pick('tip of v', 'Spitze von v'), pick('Once more', 'Noch einmal'), pick('Begin again', 'Von vorn'), pick('Show the two parts', 'Zeig die zwei Teile')];
+    const [grows, shrinks] = [pick('times 1.5', 'mal 1,5'), pick('times ½', 'mal ½')];
+    const [growing, shrinking] = [pick(`the line “${grows}”`, `der Geraden „${grows}“`), pick(`the line “${shrinks}”`, `der Geraden „${shrinks}“`)];
+    const matrix = [[1, 0.5], [0.5, 1]];
+
+    let [v, count, areParts] = [[1, -0.5], 0, false];
+    const endAfter = steps => Array.from({ length: steps }).reduce(end => moved(matrix, end), v);
+    const partAlongGrowing = ([x, y]) => [(x + y) / 2, (x + y) / 2];
+    const isTooFar = ([x, y]) => Math.abs(x) > 4 || Math.abs(y) > 3.5;
+    const canGoOn = () => !isSamePlace(v, ZERO) && count < 6 && !isTooFar(endAfter(count + 1));
+    const rounded = number => Math.sign(number) * Math.round(Math.abs(number) * 100 + 1e-9) / 100;
+
+    const sentence = () => {
+        if (isSamePlace(v, ZERO)) {
+            return pick('Now v has no length. 0 keeps its place in every move, so nothing happens here.', 'Jetzt hat v keine Länge. 0 behält bei jeder Bewegung seinen Platz, also passiert hier nichts.');
+        }
+        const w = endAfter(count);
+        const beside = Math.atan2(Math.abs(w[0] - w[1]), Math.abs(w[0] + w[1])) * 180 / Math.PI;
+        const size = beside < 1 ? pick('less than 1°', 'weniger als 1°') : `${Math.abs(beside - Math.round(beside)) < 1e-9 ? '' : pick('about ', 'etwa ')}${Math.round(beside)}°`;
+        const angle = pick(`Angle to ${growing}: ${size}.`, `Winkel zur Geraden „${grows}“: ${size}.`);
+        const [isOnGrowing, isOnShrinking] = [w[0] === w[1], w[0] === -w[1]];
+        if (count === 0) {
+            const start = pick(`v leads to ${placeOf(page, v)}`, `v führt zu ${placeOf(page, v)}`);
+            return isOnGrowing || isOnShrinking
+                ? `${start}${pick(' and lies on ', ' und liegt auf ')}${isOnGrowing ? growing : shrinking}.${areParts ? pick(' So it has no part along the other line.', ' Also hat v keinen Teil entlang der anderen Geraden.') : ''}`
+                : `${start}. ${angle}${areParts ? pick(' v is made of two parts, one along each line.', ' v besteht aus zwei Teilen, einem entlang jeder Geraden.') : ''}`;
+        }
+        const shown = w.map(rounded);
+        const about = isSamePlace(shown, w) ? '' : pick('about ', 'etwa ');
+        const end = pick(`After ${count} ${count === 1 ? 'move' : 'moves'}, w leads to ${about}${placeOf(page, shown)}.`, `Nach ${count} ${count === 1 ? 'Bewegung' : 'Bewegungen'} führt w zu ${about}${placeOf(page, shown)}.`);
+        return isOnGrowing ? `${end} ${pick(`It stays on ${growing} and gets longer each time.`, `Es bleibt auf ${growing} und wird jedes Mal länger.`)}`
+            : isOnShrinking ? `${end} ${pick(`It stays on ${shrinking} and only gets shorter. v had no part along the other line, so nothing grows.`, `Es bleibt auf ${shrinking} und wird nur kürzer. v hatte keinen Teil entlang der anderen Geraden, also wächst nichts.`)}`
+            : !canGoOn() ? `${end} ${angle} ${pick('Hardly anything is left of the part along the other line.', 'Vom Teil entlang der anderen Geraden ist kaum noch etwas da.')}`
+            : areParts ? `${end} ${angle} ${pick('Each move makes one part 1.5 times as long and the other half as long.', `Jede Bewegung macht einen Teil 1,5${DASH}mal so lang und den anderen halb so lang.`)}`
+            : `${end} ${angle}`;
+    };
+
+    /** Everything that follows from the state above. The dots have to be those of the steps until now, and "gone" are places where there must be none any more. */
+    const expectAll = async (when, ...gone) => {
+        const w = endAfter(count);
+        const arrow = count === 0 ? 'chalk' : 'result';
+        await page.expect(`${when}: the sentence`, demo.sentence(), sentence());
+        await page.expect(`${when}: the ring`, demo.ring(ring), { place: v, says: way(page, v), colour: 'chalk' });
+        await page.expect(`${when}: the switch`, demo.isChosen(showParts), areParts);
+        await page.expect(`${when}: the matrix`, demo.numbersIn(`${pick('The same matrix every time', 'Jedes Mal dieselbe Matrix')}. a`), matrix.flat().map(number => written(page, number)));
+        await page.expect(`${when}: whether the buttons are off`, await Promise.all([more, beginAgain].map(button => demo.isOff(button))), [!canGoOn(), count === 0]);
+        await page.expect(`${when}: the hint`, demo.text('.refused'), canGoOn() || isSamePlace(v, ZERO) ? ''
+            : count === 6 ? pick('Six moves are enough to see it.', 'Sechs Bewegungen genügen, um es zu sehen.') : pick('The next arrow does not fit into the picture.', 'Der nächste Pfeil passt nicht mehr ins Bild.'));
+
+        const length = Math.hypot(...w);
+        if (length > 0.4) {
+            await demo.expectArrow(arrow, ZERO, w);
+            await demo.expectName(count === 0 ? 'v' : 'w', arrow, w);
+        }
+        if (count > 0 && !areOnOneLine(v, w)) {
+            await demo.expectArrow('chalk', ZERO, v);
+        } else if (length < Math.hypot(...v)) {
+            await demo.expectLine('chalk', w, v); // the shorter arrow w lies on it
+        }
+        for (let steps = 1; steps < count; steps++) {
+            await page.expect(`${when}: the dot after ${steps} of the moves`, demo.has('result', endAfter(steps)), true);
+        }
+        for (const place of gone) {
+            await page.expect(`${when}: a dot of before at ${placeOf(page, place.map(rounded))}`, demo.has('result', place), false);
+        }
+
+        // Both lines with their names, the one with the factor 1.5 at the end where the arrow does not go
+        for (const [along, name] of [[[1, 1], grows], [[1, -1], shrinks]]) {
+            const isThere = [await demo.hasLine('first', times(3.2, along), times(3.7, along)), await demo.hasLine('first', times(-3.2, along), times(-3.7, along))];
+            await page.expect(`${when}: the line "${name}"`, isThere, [true, true]);
+        }
+        const nameOfGrowing = times(partAlongGrowing(w)[0] > 0 ? -1.7 : 1.7, [1, 1]);
+        await demo.expectName(grows, 'first', nameOfGrowing);
+        await page.expect(`${when}: the side of "${grows}"`, demo.sideOfName(grows, 'first', ZERO, [1, 1]), nameOfGrowing[0] < 0 ? 'left' : 'right');
+        await page.expect(`${when}: the side of "${shrinks}"`, demo.sideOfName(shrinks, 'first', ZERO, [1, -1]), 'left');
+        await demo.expectName(shrinks, 'first', [1.7, -1.7]);
+        await page.expect(`${when}: names that something lies on`, demo.crossedOut([ZERO, v], [ZERO, w], [[-9, -9], [9, 9]], [[-9, 9], [9, -9]]), []);
+
+        // One part along each line, dashed. Together they lead to the end of the arrow. Those that are too short, or below the arrow itself, cannot be seen.
+        const corner = partAlongGrowing(w);
+        const rest = plus(w, times(-1, corner));
+        if (Math.hypot(...rest) > 0.6 && Math.hypot(...corner) > 0.3) {
+            await page.expect(`${when}: the part from the corner to the end`, demo.hasLine(arrow, plus(corner, times(0.1, rest)), plus(corner, times(0.6, rest))), areParts);
+            if (areParts) {
+                await page.expect(`${when}: the part from the corner is dashed`, demo.isDashed(arrow, corner, w), true);
+                await page.expect(`${when}: the part from 0 to the corner`, demo.hasLine(arrow, times(0.4, corner), corner), true);
+            }
+        }
+    };
+    const once = async () => {
+        await demo.press(more);
+        count++;
+    };
+    const comeToRest = when => page.expect(`${when}: comes to rest`, () => demo.isAtRest(), true);
+    const isStillAtRest = when => page.expect(`${when}: nothing goes on`, demo.isAtRest(), true);
+
+    // To the end, with the two parts and without them
+    await expectAll('again, at the beginning');
+    await demo.choose(showParts);
+    areParts = true;
+    await expectAll('again, two parts');
+    await once();
+    await expectAll('again, one move');
+    await once();
+    await once();
+    await comeToRest('again, three moves');
+    await expectAll('again, three moves');
+    await demo.choose(showParts);
+    areParts = false;
+    await once();
+    await once();
+    await once();
+    await comeToRest('again, six moves');
+    await expectAll('again, six moves');
+    await demo.choose(showParts);
+    areParts = true;
+    const dots = [2, 3, 5].map(endAfter);
+    await demo.press(beginAgain);
+    count = 0;
+    await expectAll('again, from the beginning', ...dots);
+
+    // An arrow that never turns to the strong line
+    await demo.drag(ring, [1, -1]);
+    v = [1, -1];
+    await expectAll('again, the exception');
+    await once();
+    await comeToRest('again, the exception after a move');
+    await expectAll('again, the exception after a move');
+    await once();
+    await comeToRest('again, the exception after two moves');
+    await expectAll('again, the exception after two moves');
+
+    // In the middle of a movement: another arrow, back to the beginning, the switch, one move more. A double click means two moves, and never the beginning.
+    const MIDDLE = 250;
+    await demo.keys(ring, 'ArrowUp', 2);
+    [v, count] = [[1, 0], 0];
+    await once();
+    await once();
+    await page.pause(MIDDLE);
+    const lastDot = endAfter(1);
+    await demo.keys(ring, 'ArrowUp', 2);
+    [v, count] = [[1, 1], 0];
+    await isStillAtRest('again, the ring in the middle of a move');
+    await expectAll('again, the ring in the middle of a move', lastDot);
+    await once();
+    await page.pause(MIDDLE);
+    await demo.press(beginAgain);
+    count = 0;
+    await isStillAtRest('again, the beginning in the middle of a move');
+    await expectAll('again, the beginning in the middle of a move');
+    await demo.keys(ring, 'ArrowLeft', 2);
+    v = [0, 1];
+    await once();
+    await page.pause(MIDDLE);
+    await demo.choose(showParts);
+    areParts = false;
+    await isStillAtRest('again, the switch in the middle of a move');
+    await expectAll('again, the switch in the middle of a move');
+    await demo.pressTwice(more);
+    count += 2;
+    await comeToRest('again, a double click');
+    await expectAll('again, a double click');
+    await once();
+    await comeToRest('again, no room for another arrow');
+    await expectAll('again, no room for another arrow');
+
+    // Without a length
+    await demo.keys(ring, 'ArrowDown', 2);
+    [v, count] = [ZERO, 0];
+    await expectAll('again, without a length');
+
+    // With the keyboard only
+    await demo.keys(ring, 'ArrowLeft');
+    await demo.keys(ring, 'ArrowDown', 2);
+    v = [-0.5, -1];
+    await page.key('Tab');
+    await page.expect('after the ring comes the switch', page.ask('focused'), showParts);
+    await page.key(' ');
+    areParts = true;
+    await page.key('Tab');
+    await page.expect('after the switch comes the button', page.ask('focused'), more);
+    for (let i = 0; i < 3; i++) {
+        await page.key(' ');
+    }
+    count = 3;
+    await comeToRest('again, with the keyboard');
+    await expectAll('again, with the keyboard');
+    await page.key('Tab');
+    await page.expect('after the button comes the way back', page.ask('focused'), beginAgain);
+    await page.key(' ');
+    count = 0;
+    await page.settle();
+    await expectAll('again, back with the keyboard');
+}
+
+async function rabbits(page) {
+    const { pick } = page;
+    const demo = page.experiment('rabbits');
+    const [adultPairs, youngPairs] = [pick('Adults', 'Erwachsene'), pick('Young', 'Junge')];
+    const [later, beginAgain, strong] = [pick('One month later', 'Einen Monat später'), pick('Begin again', 'Von vorn'), pick('times 1.618', 'mal 1,618')];
+    const golden = [0.850651, 0.525731]; // along (1.618, 1), with the length 1
+
+    let [start, month] = [[0, 1], 0];
+    const pairsUntilNow = () => {
+        const all = [start];
+        while (all.length <= month) {
+            const [adults, young] = all.at(-1);
+            all.push([adults + young, adults]); // the young ones grow up, and each adult pair has a young one
+        }
+        return all;
+    };
+    const quotient = ([adults, young]) => young === 0 ? '–' : written(page, (adults / young).toFixed(3));
+    const tipOf = ([adults, young], length = 3) => times(length / Math.hypot(adults, young), [adults, young]);
+    const degrees = ([adults, young]) => {
+        const angle = Math.atan2(young, adults) * 180 / Math.PI;
+        return Math.abs(angle - Math.round(angle)) < 1e-9 ? `${Math.round(angle)}°` : pick(`about ${angle.toFixed(1)}°`, `etwa ${written(page, angle.toFixed(1))}°`);
+    };
+    const isSettled = all => month > 0 && quotient(all.at(-1)) !== '–' && quotient(all.at(-1)) === quotient(all.at(-2));
+
+    const expectAll = async (when, ...gone) => {
+        const all = pairsUntilNow();
+        const [adults, young] = all.at(-1);
+        const areNone = adults + young === 0;
+        await page.expect(`${when}: the sliders`, [await demo.slider(adultPairs), await demo.slider(youngPairs)], start.map(String));
+        await page.expect(`${when}: whether the buttons are off`, await Promise.all([later, beginAgain].map(button => demo.isOff(button))), [month === 12 || areNone, month === 0]);
+        await page.expect(`${when}: the table`, demo.table(), Array.from({ length: 13 }, (_, i) => i <= month ? [`${i}`, `${all[i][0]}`, `${all[i][1]}`, quotient(all[i])] : [`${i}`, '', '', '']));
+        const time = month === 0 ? pick('At the beginning', 'Am Anfang') : month === 1 ? pick('After 1 month', 'Nach 1 Monat') : pick(`After ${month} months`, `Nach ${month} Monaten`);
+        await page.expect(`${when}: the sentence`, demo.sentence(), areNone ? pick('No rabbits at all: then there are none next month either.', 'Gar keine Kaninchen: Dann gibt es auch nächsten Monat keine.') : [
+            pick(`${time}: ${adults} adult ${adults === 1 ? 'pair' : 'pairs'} and ${young} young ${young === 1 ? 'pair' : 'pairs'}.`,
+                `${time}: ${adults} ${adults === 1 ? 'erwachsenes Paar' : 'erwachsene Paare'} und ${young} ${young === 1 ? 'junges Paar' : 'junge Paare'}.`),
+            pick(`Direction of the arrow: ${degrees([adults, young])}.`, `Richtung des Pfeils: ${degrees([adults, young])}.`),
+            ...isSettled(all) ? [pick('It hardly changes any more. Each month, there are about 1.618 times as many.', `Sie ändert sich kaum noch. Jeden Monat sind es etwa 1,618${DASH}mal so viele.`)]
+                : month > 0 ? [pick(`A month before, it was ${degrees(all.at(-2))}.`, `Einen Monat vorher war sie ${degrees(all.at(-2))}.`)] : [],
+        ].join(' '));
+
+        // Adults to the right and young ones up, always equally long. The directions of before are thin lines, as far as the arrow does not lie on them.
+        if (areNone) {
+            await page.expect(`${when}: an arrow without rabbits`, demo.has('result', tipOf([0, 1], 2)), false);
+        } else {
+            await demo.expectArrow('result', ZERO, tipOf([adults, young]));
+        }
+        for (const before of all.slice(0, -1)) {
+            if (Math.abs(Math.atan2(before[1], before[0]) - Math.atan2(young, adults)) > 0.03) {
+                await page.expect(`${when}: the direction of ${placeOf(page, before)}`, demo.hasLine('chalk-soft', tipOf(before, 1.8), tipOf(before, 2.9)), true);
+            }
+        }
+        for (const before of gone) {
+            await page.expect(`${when}: the direction of ${placeOf(page, before)} is gone`, demo.hasLine('chalk-soft', tipOf(before, 1.8), tipOf(before, 2.9)), false);
+        }
+        await page.expect(`${when}: the line that keeps its place`, demo.hasLine('first', times(3.2, golden), times(4.4, golden)), isSettled(all));
+        if (isSettled(all)) {
+            await demo.expectName(strong, 'first', ZERO, times(5.1, golden));
+            await page.expect(`${when}: the side of "${strong}"`, demo.sideOfName(strong, 'first', ZERO, golden), 'left');
+        }
+        if (young > 0 || areNone) {
+            await demo.expectArrow('chalk-soft', ZERO, [4.3, 0]); // otherwise the arrow lies on it
+        }
+        await demo.expectName(pick('adults', 'Erwachsene'), 'chalk-soft', ZERO, [4.3, 0]);
+        await demo.expectName(pick('young', 'Junge'), 'chalk-soft', ZERO, [0, 3.4]);
+        await page.expect(`${when}: names that something lies on`, demo.crossedOut(...areNone ? [] : [[ZERO, tipOf([adults, young])]], [ZERO, [4.3, 0]], [ZERO, [0, 3.4]], ...isSettled(all) ? [[times(-9, golden), times(9, golden)]] : []), []);
+    };
+    const wait = async months => {
+        for (let i = 0; i < months; i++) {
+            await demo.press(later);
+            month++;
+        }
+    };
+    const slide = async (slider, value) => {
+        await demo.slide(slider, value);
+        start = slider === adultPairs ? [value, start[1]] : [start[0], value];
+        month = 0;
+    };
+    const isStillAtRest = when => page.expect(`${when}: nothing goes on`, demo.isAtRest(), true);
+
+    // A year with one young pair
+    await expectAll('rabbits, at the beginning');
+    for (const months of [1, 1, 1, 2, 5, 1, 1]) {
+        await wait(months);
+        await expectAll(`rabbits, after ${month} months`);
+    }
+    await demo.press(beginAgain);
+    month = 0;
+    await expectAll('rabbits, from the beginning', [1, 1], [2, 1], [3, 2]);
+
+    // As many as possible, and none at all
+    await slide(adultPairs, 3);
+    await expectAll('rabbits, three adult pairs and a young one');
+    await slide(youngPairs, 3);
+    await wait(12);
+    await expectAll('rabbits, a year with three of each');
+    await slide(youngPairs, 0);
+    await expectAll('rabbits, only adult ones', [1, 1], [2, 1], [3, 2]);
+    await slide(adultPairs, 0);
+    await expectAll('rabbits, none');
+
+    // In the middle of a movement: a slider, back to the beginning. A double click means two months.
+    const MIDDLE = 250;
+    await slide(youngPairs, 2);
+    await wait(1);
+    await page.pause(MIDDLE);
+    await slide(adultPairs, 1);
+    await isStillAtRest('rabbits, a slider in the middle of a month');
+    await expectAll('rabbits, a slider in the middle of a month');
+    await wait(1);
+    await page.pause(MIDDLE);
+    await demo.press(beginAgain);
+    month = 0;
+    await isStillAtRest('rabbits, the beginning in the middle of a month');
+    await expectAll('rabbits, the beginning in the middle of a month');
+    await demo.pressTwice(later);
+    month = 2;
+    await expectAll('rabbits, a double click');
+
+    // With the keyboard only
+    await slide(adultPairs, 2);
+    await page.key('Tab');
+    await page.expect('after the adult ones come the young ones', page.ask('focused'), youngPairs);
+    await page.key('ArrowLeft');
+    start = [2, 1];
+    await page.key('Tab');
+    await page.expect('after the sliders comes the button', page.ask('focused'), later);
+    for (let i = 0; i < 12; i++) {
+        await page.key(' ');
+    }
+    month = 12;
+    await page.settle();
+    await expectAll('rabbits, a year with the keyboard');
+    await page.key('Tab');
+    await page.expect('after the button comes the way back', page.ask('focused'), beginAgain);
+    await page.key(' ');
+    month = 0;
+    await page.settle();
+    await expectAll('rabbits, back with the keyboard');
 }

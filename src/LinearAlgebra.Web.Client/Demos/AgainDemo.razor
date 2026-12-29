@@ -1,0 +1,131 @@
+@* "The same move again and again": the visitor drags the arrow v, and each press of a button lets the same matrix change what has become of it. Two lines
+   keep their place, and nearly every arrow ends up beside one of them. The rules are in Again.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="again" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: the same move again and again", "Experiment: Immer wieder dieselbe Bewegung")">
+    <div id="@PlaneId" class="plane pinned" style="--shape-narrow: 1.28"></div>
+    <div class="controls">
+        <div>
+            <p class="caption">@Caption</p>
+            <MatrixBox Lang="Lang" Label="@Caption" First="a" Second="b" Value="Again.Matrix" />
+        </div>
+        <label class="switch">
+            <input type="checkbox" checked="@_again.AreParts" @onchange="() => Set(_again.ToggleParts())" />
+            @Lang.Pick("Show the two parts", "Zeig die zwei Teile")
+        </label>
+        <div>
+            <div class="presets">
+                <button type="button" class="run" disabled="@(!_again.CanGoOn)" @onclick="Once">@Lang.Pick("Once more", "Noch einmal")</button>
+                <button type="button" class="quiet" disabled="@(_again.Times == 0)" @onclick="() => Set(_again.BeginAgain())">@Lang.Pick("Begin again", "Von vorn")</button>
+            </div>
+            <p class="refused" role="status">@_again.Hint(Lang)</p>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 7">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _again.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "again-plane";
+    private const double Seconds = 0.7; // for one move
+
+    private Again _again = Again.Beginning;
+    private Vector2D _shown = Again.Beginning.End; // where the arrow w is drawn, also on its way
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _v;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Caption => Lang.Pick("The same matrix every time", "Jedes Mal dieselbe Matrix");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Again.Area, Lang.Pick(
+            "A grid with the arrow v, which you can drag by its tip, and two lines that keep their place. The arrow w shows what has become of v after some moves, and dots show the ends before.",
+            "Ein Gitter mit dem Pfeil v, den du an der Spitze ziehen kannst, und zwei Geraden, die ihren Platz behalten. Der Pfeil w zeigt, was nach einigen Bewegungen aus v geworden ist, und Punkte zeigen die Enden davor."),
+            LinesApart: 1));
+        Draw(_again.End);
+        _v = _plane.AddHandle(Lang.Pick("tip of v", "Spitze von v"), _again.Start, Colour.Chalk, Track.Free(Again.Snap, Again.Limits), v => Set(_again.Take(v)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // Without a movement: a movement that has not ended yet is over.
+    private void Set(Again again)
+    {
+        _motion?.Stop();
+        _again = again;
+        Draw(again.End);
+        _v?.MoveTo(again.Start);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // From wherever the arrow is now, so it does not jump if somebody presses the button faster than it moves. Every press counts.
+    private void Once()
+    {
+        _again = _again.Once();
+        (Vector2D from, Vector2D to) = (_shown, _again.End);
+        _motion?.Run(Seconds, share => Draw(share == 1 ? to : from + share * (to - from)));
+    }
+
+    private void Draw(Vector2D shown)
+    {
+        _shown = shown;
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // What is replaced keeps its layer, so everything goes first.
+        foreach (string name in (string[])["growing", "shrinking", "ends", "part 1", "part 2"])
+        {
+            _plane.Remove(name);
+        }
+
+        _plane.DrawLine("growing", _again.NamePlace(Again.Growing), Again.Growing, Colour.First, Lang.Pick("times 1.5", "mal 1,5"), _again.SideOf(Again.Growing));
+        _plane.DrawLine("shrinking", _again.NamePlace(Again.Shrinking), Again.Shrinking, Colour.First, Lang.Pick("times ½", "mal ½"), _again.SideOf(Again.Shrinking));
+
+        // The end of v has a ring, and the last end the tip of w.
+        if (_again.Times > 1)
+        {
+            _plane.DrawPath("ends", Enumerable.Range(1, _again.Times - 1).Select(_again.EndAfter).ToArray(), Colour.Result, PathStyle.Dots, thickness: 2.4);
+        }
+
+        bool isAtStart = _again.Times == 0;
+        if (_again.AreParts)
+        {
+            Colour colour = isAtStart ? Colour.Chalk : Colour.Result;
+            Vector2D corner = Again.PartAlongGrowing(shown);
+            _plane.DrawArrow("part 1", Vector2D.Zero, corner, colour, isFaint: true);
+            _plane.DrawArrow("part 2", corner, shown, colour, isFaint: true);
+        }
+
+        // Before the first move, there is no w. Always two arrows, as NamedArrow needs it.
+        NamedArrow.DrawInTheClear(_plane, new("v", _again.Start, Colour.Chalk), isAtStart ? new("", _again.Start, Colour.Chalk) : new("w", shown, Colour.Result));
+    }
+}

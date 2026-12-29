@@ -1,32 +1,79 @@
 // One command that says whether every experiment still does what its text promises.
 //
 //   node tools/try/all.mjs http://localhost:5495/LinearAlgebra
+//   node tools/try/all.mjs http://localhost:5495/LinearAlgebra 1      only one browser at a time, for a slow computer
 //
 // It takes the published chapters from the start page. For each of them it runs the probe in both languages and then its own test,
 // <address of the chapter>.mjs in this folder. A chapter without a test is a mistake. Exit code 0 if everything works, otherwise 1.
+//
+// Every test has a browser of its own for every window, and several of them are at work at the same time. What they say is still printed in
+// the order of the chapters, each test in one piece. What has failed is named once more at the end.
 
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { WINDOWS } from './try.mjs';
+
+// Chrome draws in software, and that keeps about two processors busy.
+const AT_ONCE = Math.max(1, Math.min(6, Math.floor(availableParallelism() / 2)));
 
 const base = process.argv[2]?.replace(/\/$/, '');
-if (!URL.canParse(base ?? '')) {
-    console.error('Usage: node all.mjs <address of the app, such as http://localhost:5495/LinearAlgebra>');
+const atOnce = Number(process.argv[3] ?? AT_ONCE);
+if (!URL.canParse(base ?? '') || !Number.isInteger(atOnce) || atOnce < 1) {
+    console.error('Usage: node all.mjs <address of the app, such as http://localhost:5495/LinearAlgebra> [how many browsers at a time]');
     process.exit(1);
 }
 
+const start = Date.now();
 const chapters = await publishedChapters();
-let failures = 0;
-await run('two-arrows.mjs', base);
-for (const chapter of chapters) {
-    await run('../probe/probe.mjs', `${base}/en/${chapter}`);
-    await run('../probe/probe.mjs', `${base}/de/${chapter}`);
-    await run(`${chapter}.mjs`, base);
+const tests = [
+    ...inEveryWindow('two-arrows'),
+    ...chapters.flatMap(chapter => [
+        ...['en', 'de'].map(language => ({ name: `probe, ${chapter}, ${language}`, script: '../probe/probe.mjs', details: [`${base}/${language}/${chapter}`] })),
+        ...inEveryWindow(chapter),
+    ]),
+];
+
+const running = new Set(); // the processes that are at work
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => {
+        running.forEach(test => test.kill()); // each one stops its own browser
+        process.exit(1);
+    });
 }
-console.log(failures === 0
-    ? `PASSED all: the self-check page and ${chapters.length} published ${chapters.length === 1 ? 'chapter' : 'chapters'}`
-    : `FAILED all: ${failures} of ${1 + 3 * chapters.length} tests, see above`);
-process.exit(failures === 0 ? 0 : 1);
+
+const results = tests.map(() => Promise.withResolvers());
+let next = 0;
+for (let i = 0; i < atOnce; i++) {
+    work();
+}
+const failed = [];
+for (const [i, { name }] of tests.entries()) {
+    const { isPassed, output } = await results[i].promise;
+    process.stdout.write(output);
+    if (!isPassed) {
+        failed.push(name);
+    }
+}
+const took = `${Math.round((Date.now() - start) / 1000)} s`;
+console.log(failed.length === 0
+    ? `PASSED all: the self-check page and ${chapters.length} published ${chapters.length === 1 ? 'chapter' : 'chapters'}, ${tests.length} tests in ${took}`
+    : `FAILED all: ${failed.length} of ${tests.length} tests, in ${took}. See above:\n${failed.map(name => `  - ${name}`).join('\n')}`);
+process.exit(failed.length === 0 ? 0 : 1);
+
+/** One test for each window of try.mjs. */
+function inEveryWindow(slug) {
+    return WINDOWS.map(({ language, width }) => ({ name: `${slug}, ${language}, ${width} px`, script: `${slug}.mjs`, details: [base, language, String(width)] }));
+}
+
+/** Takes one test after the other, until none is left. */
+async function work() {
+    while (next < tests.length) {
+        const i = next++;
+        results[i].resolve(await run(tests[i]));
+    }
+}
 
 /** Only published chapters have a link in the list of the start page. */
 async function publishedChapters() {
@@ -44,14 +91,18 @@ async function publishedChapters() {
     return slugs;
 }
 
-async function run(script, address) {
+async function run({ name, script, details }) {
     const file = fileURLToPath(new URL(script, import.meta.url));
     if (!existsSync(file)) {
-        console.log(`FAILED ${script}\n  - this test does not exist, although the chapter is published. "How to write a chapter" in 02-01-SUMMARY.md explains how to write it`);
-        failures++;
-        return;
+        return { isPassed: false, output: `FAILED ${name}\n  - ${script} does not exist, although the chapter is published. "How to write a chapter" in 02-01-SUMMARY.md explains how to write it\n` };
     }
-    const test = spawn(process.execPath, [file, address], { stdio: 'inherit' });
-    const code = await new Promise(resolve => test.on('exit', resolve));
-    failures += code === 0 ? 0 : 1;
+    const test = spawn(process.execPath, [file, ...details], { stdio: ['ignore', 'pipe', 'pipe'] });
+    running.add(test);
+    let output = '';
+    for (const stream of [test.stdout, test.stderr]) {
+        stream.setEncoding('utf8').on('data', text => output += text);
+    }
+    const code = await new Promise(resolve => test.on('close', resolve)); // null if somebody has stopped it
+    running.delete(test);
+    return { isPassed: code === 0, output: output || `FAILED ${name}\n  - it ended without a word, with exit code ${code}\n` };
 }

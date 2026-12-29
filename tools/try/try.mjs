@@ -28,7 +28,7 @@ const IMPATIENCE = 2_000; // once something is wrong, much of what follows is wr
 const CLOSE_ENOUGH = 0.03; // of a square
 
 // Each language once in both schemes. 553 is what remains of a small phone between the bars of its browser.
-const WINDOWS = [
+export const WINDOWS = [
     { language: 'en', width: 1280, height: 800, scheme: 'light' },
     { language: 'en', width: 375, height: 553, scheme: 'dark' },
     { language: 'de', width: 1280, height: 800, scheme: 'dark' },

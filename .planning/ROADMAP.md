@@ -70,13 +70,15 @@ Plans:
 ### Phase 4: Further
 **Goal**: The famous ideas, each found by the visitor before it gets its name.
 **Depends on**: Phase 3
-**Plans**: 4 plans
+**Plans**: 6 plans. Chapters 10 and 12 have two each, because space and layers need something in the library and in the browser first
 
 Plans:
-- [ ] 04-01: Chapter 9, Arrows that keep their direction: the hunt, what happens after many steps, rabbits and the golden ratio
-- [ ] 04-02: Chapter 10, Into space: three.js bundle and stage from the Fourier project, 3 x 3 matrices, perspective, colours as places in a cube
-- [ ] 04-03: Chapter 11, The best line: squares that shrink, the shadow on a plane in space (chapters 3 and 10)
-- [ ] 04-04: Chapter 12, Pictures made of layers: SVD in the library, turn - stretch - turn, a photo from 1, 5, 20 and 80 layers, and what it is not good for. Needs a photo that may be published: ask the owner for one of their own
+- [ ] 04-01: Chapter 9, Arrows that keep their direction: the hunt, the same move again and again, rabbits and the golden ratio
+- [ ] 04-02: The stage for space: arrows and matrices with three numbers, three.js bundle and stage from the Fourier project, a cube to tip over by quarter turns
+- [ ] 04-03: Chapter 10, Into space: 3 x 3 matrices, perspective as dividing by the distance, colours as places in a cube
+- [ ] 04-04: Chapter 11, The best line: squares that shrink, the shadow on a sheet in space (chapters 3, 8 and 10)
+- [ ] 04-05: Layers (SVD) in the library, exact for small matrices and fast enough for pictures; pictures into C# and back
+- [ ] 04-06: Chapter 12, Pictures made of layers: turn - stretch - turn, patterns of rows and columns, a photo from 1, 5, 20 and 80 layers, and what it is not good for. **Needs a photo that may be published: ask the owner for one of their own before it begins**
 
 ### Phase 5: Picture Lab
 **Goal**: The visitor improves a photo of their own and knows why each step works.
@@ -115,6 +117,9 @@ Plans:
 | 2026-12-28 | Chapter 1 is approved as it is, and is the pattern for the other twelve | Owner. That includes its length of about 1,100 to 1,200 words and the controls beside the plane in wide windows |
 | 2026-12-28 | Chapter 5 is called "Eine Bewegung nach der anderen" in German | "Eins nach dem anderen" is already a heading in chapter 1, which is approved. The English title stays. Changed on the pages with 03-02 |
 | 2026-12-28 | Chapters 4 to 6 show moves on a letter F. A picture made of pixels comes in chapter 7 | Only there it matters that a picture consists of pixels |
+| 2026-12-29 | In space, the three numbers are right, up and forward, away from the viewer | The third one then means "how far in front of you" everywhere, and dividing by it makes the perspective picture that the lab needs |
+| 2026-12-29 | The third arrow is white, with its letter | Calculated: no fifth colour can be told apart from the other four by people who confuse red and green, or blue and yellow, as well as `ColourTests` demands |
+| 2026-12-29 | The perspective picture of chapter 10 is calculated by our own rule and not by three.js | Dividing by the distance is what the chapter is about |
 
 ## Progress
 
@@ -123,6 +128,6 @@ Plans:
 | 1. Foundation | 5/5 | Complete | 2026-12-28 |
 | 2. Arrows | 3/3 | Complete | 2026-12-28 |
 | 3. Matrices | 5/5 | Complete | 2026-12-29 |
-| 4. Further | 0/4 | Not started | - |
+| 4. Further | 0/6 | Planned | - |
 | 5. Picture Lab | 0/4 | Not started | - |
 | 6. Polish and Ship | 0/4 | Not started | - |

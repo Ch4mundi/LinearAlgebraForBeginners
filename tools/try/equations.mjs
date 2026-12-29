@@ -429,4 +429,18 @@ async function oneAfterTheOther(page) {
     await page.key(' ');
     await page.settle();
     await expectStep(0, 0, 2);
+
+    // On the way up, the button has the focus all the time and only changes its name
+    await demo.press(write);
+    for (const number of [1, 2]) {
+        await demo.slide(howOften, lists[0].steps[number].right);
+        await demo.press(write);
+    }
+    for (const number of [3, 4, 5]) {
+        await expectStep(0, number);
+        await page.expect('the button keeps the focus', page.ask('focused'), buttonOf(0, number));
+        await page.key(' ');
+        await page.settle();
+    }
+    await expectStep(0, 6);
 }

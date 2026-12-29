@@ -71,7 +71,7 @@ span {
 
     .plane {
         display: grid;
-        grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 10rem) minmax(min-content, 1fr); /* no word is broken: the picture gets smaller instead */
         align-items: center;
         gap: var(--space-m);
     }

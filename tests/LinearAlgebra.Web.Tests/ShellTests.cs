@@ -706,8 +706,10 @@ public class ShellTests
         }
 
         Assert.That(Matches(picture, "<strong[^>]*>([^<]*)<").Select(text => text.Replace('\u00A0', ' ')), Is.EqualTo(new[] { "2x + y = 5", "x = 2", "−y = −1" }));
+        // The name and its number stay on one line, also in the narrow column of a phone
         Assert.That(Matches(picture, "<span[^>]*>([^<]*)<"), Is.EqualTo(lang.Pick(
-            new[] { "equation 1", "equation 2 taken away once", "equation 2 taken away twice" }, ["Gleichung 1", "Gleichung 2 einmal abgezogen", "Gleichung 2 zweimal abgezogen"])));
+            new[] { "equation\u00A01", "equation\u00A02 taken away once", "equation\u00A02 taken away twice" },
+            ["Gleichung\u00A01", "Gleichung\u00A02 einmal abgezogen", "Gleichung\u00A02 zweimal abgezogen"])));
 
         static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
     }

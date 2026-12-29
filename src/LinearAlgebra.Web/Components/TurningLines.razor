@@ -55,9 +55,9 @@
 
     private string HowOften(int times) => times switch
     {
-        0 => Lang.Pick("equation 1", "Gleichung 1"),
-        1 => Lang.Pick("equation 2 taken away once", "Gleichung 2 einmal abgezogen"),
-        _ => Lang.Pick("equation 2 taken away twice", "Gleichung 2 zweimal abgezogen"),
+        0 => Lang.Pick("equation\u00A01", "Gleichung\u00A01"),
+        1 => Lang.Pick("equation\u00A02 taken away once", "Gleichung\u00A02 einmal abgezogen"),
+        _ => Lang.Pick("equation\u00A02 taken away twice", "Gleichung\u00A02 zweimal abgezogen"),
     };
 
     // So long that both ends are outside of the picture.

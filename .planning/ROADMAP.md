@@ -8,7 +8,7 @@ First a tested C# library, the bilingual app taken over from the Fractals projec
 
 - [x] **Phase 1: Foundation** - C# library, bilingual shell under `/LinearAlgebra`, the plane that a matrix moves, the matrix box, publish script
 - [x] **Phase 2: Arrows** - Three chapters: arrows, mixing, shadows
-- [ ] **Phase 3: Matrices** - Five chapters: moving the plane, one move after the other, area, the way back, equations
+- [x] **Phase 3: Matrices** - Five chapters: moving the plane, one move after the other, area, the way back, equations
 - [ ] **Phase 4: Further** - Four chapters: eigenvectors, space, the best line, layers (SVD)
 - [ ] **Phase 5: Picture Lab** - Own photo: straighten, turn, recolour, take apart, save
 - [ ] **Phase 6: Polish and Ship** - Phones, accessibility, release, "Full Stack" menu entry
@@ -65,7 +65,7 @@ Plans:
 - [x] 03-02: Chapter 5, One move after the other: turn then slant is not slant then turn; why rows meet columns
 - [x] 03-03: Chapter 6, How much area?: the parallelogram, doubled, flipped, flattened to a line
 - [x] 03-04: Chapter 7, The way back: undoing, why a flattened plane cannot be brought back, and why a picture is drawn backwards
-- [ ] 03-05: Chapter 8, Two equations, one place: lines that cross, meet nowhere or lie on each other; the same as mixing; elimination step by step for three unknowns
+- [x] 03-05: Chapter 8, Two equations, one place: lines that cross, meet nowhere or lie on each other; the same as mixing; elimination step by step for three unknowns
 
 ### Phase 4: Further
 **Goal**: The famous ideas, each found by the visitor before it gets its name.
@@ -122,7 +122,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-28 |
 | 2. Arrows | 3/3 | Complete | 2026-12-28 |
-| 3. Matrices | 4/5 | In progress | - |
+| 3. Matrices | 5/5 | Complete | 2026-12-29 |
 | 4. Further | 0/4 | Not started | - |
 | 5. Picture Lab | 0/4 | Not started | - |
 | 6. Polish and Ship | 0/4 | Not started | - |

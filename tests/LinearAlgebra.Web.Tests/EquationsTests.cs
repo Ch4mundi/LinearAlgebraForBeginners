@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using LinearAlgebra.Core;
 using LinearAlgebra.Web.Client.Demos;
 using LinearAlgebra.Web.Client.Interop;
@@ -110,6 +111,7 @@ public class EquationsTests
         Lines one = Lines.Beginning.Try(new(2, 1));
         Lines both = one.Choose(Lines.Seconds[0]);
         Assert.That((both.FoundForFirst.Count, both.FoundForSecond.Count), Is.EqualTo((1, 1)), "where the ring is counts for both");
+        Assert.That(Lines.Beginning.Try(new(1, 2)).Choose(Lines.Seconds[0]).FoundForSecond, Is.EqualTo(new Vector2D[] { new(1, 2) }), "also if the ring was there before the equation");
         both = both.Try(new(3, 0)).Try(new(3, 0));
         Assert.That((both.FoundForFirst.Count, both.FoundForSecond.Count, both.HasSecondLine), Is.EqualTo((1, 2, false)));
         both = both.Try(new(0, 3));
@@ -319,6 +321,15 @@ public class EquationsTests
     ];
 
     private static double[] Numbers(Equation equation) => [equation.OfX, equation.OfY, equation.OfZ, equation.Right];
+
+    [Test]
+    public async Task TheFrameIsAroundTheEquationThatChanges()
+    {
+        await using LiveRenderer page = await LiveRenderer.ShowAsync<StepsDemo>(new() { [nameof(StepsDemo.Lang)] = Lang.En });
+        string html = await page.HtmlAsync();
+        Assert.That(html, Does.Contain("Take equation 1 away from equation 2"));
+        Assert.That(Regex.Matches(html, """<div class="row changes"[^>]*aria-label="([^":]*):""").Select(row => row.Groups[1].Value), Is.EqualTo(new[] { "Equation 2" }));
+    }
 
     [Test]
     public void EveryStepOfEveryList([Values(0, 1, 2)] int list)

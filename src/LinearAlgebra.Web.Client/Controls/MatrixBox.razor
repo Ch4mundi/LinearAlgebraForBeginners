@@ -1,10 +1,12 @@
 @* A matrix in large round brackets. Each column has the colour of its arrow and says where it leads.
    To read:   <MatrixBox Lang="Lang" Value="_matrix" />
    To change: <MatrixBox Lang="Lang" @bind-Value="_matrix" Within="new Area(-4, -3, 4, 3)" />
+   In an equation, with one name for all of it: <MatrixBox Lang="Lang" Title="B" Value="_matrix" />
    It belongs on the board: on paper, its colours would be too pale. *@
 
 <div>
-    <Columns Lang="Lang" Label="@(Label ?? "Matrix")" CanChange="ValueChanged.HasDelegate" Within="Within" All="Both" Changed="Change" />
+    <Columns Lang="Lang" Label="@(Label ?? Title ?? "Matrix")" Title="@Title" CanChange="ValueChanged.HasDelegate" Within="Within" All="Both" Changed="Change"
+             MarkedRow="MarkedRow" MarkedColumn="MarkedColumn" />
 </div>
 
 @code {
@@ -33,10 +35,22 @@
     [Parameter]
     public string? Second { get; set; }
 
+    /// <summary>One name above both columns, such as "B". The words of the columns are only spoken then.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>A frame around the upper (0) or the lower (1) numbers.</summary>
+    [Parameter]
+    public int? MarkedRow { get; set; }
+
+    /// <summary>A frame around the numbers of the first (0) or the second (1) column.</summary>
+    [Parameter]
+    public int? MarkedColumn { get; set; }
+
     private Columns.Entry[] Both =>
     [
-        new(First ?? Lang.Pick("first arrow", "erster Pfeil"), Colour.First, Value.First),
-        new(Second ?? Lang.Pick("second arrow", "zweiter Pfeil"), Colour.Second, Value.Second),
+        new(First ?? (Title is null ? Lang.Pick("first arrow", "erster Pfeil") : Lang.Pick("first column", "erste Spalte")), Colour.First, Value.First),
+        new(Second ?? (Title is null ? Lang.Pick("second arrow", "zweiter Pfeil") : Lang.Pick("second column", "zweite Spalte")), Colour.Second, Value.Second),
     ];
 
     private Task Change((int Column, Vector2D Value) change) =>

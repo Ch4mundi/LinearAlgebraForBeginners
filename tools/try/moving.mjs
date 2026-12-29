@@ -2,28 +2,11 @@
 //
 //   node tools/try/moving.mjs http://localhost:5495/LinearAlgebra
 
+import { F, moved, placeOf, plus, REST, SQUARE, times, way, written, ZERO } from './matrices.mjs';
 import { tryPage } from './try.mjs';
 
-const ZERO = [0, 0];
-const REST = [[1, 0], [0, 1]];
-/** The corners of the letter F at rest, as in Figure.cs. */
-const F = [[0.2, 0.1], [0.4, 0.1], [0.4, 0.4], [0.7, 0.4], [0.7, 0.56], [0.4, 0.56], [0.4, 0.74], [0.8, 0.74], [0.8, 0.9], [0.2, 0.9]];
-const SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]];
-
-const plus = ([x1, y1], [x2, y2]) => [x1 + x2, y1 + y2];
-const times = (factor, [x, y]) => [factor * x, factor * y];
-/** Where two arrows take a place: as many times a and b as it was steps to the right and up. */
-const moved = ([a, b], [x, y]) => plus(times(x, a), times(y, b));
-/** A number as it is written on the page. */
-const written = (page, number) => String(number).replace('-', '\u2212').replace('.', page.pick('.', ','));
 /** The numbers in the box, column by column below their names. */
 const inColumns = (page, [a, b]) => ['a', ...a.map(number => written(page, number)), 'b', ...b.map(number => written(page, number))].join(' ');
-const placeOf = (page, [x, y]) => `(${written(page, x)}${page.pick(',', ' |')} ${written(page, y)})`;
-/** An arrow as a screen reader says it: "2 to the right, 1 down". */
-const way = (page, [x, y]) => {
-    const size = value => written(page, Math.abs(value));
-    return `${size(x)} ${x < 0 ? page.pick('to the left', 'nach links') : page.pick('to the right', 'nach rechts')}, ${size(y)} ${y < 0 ? page.pick('down', 'nach unten') : page.pick('up', 'nach oben')}`;
-};
 
 await tryPage('moving', async page => {
     await takeAlong(page);

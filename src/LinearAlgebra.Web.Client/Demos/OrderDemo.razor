@@ -1,0 +1,110 @@
+@* "Which one first?": two moves one after the other, and where the F would end in the other order. The rules are in Order.cs, the moves
+   in Moves.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="order" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: which one first?", "Experiment: Welche zuerst?")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <fieldset class="choice pairs">
+            <legend>@Lang.Pick("First", "Erst")</legend>
+            @foreach (Move move in Moves.Simple)
+            {
+                <label>
+                    <input type="radio" name="order-first" checked="@(_order.First == move)" @onchange="() => Set(_order.Choose(move, _order.Then))" />
+                    @move.Name(Lang)
+                </label>
+            }
+        </fieldset>
+        <fieldset class="choice pairs">
+            <legend>@Lang.Pick("Then", "Dann")</legend>
+            @foreach (Move move in Moves.Simple)
+            {
+                <label>
+                    <input type="radio" name="order-then" checked="@(_order.Then == move)" @onchange="() => Set(_order.Choose(_order.First, move))" />
+                    @move.Name(Lang)
+                </label>
+            }
+        </fieldset>
+        <div class="presets">
+            <button type="button" class="run" @onclick="Go">@Lang.Pick("Go", "Los")</button>
+            <button type="button" class="quiet" @onclick="() => Set(_order.Choose(_order.Then, _order.First))">@Lang.Pick("Exchange", "Tauschen")</button>
+            <label class="switch">
+                <input type="checkbox" checked="@_order.IsOtherShown" @onchange="() => Set(_order with { IsOtherShown = !_order.IsOtherShown })" />
+                @Lang.Pick("Show the other order as well", "Zeig auch die andere Reihenfolge")
+            </label>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _order.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "order-plane";
+
+    private Order _order = Order.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Order.Area, Lang.Pick(
+            "A grid with the arrows a and b, and between them a square with a letter F in it. Two moves take all of it along, one after the other. A dashed outline can show where the other order ends.",
+            "Ein Gitter mit den Pfeilen a und b und dazwischen ein Quadrat mit einem Buchstaben F darin. Zwei Bewegungen nehmen alles mit, eine nach der anderen. Ein gestrichelter Umriss kann zeigen, wo die andere Reihenfolge endet."),
+            LinesApart: 1));
+        Draw(Matrix2D.Resting);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    private void Set(Order order)
+    {
+        _motion?.Stop();
+        _order = order;
+        Draw(order.IsDone ? order.End : Matrix2D.Resting);
+    }
+
+    // Always from the beginning, also for the second time. The sentence is that of the end all the time.
+    private void Go()
+    {
+        _order = _order with { IsDone = true };
+        (Move first, Move then) = (_order.First, _order.Then);
+        _motion?.Run(Moves.SecondsForTwo, time => Draw(Moves.Way(first, then, time)), isEven: true);
+    }
+
+    private void Draw(Matrix2D matrix)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        Moved.Draw(_plane, matrix, outline: _order.IsOtherShown ? _order.OtherEnd : null);
+        NamedArrow.Draw(_plane, new("a", matrix.First, Colour.First), new("b", matrix.Second, Colour.Second));
+    }
+}

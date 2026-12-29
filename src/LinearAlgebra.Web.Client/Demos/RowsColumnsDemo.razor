@@ -1,0 +1,83 @@
+@* "Fill in the four numbers": the product of two matrices, number by number. Whoever is in a field sees the row of B and the column of A
+   that it is made of. It has no plane. The rules are in RowsColumns.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+
+<fieldset class="experiment" data-demo="rows-columns" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: fill in the four numbers", "Experiment: Trag die vier Zahlen ein")">
+    <fieldset class="choice" style="column-gap: var(--space-m)">
+        <legend>@Lang.Pick("Which exercise?", "Welche Aufgabe?")</legend>
+        @for (int i = 0; i < RowsColumns.Tasks.Count; i++)
+        {
+            int task = i;
+            <label>
+                <input type="radio" name="rows-task" checked="@(_state.Task == task)" @onchange="() => Choose(task)" />
+                @* The place of the tick is there from the beginning, so that nothing jumps. *@
+                <span style="min-width: 2rem">@(task + 1) @(_state.Solved.Contains(task) ? "✓" : "")</span>
+            </label>
+        }
+    </fieldset>
+    <div>
+        <div class="equations">
+            <div class="equation">
+                <MatrixBox Lang="Lang" Title="B" Value="_state.Exercise.Then" MarkedRow="_state.Field.Row" />
+                <span aria-hidden="true">·</span>
+                <MatrixBox Lang="Lang" Title="A" Value="_state.Exercise.First" MarkedColumn="_state.Field.Column" />
+            </div>
+            <div class="equation">
+                <span aria-hidden="true">=</span>
+                <div>
+                    <Columns Lang="Lang" Label="B · A" Title="B · A" CanChange="false" All="Both">
+                        <Field Context="at">
+                            @{ Spot field = new(at.Row, at.Column); }
+                            <AnswerField Lang="Lang" Label="@RowsColumns.NameOf(Lang, field)" Colour="@(at.Column == 0 ? Colour.First : Colour.Second)" Value="_state.NumberIn(field)"
+                                         ValueChanged="number => Set(_state.Fill(field, number))" IsRight="_state.IsRight(field)" Entered="() => Set(_state.Enter(field))" Refused="Tell" />
+                        </Field>
+                    </Columns>
+                </div>
+            </div>
+        </div>
+        <p class="refused" role="status">@_refused</p>
+        <button type="button" @onclick="() => Set(_state with { IsShown = true })">@Lang.Pick("Show me how", "Zeig mir, wie")</button>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _state.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    // Only the words and the colours are needed: the numbers stand in the fields.
+    private static readonly Columns.Entry[] Both = [new("", Colour.First, default), new("", Colour.Second, default)];
+
+    private RowsColumns _state = RowsColumns.Beginning;
+    private string? _refused;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    // The page comes from the server, but only the browser can react.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _isReady = true;
+            StateHasChanged();
+        }
+    }
+
+    private void Set(RowsColumns state) => _state = state;
+
+    private void Choose(int task)
+    {
+        _refused = null;
+        Set(_state.Choose(task));
+    }
+
+    private void Tell(string? refused) => _refused = refused;
+}

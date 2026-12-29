@@ -21,6 +21,8 @@ public enum Reading
 /// </summary>
 public sealed partial class NumberEntry
 {
+    private const int LongestQuote = 12;
+
     private bool _isInUse;
 
     /// <summary>What stands in the field.</summary>
@@ -31,6 +33,9 @@ public sealed partial class NumberEntry
 
     /// <summary>The last text that was refused, for a message about it.</summary>
     public string Refused { get; private set; } = "";
+
+    /// <summary>The same, short enough for a sentence.</summary>
+    public string Quote => Refused.Length > LongestQuote ? Refused[..LongestQuote] + "…" : Refused;
 
     /// <summary>True while the field holds a text that does not count.</summary>
     public bool IsWrong => _isInUse && Reading is Reading.NotANumber or Reading.OutOfRange;

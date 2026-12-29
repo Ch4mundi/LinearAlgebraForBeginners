@@ -1,13 +1,33 @@
 @* One or two columns in large round brackets, only to read or also to change. MatrixBox and ColumnBox are made of it. *@
 
-<div class="columns" style="--count: @All.Count" role="@(CanChange ? "group" : "img")" aria-label="@(CanChange ? Label : Spoken)">
+<div class="columns" style="--count: @All.Count" role="@(HasFields ? "group" : "img")" aria-label="@(HasFields ? Label : Spoken)">
+    @if (Title is not null)
+    {
+        <span class="title" aria-hidden="true">@Title</span>
+    }
+    @if (MarkedRow is { } row)
+    {
+        <span class="mark" style="--row: @row"></span>
+    }
     @for (int i = 0; i < All.Count; i++)
     {
         int column = i;
         Entry entry = All[i];
         <div class="column" style="--number: var(@entry.Colour.CssVariable())">
-            <span class="word" aria-hidden="true">@entry.Word</span>
-            @if (CanChange)
+            @if (column == MarkedColumn)
+            {
+                <span class="mark"></span>
+            }
+            @if (Title is null)
+            {
+                <span class="word" aria-hidden="true">@entry.Word</span>
+            }
+            @if (Field is not null)
+            {
+                @Field((column, 0))
+                @Field((column, 1))
+            }
+            else if (CanChange)
             {
                 <NumberField Lang="Lang" Colour="entry.Colour" Label="@($"{entry.Word}, {Lang.Pick("to the right", "nach rechts")}")" Min="Limits.XMin" Max="Limits.XMax"
                              Value="entry.Value.X" ValueChanged="x => Changed.InvokeAsync((column, entry.Value with { X = x }))" Refused="Tell" />
@@ -43,6 +63,22 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<Entry> All { get; set; } = [];
 
+    /// <summary>One name for all of it, such as "B". It stands where the words of the columns would be.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>A frame around the upper (0) or the lower (1) numbers.</summary>
+    [Parameter]
+    public int? MarkedRow { get; set; }
+
+    /// <summary>A frame around the numbers of one column.</summary>
+    [Parameter]
+    public int? MarkedColumn { get; set; }
+
+    /// <summary>What stands in the place of each number, for example an AnswerField. The row counts from the top.</summary>
+    [Parameter]
+    public RenderFragment<(int Column, int Row)>? Field { get; set; }
+
     /// <summary>The numbers that are accepted, as in Track.Free: so an arrow stays on the board.</summary>
     [Parameter]
     public Area? Within { get; set; }
@@ -64,6 +100,8 @@
     /// </summary>
     [Parameter]
     public EventCallback<string?> Refused { get; set; }
+
+    private bool HasFields => CanChange || Field is not null;
 
     private Area Limits => Within ?? new(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
 

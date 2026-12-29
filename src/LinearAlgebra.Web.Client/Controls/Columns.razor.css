@@ -15,6 +15,7 @@
 }
 
 .column {
+    position: relative;
     display: grid;
     grid-template-rows: 1fr 2.75rem 2.75rem; /* the words of both columns end at the same line, also if one needs two */
     gap: var(--space-xs);
@@ -26,6 +27,65 @@
 .word {
     align-self: end;
     font-size: 1rem;
+}
+
+/* The fields to type into, NumberField and AnswerField. */
+.column ::deep input {
+    width: 100%;
+    height: 2.75rem; /* large enough for a finger */
+    padding: 0 var(--space-xs);
+    border: 1px solid color-mix(in srgb, var(--chalk-soft) 45%, transparent);
+    border-bottom: 2px solid var(--number);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--board) 72%, #000);
+    color: var(--number);
+    font: inherit;
+    font-variant-numeric: inherit;
+    text-align: center;
+}
+
+/* Together with a sentence, so that it does not depend on the look alone. */
+.column ::deep input[aria-invalid] {
+    border-style: dashed;
+    border-color: var(--chalk);
+}
+
+.column ::deep input:disabled {
+    opacity: 0.6;
+}
+
+/* One name for the whole box instead of the words above its columns. */
+.title {
+    grid-column: 1 / -1;
+    text-align: center;
+}
+
+.columns:has(> .title) {
+    row-gap: var(--space-xs);
+}
+
+.columns:has(> .title) .column {
+    grid-template-rows: 2.75rem 2.75rem;
+}
+
+/* The frame around a row or a column. It takes no room, so nothing moves when it goes from one to another. */
+.mark {
+    position: absolute;
+    border: 2px dashed var(--chalk);
+    border-radius: 6px;
+    pointer-events: none;
+}
+
+.columns > .mark {
+    right: var(--bracket);
+    bottom: calc((1 - var(--row)) * (2.75rem + var(--space-xs)));
+    left: var(--bracket);
+    height: 2.75rem;
+}
+
+.column > .mark {
+    inset: auto 0 0;
+    height: calc(2 * 2.75rem + var(--space-xs));
 }
 
 /* The two brackets, as high as the numbers. */

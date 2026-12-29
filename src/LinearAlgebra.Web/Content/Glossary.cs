@@ -103,6 +103,11 @@ public static class Glossary
             WordDe: "Lineare Abbildung",
             TextEn: "A move of the whole plane in which 0 stays where it is and the grid stays a grid of straight lines, or becomes flat. Four numbers describe it: the matrix.",
             TextDe: "Eine Bewegung der ganzen Ebene, bei der 0 an seinem Platz bleibt und das Gitter ein Gitter aus geraden Linien. Sie darf dabei auch flach werden. Aufgeschrieben wird sie mit vier Zahlen, der Matrix."),
+        new("in-a-row", "matrix-product",
+            WordEn: "Matrix product",
+            WordDe: "Matrixprodukt",
+            TextEn: "The matrix of two moves, one after the other. In B · A, the move A comes first. Each column of the product says where B takes the same column of A.",
+            TextDe: "Die Matrix zweier Bewegungen, die aufeinander folgen. In B · A kommt die Bewegung A zuerst. Jede Spalte des Produkts sagt, wohin B dieselbe Spalte von A bringt."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

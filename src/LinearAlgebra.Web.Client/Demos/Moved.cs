@@ -10,17 +10,25 @@ public static class Moved
     public static Vector2D[] Square(Matrix2D matrix) => [Vector2D.Zero, matrix.First, matrix.First + matrix.Second, matrix.Second];
 
     /// <summary>Draws all of it, and replaces what was drawn the last time. The arrows belong above it, see <see cref="NamedArrow"/>.</summary>
-    public static void Draw(Plane plane, Matrix2D matrix)
+    /// <param name="plane">Where to draw.</param>
+    /// <param name="matrix">What has happened to the plane.</param>
+    /// <param name="outline">Another matrix. Dashed outlines show where it takes the square and the F. They lie below everything else.</param>
+    public static void Draw(Plane plane, Matrix2D matrix, Matrix2D? outline = null)
     {
+        // They have to go first: what is replaced keeps its layer.
+        foreach (string name in (string[])["outline of the square", "outline of the figure", "grid", "square", "figure"])
+        {
+            plane.Remove(name);
+        }
+
+        if (outline is { } other)
+        {
+            plane.DrawOutline("outline of the square", Square(other), Colour.ChalkSoft);
+            plane.DrawOutline("outline of the figure", Figure.Moved(other, Figure.F), Colour.ChalkSoft);
+        }
+
         plane.DrawMovedGrid("grid", matrix);
         plane.DrawShape("square", Square(matrix), Colour.Result);
         plane.DrawShape("figure", Figure.Moved(matrix, Figure.F), Colour.Chalk);
-    }
-
-    /// <summary>Draws the square and the F of another matrix as dashed outlines. If this comes first, they lie below what <see cref="Draw"/> draws.</summary>
-    public static void DrawOutline(Plane plane, Matrix2D matrix)
-    {
-        plane.DrawOutline("outline of the square", Square(matrix), Colour.ChalkSoft);
-        plane.DrawOutline("outline of the figure", Figure.Moved(matrix, Figure.F), Colour.ChalkSoft);
     }
 }

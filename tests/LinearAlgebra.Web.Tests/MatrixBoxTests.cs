@@ -113,6 +113,18 @@ public class MatrixBoxTests
     }
 
     [Test]
+    public async Task WithOneNameForAllOfItTheColumnsAreOnlySpoken([Values] Lang lang)
+    {
+        string html = await Show<MatrixBox>(lang, new() { [nameof(MatrixBox.Value)] = Example, [nameof(MatrixBox.Title)] = "B" });
+
+        Assert.That(html, Does.Contain(lang.Pick(
+            "aria-label=\"B. first column: 2 to the right, 0.5 up. second column: 1 to the left, 1.5 up.\"",
+            "aria-label=\"B. erste Spalte: 2 nach rechts, 0,5 nach oben. zweite Spalte: 1 nach links, 1,5 nach oben.\"")));
+        Assert.That(Regex.Replace(html, "<[^>]*>", " ").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            Is.EqualTo(lang.Pick(new[] { "B", "2", "0.5", "−1", "1.5" }, ["B", "2", "0,5", "−1", "1,5"])));
+    }
+
+    [Test]
     public async Task ToChangeItHasAFieldForEachNumberColumnByColumn([Values] Lang lang)
     {
         string html = await Show<MatrixBox>(lang, new() { [nameof(MatrixBox.Value)] = Example, [nameof(MatrixBox.ValueChanged)] = EventCallback.Factory.Create<Matrix2D>(this, _ => { }) });
@@ -183,6 +195,43 @@ public class MatrixBoxTests
 
         await Type(page, "first arrow, up", "1");
         Assert.That(await Refused(page), Is.Empty);
+    }
+
+    [Test]
+    public async Task AnAnswerCanBeMissingRightOrWrong([Values] Lang lang)
+    {
+        foreach ((double? value, bool? isRight, string shown, string sign, string invalid) in new (double?, bool?, string, string, string)[]
+        {
+            (null, null, "", "", ""), (-1.5, true, lang.Pick("−1.5", "−1,5"), "✓", ""), (0, false, "0", "✗", "true"),
+        })
+        {
+            string html = await Show<AnswerField>(lang, new() { [nameof(AnswerField.Label)] = "x", [nameof(AnswerField.Colour)] = Colour.First, [nameof(AnswerField.Value)] = value, [nameof(AnswerField.IsRight)] = isRight });
+            Assert.That((Attribute(html, "value"), Attribute(html, "aria-invalid")), Is.EqualTo((shown, invalid)));
+            Assert.That(Regex.Match(html, "class=\"sign\"[^>]*>(.*?)<").Groups[1].Value, Is.EqualTo(sign));
+        }
+    }
+
+    [Test]
+    public async Task AnAnswerCanBeTypedChangedAndTakenBack()
+    {
+        List<double?> numbers = [];
+        List<string?> refused = [];
+        await using LiveRenderer page = await LiveRenderer.ShowAsync<AnswerField>(new()
+        {
+            [nameof(AnswerField.Lang)] = Lang.En,
+            [nameof(AnswerField.Label)] = "Upper left",
+            [nameof(AnswerField.Colour)] = Colour.First,
+            [nameof(AnswerField.Value)] = 7.0,
+            [nameof(AnswerField.ValueChanged)] = EventCallback.Factory.Create<double?>(this, numbers.Add),
+            [nameof(AnswerField.Refused)] = EventCallback.Factory.Create<string?>(this, refused.Add),
+        });
+        foreach (string text in new[] { "-", "-2", "seventeen thousand", "100", "99", "" })
+        {
+            await Type(page, "Upper left", text);
+        }
+
+        Assert.That(numbers, Is.EqualTo(new double?[] { null, -2, null, null, 99, null }), "What is not a number is no answer.");
+        Assert.That(refused, Is.EqualTo(new[] { null, null, "“seventeen th…” is not a number.", "Only numbers from −99 to 99 fit here.", null, null }));
     }
 
     private static async Task Type(LiveRenderer page, string field, string text)

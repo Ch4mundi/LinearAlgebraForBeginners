@@ -1,0 +1,73 @@
+@* A field for one number that the visitor has worked out. It begins empty and can be emptied again. As soon as there is a number in it, a
+   sign says whether it is right; say the same in a sentence, for everybody who does not see the sign.
+   <AnswerField Lang="Lang" Label="Upper left" Colour="Colour.First" @bind-Value="_number" IsRight="_isRight" /> *@
+
+<span class="answer" style="--number: var(@Colour.CssVariable())">
+    <input type="text" value="@_entry.Text" aria-label="@Label" aria-invalid="@(_entry.IsWrong || IsRight == false ? "true" : null)"
+           autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" @onfocus="Enter" @oninput="Type" @onblur="() => _entry.Leave(Shown)" />
+    <span class="sign" aria-hidden="true">@(IsRight switch { true => "✓", false => "✗", null => "" })</span>
+</span>
+
+@code {
+    /// <summary>More than enough for an answer, and it still fits into the field.</summary>
+    private const double Largest = 99;
+
+    private readonly NumberEntry _entry = new();
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What a screen reader says before the number, for example "Upper left".</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public Colour Colour { get; set; }
+
+    /// <summary>Null as long as there is no number in the field.</summary>
+    [Parameter, EditorRequired]
+    public double? Value { get; set; }
+
+    /// <summary>Called whenever the number has become another one, or none.</summary>
+    [Parameter]
+    public EventCallback<double?> ValueChanged { get; set; }
+
+    /// <summary>Whether the number is right. Null without a number.</summary>
+    [Parameter]
+    public bool? IsRight { get; set; }
+
+    /// <summary>Called when the visitor goes into the field.</summary>
+    [Parameter]
+    public EventCallback Entered { get; set; }
+
+    /// <summary>Called after every key with what is wrong with the text, or with null.</summary>
+    [Parameter]
+    public EventCallback<string?> Refused { get; set; }
+
+    private string Shown => Value is { } number ? Write.Number(Lang, number) : "";
+
+    protected override void OnParametersSet() => _entry.Show(Shown);
+
+    private Task Enter()
+    {
+        _entry.Enter();
+        return Entered.InvokeAsync();
+    }
+
+    private async Task Type(ChangeEventArgs change)
+    {
+        double? number = _entry.Type(change.Value as string ?? "", -Largest, Largest);
+        await Refused.InvokeAsync(_entry.Reading switch
+        {
+            Reading.NotANumber => Lang.Pick($"“{_entry.Quote}” is not a number.", $"„{_entry.Quote}“ ist keine Zahl."),
+            Reading.OutOfRange => Lang.Pick(
+                $"Only numbers from {Write.Number(Lang, -Largest)} to {Write.Number(Lang, Largest)} fit here.",
+                $"Hier passen nur Zahlen von {Write.Number(Lang, -Largest)} bis {Write.Number(Lang, Largest)}."),
+            _ => null,
+        });
+        if (number != Value)
+        {
+            await ValueChanged.InvokeAsync(number);
+        }
+    }
+}

@@ -4,7 +4,11 @@ using LinearAlgebra.Web.Client.Interop;
 namespace LinearAlgebra.Web.Client.Demos;
 
 /// <summary>An arrow from 0 to a place, with a name at its point such as "a" or "a + b".</summary>
-public readonly record struct NamedArrow(string Label, Vector2D Place, Colour Colour)
+/// <param name="Label">The name.</param>
+/// <param name="Place">Where it ends.</param>
+/// <param name="Colour">Its colour.</param>
+/// <param name="IsFaint">Dashed, for what was before. Of arrows with the same end, it has to come last, or it is hidden.</param>
+public readonly record struct NamedArrow(string Label, Vector2D Place, Colour Colour, bool IsFaint = false)
 {
     private static readonly double SameDirection = Math.Cos(double.DegreesToRadians(10));
 
@@ -32,7 +36,7 @@ public readonly record struct NamedArrow(string Label, Vector2D Place, Colour Co
         int count = 0;
         foreach ((string label, bool isBeside, NamedArrow arrow) in Arrange(arrows))
         {
-            plane.DrawArrow($"arrow {count}", Vector2D.Zero, arrow.Place, arrow.Colour, label, labelAt: isBeside || areNamesBeside ? LabelAt.Beside : LabelAt.Beyond);
+            plane.DrawArrow($"arrow {count}", Vector2D.Zero, arrow.Place, arrow.Colour, label, arrow.IsFaint, labelAt: isBeside || areNamesBeside ? LabelAt.Beside : LabelAt.Beyond);
             count++;
         }
     }

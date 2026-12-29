@@ -1,0 +1,14 @@
+.answer {
+    position: relative;
+}
+
+/* Inside the field, on the right: so its place is there from the beginning, and the numbers stay in the middle. */
+.sign {
+    position: absolute;
+    top: 0;
+    right: 0.3rem;
+    color: var(--chalk);
+    font-size: 0.7em;
+    line-height: 2.75rem;
+    pointer-events: none;
+}

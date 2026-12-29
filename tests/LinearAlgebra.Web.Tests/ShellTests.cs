@@ -582,11 +582,10 @@ public class ShellTests
     }
 
     // Columns or rows: whoever exchanges them gets another move, and nothing else on the page would notice.
-    [TestCase(Lang.En)]
-    [TestCase(Lang.De)]
-    public async Task TheMatricesInTheTextOfChapter4StandInColumns(Lang lang)
+    [Test]
+    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row")] string slug, [Values] Lang lang)
     {
-        string html = await ReadHtml(await Get($"/LinearAlgebra/{Chapters.All.Single(chapter => chapter.Slug == "moving").Href(lang)}"));
+        string html = await ReadHtml(await Get($"/LinearAlgebra/{Chapters.All.Single(chapter => chapter.Slug == slug).Href(lang)}"));
 
         string[] matrices = [.. Regex.Matches(html, @"<math aria-label=""Matrix\.([^""]*)""(.*?)</math>", RegexOptions.Singleline).Select(match =>
         {
@@ -598,15 +597,24 @@ public class ShellTests
             return shown.Replace(',', '.');
         })];
 
-        Assert.That(matrices, Is.EqualTo(new[]
-        {
+        string[] expected = slug == "moving" ?
+        [
             "1.5 0.5 | −0.5 1", // goal 5
             "1 0 | 0 1", // at rest
             "1 1 | 0 2", // the three questions, the second one with its answer
             "0 −1 | 1 0",
             "2 1 | 4 2",
             "0 1 | −1 0", // the quarter turn in the formula
-        }));
+        ]
+        :
+        [
+            "0 1 | −1 1", // first slant, then turn
+            "1 1 | −1 1", // B, turn and enlarge
+            "1 0 | 1 1", // A, the slant
+            "−1 0 | 1 1", // the answers to the first two questions
+            "0 1 | −1 0",
+        ];
+        Assert.That(matrices, Is.EqualTo(expected));
     }
 
     // The reason for the rule in chapter 3 hangs on this picture: fold it along the dashed line, and everything changes places.

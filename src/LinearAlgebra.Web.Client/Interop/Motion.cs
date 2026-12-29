@@ -22,6 +22,7 @@ public sealed partial class Motion : IDisposable
     private readonly int _id = ++s_count;
     private Action<double>? _move;
     private double _milliseconds;
+    private bool _isEven;
 
     private Motion()
     {
@@ -45,7 +46,10 @@ public sealed partial class Motion : IDisposable
     /// <summary>Begins a movement. An earlier one that has not ended yet is given up where it is.</summary>
     /// <param name="seconds">How long it takes.</param>
     /// <param name="move">Called once per frame with the share of the way, from 0 to exactly 1. Always called with 1 at the end.</param>
-    public void Run(double seconds, Action<double> move)
+    /// <param name="isEven">
+    /// Gives the share of the time instead. For a movement of several parts: each of them can start and end gently then, with <see cref="Course"/>.
+    /// </param>
+    public void Run(double seconds, Action<double> move, bool isEven = false)
     {
         Stop();
         if (seconds <= 0 || IsUnwanted())
@@ -54,7 +58,7 @@ public sealed partial class Motion : IDisposable
             return;
         }
 
-        (_move, _milliseconds) = (move, seconds * 1000);
+        (_move, _milliseconds, _isEven) = (move, seconds * 1000, isEven);
         s_running.Add(this);
         Start(_id, Pass);
     }
@@ -96,7 +100,8 @@ public sealed partial class Motion : IDisposable
         }
         else
         {
-            _move?.Invoke(Course(milliseconds / _milliseconds));
+            double time = milliseconds / _milliseconds;
+            _move?.Invoke(_isEven ? time : Course(time));
         }
     }
 

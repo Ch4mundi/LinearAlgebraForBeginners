@@ -62,7 +62,7 @@ Plans:
 
 Plans:
 - [x] 03-01: Chapter 4, Moving the whole plane: the columns are the places of the two unit arrows; turning, stretching, mirroring, slanting; a letter F that moves along
-- [ ] 03-02: Chapter 5, One move after the other: turn then slant is not slant then turn; why rows meet columns
+- [x] 03-02: Chapter 5, One move after the other: turn then slant is not slant then turn; why rows meet columns
 - [ ] 03-03: Chapter 6, How much area?: the parallelogram, doubled, flipped, flattened to a line
 - [ ] 03-04: Chapter 7, The way back: undoing, why a flattened plane cannot be brought back, and why a picture is drawn backwards
 - [ ] 03-05: Chapter 8, Two equations, one place: lines that cross, meet nowhere or lie on each other; the same as mixing; elimination step by step for three unknowns
@@ -122,7 +122,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Foundation | 5/5 | Complete | 2026-12-28 |
 | 2. Arrows | 3/3 | Complete | 2026-12-28 |
-| 3. Matrices | 1/5 | In progress | - |
+| 3. Matrices | 2/5 | In progress | - |
 | 4. Further | 0/4 | Not started | - |
 | 5. Picture Lab | 0/4 | Not started | - |
 | 6. Polish and Ship | 0/4 | Not started | - |

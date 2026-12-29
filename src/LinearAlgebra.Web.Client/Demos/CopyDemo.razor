@@ -83,8 +83,7 @@
         }
 
         (Vector2D a, Vector2D b) = _copy.Matrix;
-        Moved.DrawOutline(_plane, _copy.Wanted);
-        Moved.Draw(_plane, _copy.Matrix);
+        Moved.Draw(_plane, _copy.Matrix, outline: _copy.Wanted);
         NamedArrow.Draw(_plane, new("a", a, Colour.First), new("b", b, Colour.Second));
         _a?.MoveTo(a);
         _b?.MoveTo(b);

@@ -4,8 +4,6 @@
        autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" @onfocus="_entry.Enter" @oninput="Type" @onblur="Leave" />
 
 @code {
-    private const int LongestQuote = 12;
-
     private readonly NumberEntry _entry = new();
 
     [Parameter, EditorRequired]
@@ -53,7 +51,7 @@
 
     private string? Message()
     {
-        string text = _entry.Refused.Length > LongestQuote ? _entry.Refused[..LongestQuote] + "…" : _entry.Refused;
+        string text = _entry.Quote;
         return _entry.Reading switch
         {
             Reading.NotANumber => Lang.Pick($"“{text}” is not a number, so it is still {Shown}.", $"„{text}“ ist keine Zahl, also bleibt es bei {Shown}."),

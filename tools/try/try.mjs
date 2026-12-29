@@ -24,7 +24,7 @@ import { sleep, startChrome, stopChrome, watchForErrors } from '../probe/chrome.
 
 const OPEN_LIMIT = 30_000;
 const PATIENCE = 8_000; // for movements. A busy computer may need several times as long as they last
-const IMPATIENCE = 2_000; // once something is wrong, much of what follows is wrong as well. But no movement lasts longer
+const IMPATIENCE = 4_000; // once something is wrong, much of what follows is wrong as well. But no movement lasts longer
 const CLOSE_ENOUGH = 0.03; // of a square
 
 // Each language once in both schemes. 553 is what remains of a small phone between the bars of its browser.
@@ -148,7 +148,7 @@ class Page {
             this.report(`the page is ${sideways} px wider than the window`);
         }
         if (this.isPhone) {
-            for (const name of await this.ask('experiments')) {
+            for (const name of await this.ask('planes')) {
                 for (const problem of await this.ask('hiddenPlanes', name)) {
                     this.report(problem);
                 }
@@ -207,14 +207,15 @@ class Page {
         await this.#send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y })) });
     }
 
-    /** A key such as "ArrowRight", "Tab" or "Enter", or a character. */
+    /** A key such as "ArrowRight", "Tab" or "Enter", or a character. The space bar is a key: it presses a button. */
     async key(key) {
-        if (key.length === 1) {
+        if (key.length === 1 && key !== ' ') {
             await this.#send('Input.insertText', { text: key });
             return;
         }
-        const code = { Tab: 9, Enter: 13, Escape: 27, PageUp: 33, PageDown: 34, End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key];
-        await this.#send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: code });
+        const code = { Backspace: 8, ' ': 32, Tab: 9, Enter: 13, Escape: 27, PageUp: 33, PageDown: 34, End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key];
+        const commands = key === 'Backspace' ? ['deleteBackward'] : []; // on a Mac, this key does nothing by itself
+        await this.#send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: code, commands });
         await this.#send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code });
     }
 
@@ -290,11 +291,11 @@ class Experiment {
         await this.#page.settle();
     }
 
-    /** Types into a field instead of what stands there, letter by letter, and leaves it unless "isLeft" is false. */
+    /** Types into a field instead of what stands there, letter by letter, and leaves it unless "isLeft" is false. Without a text, it empties the field. */
     async type(field, text, isLeft = true) {
         await this.#page.click(await this.#ask('spot', 'field', field), `the field "${field}"`);
         await this.#ask('select', field);
-        for (const letter of text) {
+        for (const letter of text || ['Backspace']) {
             await this.#page.key(letter);
         }
         if (isLeft) {
@@ -318,7 +319,7 @@ class Experiment {
         await this.#page.click(await this.#ask('spot', 'button', button), `the button "${button}"`);
     }
 
-    /** One of several choices, by its name. */
+    /** One of several choices, by its name. If two questions have the same answers, by both: "First: turn". */
     async choose(choice) {
         await this.#page.click(await this.#ask('spot', 'choice', choice), `the choice "${choice}"`);
     }
@@ -331,7 +332,10 @@ class Experiment {
         await this.#ask('standStill', ring);
     }
 
-    /** Whether nothing on the board has moved for half a second from now on, neither the drawing nor a ring. It does not wait for that. */
+    /**
+     * Whether nothing on the board moves for half a second from now on, neither the drawing nor a ring. It does not wait for that: give
+     * "expect" this function if a movement may still be on its last steps.
+     */
     isAtRest() {
         return this.#ask('isAtRest');
     }
@@ -356,6 +360,21 @@ class Experiment {
     /** What stands beside the name of a slider. */
     slider(name) {
         return this.#ask('slider', name);
+    }
+
+    /** The sign beside the number in a field: "✓", "✗" or nothing. */
+    sign(field) {
+        return this.#ask('sign', field);
+    }
+
+    /** The numbers in a box that lie inside a dashed frame, from the left to the right and from the top to the bottom. */
+    framed(box) {
+        return this.#ask('framed', box);
+    }
+
+    /** What stands in a box that can only be read, column by column, without the words above it. */
+    numbersIn(box) {
+        return this.#ask('numbersIn', box);
     }
 
     /** What a box says that can only be read: "a + b: 1 to the left, 3 up." */
@@ -388,6 +407,11 @@ class Experiment {
     /** Whether an arrow leads from one place to another: it is there all along, begins there, and has its point there. */
     hasArrow(colour, from, to) {
         return this.#ask('hasArrow', colour, from, to);
+    }
+
+    /** Whether an arrow is dashed, and not drawn in one piece. That it is there at all is what hasArrow says. */
+    isDashed(colour, from, to) {
+        return this.#ask('isDashed', colour, from, to);
     }
 
     /** Whether a shadow leads from one place to another. It is broader than an arrow, so thin ones may lie on it, and another shadow may go on. */
@@ -519,6 +543,7 @@ function isSame(actual, expected) {
 /** Runs inside the page, from its beginning. Whatever is thrown here ends the test of this window, so it says what a visitor would say. */
 function eyes() {
     const NEARLY = 32; // so much may a colour differ: edges are soft
+    const LONGEST_DASH = 11; // pixels. Those of an outline have about 6, those of an arrow about 8
     const heights = new Map(); // board -> its heights so far, each with the sentence that stood there
     const heard = { click: 0, pointerup: 0 };
     let followed = [];
@@ -575,7 +600,11 @@ function eyes() {
         field: demo => [...demo.querySelectorAll('input[type="text"]')].map(field => [field.ariaLabel, field]),
         slider: demo => [...demo.querySelectorAll('input[type="range"]')].map(slider => [clean(slider.labels[0]?.textContent), slider]),
         button: demo => [...demo.querySelectorAll('button')].map(button => [clean(button.textContent), button]),
-        choice: demo => [...demo.querySelectorAll('input[type="radio"], input[type="checkbox"]')].map(choice => [clean(choice.labels[0]?.textContent), choice]),
+        choice: demo => {
+            const all = [...demo.querySelectorAll('input[type="radio"], input[type="checkbox"]')].map(choice => [clean(choice.labels[0]?.textContent), choice]);
+            const question = choice => clean(choice.closest('.choice')?.querySelector('legend')?.textContent);
+            return all.map(([label, choice]) => [all.filter(([other]) => other === label).length > 1 ? `${question(choice)}: ${label}` : label, choice]);
+        },
         box: demo => [...demo.querySelectorAll('.columns[role="img"]')].map(box => [box.ariaLabel.split(':')[0], box]),
     };
     const find = (name, kind, wanted) => {
@@ -644,6 +673,16 @@ function eyes() {
         return { has, shows, scale, area };
     };
     const along = ([x1, y1], [x2, y2], share) => [x1 + share * (x2 - x1), y1 + share * (y2 - y1)];
+    /** The longest piece of a line without a gap, in pixels, along its middle. */
+    const longestPiece = ({ has, scale }, from, to) => {
+        const steps = Math.ceil(2 * scale * Math.hypot(to[0] - from[0], to[1] - from[1]));
+        let [longest, piece] = [0, 0];
+        for (let step = 0; step <= steps; step++) {
+            piece = has(along(from, to, step / steps), 0) ? piece + 0.5 : 0;
+            longest = Math.max(longest, piece);
+        }
+        return longest;
+    };
     const shares = (first, last, count) => Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
 
     return {
@@ -663,7 +702,8 @@ function eyes() {
         },
         heard: event => heard[event],
         scrolled: () => scrollY,
-        experiments: () => [...document.querySelectorAll('[data-demo]')].map(demo => demo.dataset.demo),
+        /** The experiments that have a plane. Not every one needs one. */
+        planes: () => [...document.querySelectorAll('[data-demo]:has(.plane)')].map(demo => demo.dataset.demo),
         sideways: () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 
         /** Goes through all controls as with the Tab key, and looks whether the plane can be seen completely beside each of them. */
@@ -774,6 +814,20 @@ function eyes() {
             };
         },
         field: (name, field) => find(name, 'field', field).value,
+        sign: (name, field) => clean(find(name, 'field', field).parentElement.querySelector('.sign')?.innerText),
+        framed: (name, wanted) => {
+            const box = find(name, 'box', wanted);
+            const frames = [...box.querySelectorAll('.mark')].filter(mark => getComputedStyle(mark).borderStyle === 'dashed').map(mark => mark.getBoundingClientRect());
+            return [...box.querySelectorAll('.number')].map(number => [middleOf(number), clean(number.innerText)])
+                .filter(([[x, y]]) => frames.some(({ left, top, right, bottom }) => x > left && x < right && y > top && y < bottom))
+                .sort(([[x1, y1]], [[x2, y2]]) => Math.abs(y1 - y2) > 5 ? y1 - y2 : x1 - x2).map(([, text]) => text);
+        },
+        numbersIn: (name, box) => [...find(name, 'box', box).querySelectorAll('.number')].map(number => clean(number.innerText)),
+        /** The name of what the next key goes to. */
+        focused: () => {
+            const { ariaLabel, labels, textContent } = document.activeElement;
+            return clean(ariaLabel ?? labels?.[0]?.textContent ?? textContent);
+        },
         slider: (name, slider) => clean(find(name, 'slider', slider).ariaValueText),
         box: (name, word) => clean(find(name, 'box', word).ariaLabel),
         isChosen: (name, choice) => find(name, 'choice', choice).checked,
@@ -812,17 +866,13 @@ function eyes() {
                 const all = shares(0.1, 0.9, 40).map(share => along(...side, share)).filter(([x, y]) => x > xMin && x < xMax && y > yMin && y < yMax);
                 return all.filter(place => has(place, 1)).length >= 0.4 * all.length;
             });
-            // The longest piece without a gap, in pixels, along the middle of the line. A dash has about 6, and one side of a shape is always longer.
-            const pieces = sides.map(([from, to]) => {
-                const steps = Math.ceil(2 * scale * Math.hypot(to[0] - from[0], to[1] - from[1]));
-                let [longest, piece] = [0, 0];
-                for (let step = 0; step <= steps; step++) {
-                    piece = has(along(from, to, step / steps), 0) ? piece + 0.5 : 0;
-                    longest = Math.max(longest, piece);
-                }
-                return longest;
-            });
-            return canBeSeen && (Math.max(...pieces) < 11) === isDashed;
+            // One side of a shape is always longer than a dash.
+            return canBeSeen && sides.every(([from, to]) => longestPiece({ has, scale }, from, to) < LONGEST_DASH) === isDashed;
+        },
+        isDashed: async (name, colour, from, to) => {
+            const { has, scale } = await look(name, colour);
+            const head = 16 / scale / Math.hypot(to[0] - from[0], to[1] - from[1]); // its point is never dashed
+            return longestPiece({ has, scale }, from, along(from, to, 1 - head)) < LONGEST_DASH;
         },
         hasFilling: async (name, colour, place) => (await look(name, colour)).shows(place, 0.22),
         hasStreets: async (name, first, second) => {

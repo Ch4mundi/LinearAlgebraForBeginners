@@ -1,0 +1,123 @@
+@* "Two moves become one": the visitor drags the two arrows of the first move, and a second move takes them further. Where both end are the
+   columns of the product. The rules are in BothInOne.cs, the moves in Moves.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="both-in-one" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: two moves become one", "Experiment: Aus zwei Bewegungen wird eine")">
+    <div id="@PlaneId" class="plane pinned" style="--shape-narrow: 1.2"></div>
+    <div class="controls">
+        <fieldset class="choice pairs">
+            <legend>@Lang.Pick("The second move, B", "Die zweite Bewegung, B")</legend>
+            @foreach (Move move in Moves.All)
+            {
+                <label>
+                    <input type="radio" name="both-then" checked="@(_state.Then == move)" @onchange="() => Set(_state with { Then = move })" />
+                    @move.Name(Lang)
+                </label>
+            }
+        </fieldset>
+        <div class="equations">
+            <div class="equation">
+                <MatrixBox Lang="Lang" Title="B" Value="_state.Then.Matrix" />
+                <span aria-hidden="true">·</span>
+                <MatrixBox Lang="Lang" Title="A" Value="_state.First" />
+            </div>
+            <div class="equation">
+                <span aria-hidden="true">=</span>
+                <MatrixBox Lang="Lang" Title="B · A" Value="_state.Both" />
+            </div>
+        </div>
+        <fieldset class="choice">
+            <legend>@Lang.Pick("Which arrow of A does B take along?", "Welchen Pfeil von A nimmt B mit?")</legend>
+            @for (int i = 0; i < 2; i++)
+            {
+                int column = i;
+                <label>
+                    <input type="radio" name="both-column" checked="@(_state.Column == column)" @onchange="() => Set(_state with { Column = column })" />
+                    @(column == 0 ? "a" : "b")
+                </label>
+            }
+        </fieldset>
+        <div class="presets">
+            <button type="button" @onclick="Go">@Lang.Pick("Show both moves", "Beide Bewegungen zeigen")</button>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 3; --lines-narrow: 7">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _state.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "both-in-one-plane";
+
+    private BothInOne _state = BothInOne.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private Handle? _a, _b;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, BothInOne.Area, Lang.Pick(
+            "A grid after two moves. The dashed arrows a and b show where the two unit arrows end after the first move, and the solid arrows B · a and B · b where they end after both. Between these lies a square with a letter F in it.",
+            "Ein Gitter nach zwei Bewegungen. Die gestrichelten Pfeile a und b zeigen, wo die beiden Einheitspfeile nach der ersten Bewegung enden, die durchgezogenen Pfeile B · a und B · b, wo sie nach beiden enden. Dazwischen liegt ein Quadrat mit einem Buchstaben F darin."),
+            LinesApart: 1));
+        Draw(_state.Both);
+        _a = _plane.AddHandle(Lang.Pick("tip of a", "Spitze von a"), _state.First.First, Colour.First, Track.Free(BothInOne.Snap, BothInOne.Reach), a => Set(_state.Drag(0, a)));
+        _b = _plane.AddHandle(Lang.Pick("tip of b", "Spitze von b"), _state.First.Second, Colour.Second, Track.Free(BothInOne.Snap, BothInOne.Reach), b => Set(_state.Drag(1, b)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    private void Set(BothInOne state)
+    {
+        _motion?.Stop();
+        _state = state;
+        Draw(state.Both);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // From rest to where everything is already. The dashed arrows stay, so that one sees the first move arrive at them.
+    private void Go()
+    {
+        BothInOne state = _state;
+        Move first = Moves.Of(state.First);
+        _motion?.Run(Moves.SecondsForTwo, time => Draw(Moves.Way(first, state.Then, time)), isEven: true);
+    }
+
+    private void Draw(Matrix2D both)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        Moved.Draw(_plane, both);
+        NamedArrow.Draw(_plane, _state.Arrows(both));
+        _a?.MoveTo(_state.First.First);
+        _b?.MoveTo(_state.First.Second);
+    }
+}

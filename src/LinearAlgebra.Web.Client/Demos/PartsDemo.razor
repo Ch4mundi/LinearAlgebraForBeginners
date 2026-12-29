@@ -13,7 +13,7 @@
             <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="_parts.A" />
             <ColumnBox Lang="Lang" Word="b" Colour="Colour.Second" Value="_parts.B" />
         </div>
-        <fieldset class="choice" style="display: grid; grid-template-columns: repeat(2, auto); justify-content: start">
+        <fieldset class="choice pairs">
             <legend>@Lang.Pick("Where does b lead?", "Wohin führt b?")</legend>
             @foreach (Slope slope in Enum.GetValues<Slope>())
             {

@@ -413,7 +413,7 @@ public class OwnDirectionsTests
             "Nach 1 Bewegung führt w zu (0,75 | 0). Winkel zur Geraden „mal 1,5“: 45°.");
         AssertSentences(AgainFrom(new(1, -0.5), times: 2, areParts: true).Sentences,
             "After 2 moves, w leads to about (0.75, 0.38). Angle to the line “times 1.5”: about 18°. Each move makes one part 1.5 times as long and the other half as long.",
-            "Nach 2 Bewegungen führt w zu etwa (0,75 | 0,38). Winkel zur Geraden „mal 1,5“: etwa 18°. Jede Bewegung macht einen Teil 1,5\u2011mal so lang und den anderen halb so lang.");
+            "Nach 2 Bewegungen führt w zu etwa (0,75 | 0,38). Winkel zur Geraden „mal 1,5“: etwa 18°. Jedes Mal wird ein Teil 1,5\u2011mal und der andere halb so lang.");
         AssertSentences(AgainFrom(new(1, -0.5), times: 6).Sentences,
             "After 6 moves, w leads to about (2.86, 2.84). Angle to the line “times 1.5”: less than 1°. Hardly anything is left of the part along the other line.",
             "Nach 6 Bewegungen führt w zu etwa (2,86 | 2,84). Winkel zur Geraden „mal 1,5“: weniger als 1°. Vom Teil entlang der anderen Geraden ist kaum noch etwas da.");
@@ -422,7 +422,7 @@ public class OwnDirectionsTests
             "Nach 3 Bewegungen führt w zu etwa (3,38 | 3,38). Es bleibt auf der Geraden „mal 1,5“ und wird jedes Mal länger.");
         AssertSentences(AgainFrom(new(1, -1), times: 2).Sentences,
             "After 2 moves, w leads to (0.25, −0.25). It stays on the line “times ½” and only gets shorter. v had no part along the other line, so nothing grows.",
-            "Nach 2 Bewegungen führt w zu (0,25 | −0,25). Es bleibt auf der Geraden „mal ½“ und wird nur kürzer. v hatte keinen Teil entlang der anderen Geraden, also wächst nichts.");
+            "Nach 2 Bewegungen führt w zu (0,25 | −0,25). Es bleibt auf der Geraden „mal ½“ und wird nur kürzer. v hatte keinen Teil entlang der anderen, also wächst nichts.");
         AssertSentences(AgainFrom(Vector2D.Zero).Sentences,
             "Now v has no length. 0 keeps its place in every move, so nothing happens here.",
             "Jetzt hat v keine Länge. 0 behält bei jeder Bewegung seinen Platz, also passiert hier nichts.");
@@ -546,7 +546,7 @@ public class OwnDirectionsTests
             "After 5 months: 5 adult pairs and 3 young pairs. Direction of the arrow: about 31.0°. A month before, it was about 33.7°.",
             "Nach 5 Monaten: 5 erwachsene Paare und 3 junge Paare. Richtung des Pfeils: etwa 31,0°. Einen Monat vorher war sie etwa 33,7°.");
         AssertSentences(RabbitsAfter(12).Sentences,
-            "After 12 months: 144 adult pairs and 89 young pairs. Direction of the arrow: about 31.7°. It hardly changes any more. Each month, there are about 1.618 times as many.",
+            "After 12 months: 144 adult pairs and 89 young pairs. Direction of the arrow: about 31.7°. It hardly changes now. Each month, there are about 1.618 times as many.",
             "Nach 12 Monaten: 144 erwachsene Paare und 89 junge Paare. Richtung des Pfeils: etwa 31,7°. Sie ändert sich kaum noch. Jeden Monat sind es etwa 1,618\u2011mal so viele.");
         AssertSentences(RabbitsAfter(0, 0, 0).Sentences, "No rabbits at all: then there are none next month either.", "Gar keine Kaninchen: Dann gibt es auch nächsten Monat keine.");
     }

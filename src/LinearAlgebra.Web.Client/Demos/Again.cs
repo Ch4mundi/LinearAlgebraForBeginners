@@ -120,12 +120,12 @@ public sealed record Again(Vector2D Start, int Times, bool AreParts)
             [
                 end,
                 lang.Pick($"It stays on {shrinking} and only gets shorter.", $"Es bleibt auf {shrinking} und wird nur kürzer."),
-                lang.Pick("v had no part along the other line, so nothing grows.", "v hatte keinen Teil entlang der anderen Geraden, also wächst nichts."),
+                lang.Pick("v had no part along the other line, so nothing grows.", "v hatte keinen Teil entlang der anderen, also wächst nichts."),
             ];
         }
 
         return !CanGoOn ? [end, angle, lang.Pick("Hardly anything is left of the part along the other line.", "Vom Teil entlang der anderen Geraden ist kaum noch etwas da.")]
-            : AreParts ? [end, angle, lang.Pick("Each move makes one part 1.5 times as long and the other half as long.", "Jede Bewegung macht einen Teil 1,5\u2011mal so lang und den anderen halb so lang.")]
+            : AreParts ? [end, angle, lang.Pick("Each move makes one part 1.5 times as long and the other half as long.", "Jedes Mal wird ein Teil 1,5\u2011mal und der andere halb so lang.")]
             : [end, angle];
     }
 

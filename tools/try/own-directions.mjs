@@ -89,12 +89,16 @@ async function whichStay(page) {
             : pick('You already have this line, with every arrow on it.', 'Diese Gerade hast du schon, mit jedem Pfeil darauf.')}`;
     };
 
+    const placesOfAll = () => Promise.all(all.map(other => demo.whereIs(labelOf(other))));
+    const places = await placesOfAll();
+
     /** Everything that follows from the state above, on the plane, beside it and below it. */
     const expectAll = async (when, hint) => {
         const w = moved(chosen.matrix, v);
         await page.expect(`${when}: the sentence`, demo.sentence(), sentence());
         await page.expect(`${when}: the ring`, demo.ring(ring), { place: v, says: way(page, v), colour: 'chalk' });
         await page.expect(`${when}: the choices`, await Promise.all(all.map(other => demo.isChosen(labelOf(other)))), all.map(other => other === chosen));
+        await page.expect(`${when}: the places of the choices, with and without a tick`, await placesOfAll(), places);
         await page.expect(`${when}: the answers`, await Promise.all([none, one, two, everyOne].map(other => demo.isChosen(other))), [none, one, two, everyOne].map(other => other === answer));
         await page.expect(`${when}: the matrix`, demo.numbersIn(`${caption}. a`), chosen.matrix.flat().map(number => written(page, number)));
         await page.expect(`${when}: the hint`, demo.text('.refused'), answer === null ? '' : hint);
@@ -354,9 +358,9 @@ async function againAndAgain(page) {
         const about = isSamePlace(shown, w) ? '' : pick('about ', 'etwa ');
         const end = pick(`After ${count} ${count === 1 ? 'move' : 'moves'}, w leads to ${about}${placeOf(page, shown)}.`, `Nach ${count} ${count === 1 ? 'Bewegung' : 'Bewegungen'} führt w zu ${about}${placeOf(page, shown)}.`);
         return isOnGrowing ? `${end} ${pick(`It stays on ${growing} and gets longer each time.`, `Es bleibt auf ${growing} und wird jedes Mal länger.`)}`
-            : isOnShrinking ? `${end} ${pick(`It stays on ${shrinking} and only gets shorter. v had no part along the other line, so nothing grows.`, `Es bleibt auf ${shrinking} und wird nur kürzer. v hatte keinen Teil entlang der anderen Geraden, also wächst nichts.`)}`
+            : isOnShrinking ? `${end} ${pick(`It stays on ${shrinking} and only gets shorter. v had no part along the other line, so nothing grows.`, `Es bleibt auf ${shrinking} und wird nur kürzer. v hatte keinen Teil entlang der anderen, also wächst nichts.`)}`
             : !canGoOn() ? `${end} ${angle} ${pick('Hardly anything is left of the part along the other line.', 'Vom Teil entlang der anderen Geraden ist kaum noch etwas da.')}`
-            : areParts ? `${end} ${angle} ${pick('Each move makes one part 1.5 times as long and the other half as long.', `Jede Bewegung macht einen Teil 1,5${DASH}mal so lang und den anderen halb so lang.`)}`
+            : areParts ? `${end} ${angle} ${pick('Each move makes one part 1.5 times as long and the other half as long.', `Jedes Mal wird ein Teil 1,5${DASH}mal und der andere halb so lang.`)}`
             : `${end} ${angle}`;
     };
 
@@ -404,10 +408,12 @@ async function againAndAgain(page) {
         // One part along each line, dashed. Together they lead to the end of the arrow. Those that are too short, or below the arrow itself, cannot be seen.
         const corner = partAlongGrowing(w);
         const rest = plus(w, times(-1, corner));
-        if (Math.hypot(...rest) > 0.6 && Math.hypot(...corner) > 0.3) {
+        if (Math.hypot(...rest) > (page.isPhone ? 0.6 : 0.5) && Math.hypot(...corner) > 0.3) {
             await page.expect(`${when}: the part from the corner to the end`, demo.hasLine(arrow, plus(corner, times(0.1, rest)), plus(corner, times(0.6, rest))), areParts);
             if (areParts) {
-                await page.expect(`${when}: the part from the corner is dashed`, demo.isDashed(arrow, corner, w), true);
+                if (Math.hypot(...rest) > 0.6) {
+                    await page.expect(`${when}: the part from the corner is dashed`, demo.isDashed(arrow, corner, w), true);
+                }
                 await page.expect(`${when}: the part from 0 to the corner`, demo.hasLine(arrow, times(0.4, corner), corner), true);
             }
         }
@@ -554,7 +560,7 @@ async function rabbits(page) {
             pick(`${time}: ${adults} adult ${adults === 1 ? 'pair' : 'pairs'} and ${young} young ${young === 1 ? 'pair' : 'pairs'}.`,
                 `${time}: ${adults} ${adults === 1 ? 'erwachsenes Paar' : 'erwachsene Paare'} und ${young} ${young === 1 ? 'junges Paar' : 'junge Paare'}.`),
             pick(`Direction of the arrow: ${degrees([adults, young])}.`, `Richtung des Pfeils: ${degrees([adults, young])}.`),
-            ...isSettled(all) ? [pick('It hardly changes any more. Each month, there are about 1.618 times as many.', `Sie ändert sich kaum noch. Jeden Monat sind es etwa 1,618${DASH}mal so viele.`)]
+            ...isSettled(all) ? [pick('It hardly changes now. Each month, there are about 1.618 times as many.', `Sie ändert sich kaum noch. Jeden Monat sind es etwa 1,618${DASH}mal so viele.`)]
                 : month > 0 ? [pick(`A month before, it was ${degrees(all.at(-2))}.`, `Einen Monat vorher war sie ${degrees(all.at(-2))}.`)] : [],
         ].join(' '));
 

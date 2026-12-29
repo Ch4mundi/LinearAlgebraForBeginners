@@ -92,7 +92,7 @@ public sealed record Rabbits(int Adults, int Young, int Month)
         if (IsSettled)
         {
             sentences.Add(lang.Pick(
-                "It hardly changes any more. Each month, there are about 1.618\u00A0times as many.",
+                "It hardly changes now. Each month, there are about 1.618\u00A0times as many.",
                 "Sie ändert sich kaum noch. Jeden Monat sind es etwa 1,618\u2011mal so viele."));
         }
         else if (Month > 0)

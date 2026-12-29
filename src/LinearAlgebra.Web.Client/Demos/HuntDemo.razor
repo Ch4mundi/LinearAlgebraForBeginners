@@ -16,8 +16,13 @@
                 int move = i;
                 <label>
                     <input type="radio" name="hunt-move" checked="@(_hunt.Chosen == move)" @onchange="() => Set(_hunt.Choose(move))" />
-                    @* The tick takes no room, so nothing jumps when it comes. In the narrowest window it stands on the edge. *@
-                    <span style="white-space: nowrap; margin-right: -1.2em">@Hunt.Moves[move].Name(Lang) @(_hunt.Solved.Contains(move) ? "✓" : "")</span>
+                    <span style="white-space: nowrap; margin-right: -0.2em">
+                        @Hunt.Moves[move].Name(Lang)@if (_hunt.Solved.Contains(move))
+                        {
+                            @* It takes no room, so the moves beside it do not jump. In the narrowest window it stands near the edge. *@
+                            <span style="position: absolute">&nbsp;✓</span>
+                        }
+                    </span>
                 </label>
             }
         </fieldset>

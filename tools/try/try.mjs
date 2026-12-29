@@ -419,6 +419,11 @@ class Experiment {
         return this.#ask('text', selector);
     }
 
+    /** How far to the right and down a choice stands in the experiment, in pixels. */
+    whereIs(choice) {
+        return this.#ask('whereIs', choice);
+    }
+
     /** What stands in the table of the experiment, row by row, without its head. */
     table() {
         return this.#ask('table');
@@ -924,6 +929,10 @@ function eyes() {
             return Array.from({ length: height }, (_, row) => Array.from({ length: width }, (_, column) => lookOf(new DOMPoint(column + 0.5, row + 0.5))));
         },
         isOff: (name, button) => find(name, 'button', button).disabled,
+        whereIs: (name, choice) => {
+            const [board, circle] = [demoOf(name), find(name, 'choice', choice)].map(element => element.getBoundingClientRect());
+            return [circle.left - board.left, circle.top - board.top].map(Math.round);
+        },
         text: (name, selector) => clean((demoOf(name).querySelector(selector) ?? stop(`${name}: there is no ${selector}`)).innerText),
 
         has: async (name, colour, place, reach) => (await look(name, colour)).has(place, reach),

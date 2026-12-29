@@ -152,7 +152,7 @@ async function whichMove(page) {
     };
     /** The dashed square and F, as far as nothing lies on them. */
     const expectOutline = async pair => {
-        await demo.expectShape('chalk-soft', F.map(corner => moved(goals[chosen], corner)));
+        await demo.expectOutline('chalk-soft', F.map(corner => moved(goals[chosen], corner)));
         for (const [i, corner] of SQUARE.entries()) {
             const [from, to] = [corner, SQUARE[(i + 1) % 4]].map(place => moved(goals[chosen], place));
             const isBelowAnArrow = [from, to].some(end => end.every(number => number === 0)) || pair.some(tip => tip.every((number, k) => number === from[k] || number === to[k]));
@@ -309,8 +309,18 @@ async function whereTo(page) {
     await expectAway('(2, 2) moved', [2, 2], pick('2 · 1.5 + 2 · (−0.5) = 2', '2 · 1,5 + 2 · (−0,5) = 2'), pick('2 · 0.5 + 2 · 1 = 3', '2 · 0,5 + 2 · 1 = 3'),
         pick('So (2, 2) goes to (2, 3), and that is the goal.', 'Also landet (2 | 2) bei (2 | 3), und das ist das Ziel.'));
 
-    // Its longest calculation, and 0
+    // During the way back, the ring is free again. The plane is at rest at once then and stays there, and a key goes on from the place at
+    // rest, not from wherever the ring has come to: that would be (1, 2).
     await demo.press(back);
+    await demo.drag(ring, [2, 1]);
+    await demo.press(move);
+    await demo.standStill(ring);
+    await demo.press(back);
+    await demo.keys(ring, 'ArrowLeft');
+    await page.expect('moved on during the way back: the plane is at rest at once and stays there', demo.isAtRest(), true);
+    await expectAtRest('moved on during the way back', [1, 1]);
+
+    // Its longest calculation, and 0
     await demo.drag(ring, [-2, -1]);
     await expectAtRest('at a place with two minus signs', [-2, -1]);
     await demo.press(move);

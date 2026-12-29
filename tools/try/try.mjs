@@ -331,6 +331,11 @@ class Experiment {
         await this.#ask('standStill', ring);
     }
 
+    /** Whether nothing on the board has moved for half a second from now on, neither the drawing nor a ring. It does not wait for that. */
+    isAtRest() {
+        return this.#ask('isAtRest');
+    }
+
     // ---- What the visitor reads ----
 
     /** Where a ring is: { place: [2, 1], says: "2 to the right, 1 up", colour: "first" }. */
@@ -395,9 +400,14 @@ class Experiment {
         return this.#ask('hasLine', colour, from, to);
     }
 
-    /** Whether all sides of a shape can be seen, perhaps dashed, as far as they are on the board. */
+    /** Whether all sides of a shape can be seen, as far as they are on the board, and are drawn without gaps. */
     hasShape(colour, corners) {
-        return this.#ask('hasShape', colour, corners);
+        return this.#ask('hasSides', colour, corners, false);
+    }
+
+    /** The same for an outline: its sides are dashed, so that it can be told apart from a shape without looking at the colour. */
+    hasOutline(colour, corners) {
+        return this.#ask('hasSides', colour, corners, true);
     }
 
     /** Whether a shape in this colour is filled at this place, and not only drawn as an outline. Lines and other shapes there are in the way. */
@@ -440,7 +450,12 @@ class Experiment {
 
     /** Waits for a shape and reports if it does not come. */
     async expectShape(colour, corners) {
-        await this.#expectOnBoard(() => this.hasShape(colour, corners), `there is no shape in the colour "${colour}" with the corners ${corners.map(corner => corner.join(' | ')).join(', ')}`);
+        await this.#expectOnBoard(() => this.hasShape(colour, corners), `there is no shape in the colour "${colour}" with the corners ${listed(corners)}`);
+    }
+
+    /** Waits for a dashed outline and reports if it does not come. */
+    async expectOutline(colour, corners) {
+        await this.#expectOnBoard(() => this.hasOutline(colour, corners), `there is no dashed outline in the colour "${colour}" with the corners ${listed(corners)}`);
     }
 
     /** Waits for a name and reports if it does not come. */
@@ -474,6 +489,11 @@ class Experiment {
     #ask(question, ...details) {
         return this.#page.ask(question, this.#name, ...details);
     }
+}
+
+/** Places for a message: "0.4 | 0.1, 0.8 | 0.1". */
+function listed(places) {
+    return places.map(place => place.map(number => Number(number.toFixed(2))).join(' | ')).join(', ');
 }
 
 /** "−1,5" is -1.5. */
@@ -695,6 +715,18 @@ function eyes() {
             }
         },
 
+        isAtRest: async name => {
+            const picture = () => [demoOf(name).querySelector('.plane canvas').toDataURL(), ...kinds.ring(demoOf(name)).map(([, ring]) => ring.style.transform)].join();
+            const first = picture();
+            for (let frames = 0; frames < 30; frames++) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                if (picture() !== first) {
+                    return false;
+                }
+            }
+            return true;
+        },
+
         grip: async (name, ring, place) => {
             const element = find(name, 'ring', ring);
             demoOf(name).querySelector('.plane').scrollIntoView({ block: 'nearest' });
@@ -773,12 +805,24 @@ function eyes() {
             const all = shares(0.1, 0.9, 40);
             return all.filter(share => has(along(from, to, share), 1)).length > 0.4 * all.length;
         },
-        hasShape: async (name, colour, corners) => {
-            const { has, area: { xMin, yMin, xMax, yMax } } = await look(name, colour);
-            return corners.every((corner, i) => {
-                const all = shares(0.1, 0.9, 40).map(share => along(corner, corners[(i + 1) % corners.length], share)).filter(([x, y]) => x > xMin && x < xMax && y > yMin && y < yMax);
+        hasSides: async (name, colour, corners, isDashed) => {
+            const { has, scale, area: { xMin, yMin, xMax, yMax } } = await look(name, colour);
+            const sides = corners.map((corner, i) => [corner, corners[(i + 1) % corners.length]]);
+            const canBeSeen = sides.every(side => {
+                const all = shares(0.1, 0.9, 40).map(share => along(...side, share)).filter(([x, y]) => x > xMin && x < xMax && y > yMin && y < yMax);
                 return all.filter(place => has(place, 1)).length >= 0.4 * all.length;
             });
+            // The longest piece without a gap, in pixels, along the middle of the line. A dash has about 6, and one side of a shape is always longer.
+            const pieces = sides.map(([from, to]) => {
+                const steps = Math.ceil(2 * scale * Math.hypot(to[0] - from[0], to[1] - from[1]));
+                let [longest, piece] = [0, 0];
+                for (let step = 0; step <= steps; step++) {
+                    piece = has(along(from, to, step / steps), 0) ? piece + 0.5 : 0;
+                    longest = Math.max(longest, piece);
+                }
+                return longest;
+            });
+            return canBeSeen && (Math.max(...pieces) < 11) === isDashed;
         },
         hasFilling: async (name, colour, place) => (await look(name, colour)).shows(place, 0.22),
         hasStreets: async (name, first, second) => {

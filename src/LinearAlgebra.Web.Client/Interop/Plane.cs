@@ -306,14 +306,16 @@ public sealed class Handle
     private readonly Track _track;
     private readonly Action<Vector2D> _moved;
     private readonly Func<Vector2D, string> _describe;
+    private Vector2D _shown;
 
     internal Handle(Plane plane, string name, Track track, Action<Vector2D> moved, Func<Vector2D, string> describe) =>
         (_plane, _name, _track, _moved, _describe) = (plane, name, track, moved, describe);
 
+    /// <summary>Where it belongs. A key goes on from here, also while it is shown somewhere else, see <see cref="ShowAt"/>.</summary>
     public Vector2D Place { get; private set; }
 
     /// <summary>
-    /// True while the visitor cannot move it, because its place follows from something else at the moment. <see cref="MoveTo"/> still can.
+    /// True while the visitor cannot move it, because its place follows from something else at the moment. C# still can.
     /// Say on the page why, and how to get it free again.
     /// </summary>
     public bool IsFixed { get; private set; }
@@ -332,6 +334,16 @@ public sealed class Handle
     public void MoveTo(Vector2D place)
     {
         Place = place;
+        ShowAt(place);
+    }
+
+    /// <summary>
+    /// Shows it somewhere else for a while, for example on its way during a movement. Its <see cref="Place"/> stays the same, or a key
+    /// would go on from wherever the movement has come to. As soon as the visitor moves it, it is shown where it belongs.
+    /// </summary>
+    public void ShowAt(Vector2D place)
+    {
+        _shown = place;
         _plane.MoveHandle(_name, place, _describe(place));
     }
 
@@ -341,7 +353,7 @@ public sealed class Handle
 
     private void Go(Vector2D place)
     {
-        if (place != Place && !IsFixed)
+        if (!IsFixed && (place != Place || _shown != Place))
         {
             MoveTo(place);
             _moved(place);

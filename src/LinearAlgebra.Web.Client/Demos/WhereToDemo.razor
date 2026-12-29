@@ -118,6 +118,6 @@
         _plane.DrawArrow("a", Vector2D.Zero, matrix.First, Colour.First, "a", labelAt: LabelAt.Left);
         _plane.DrawArrow("b", Vector2D.Zero, matrix.Second, Colour.Second, "b", labelAt: LabelAt.Left);
         _plane.DrawLabel("place", place, "", Colour.Chalk);
-        _place?.MoveTo(place);
+        _place?.ShowAt(place); // it belongs to its place at rest, also while the plane is on its way back
     }
 }

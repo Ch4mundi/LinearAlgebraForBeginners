@@ -123,7 +123,10 @@ async function largerTurnedOverGone(page) {
     await step(0, 'ArrowRight', 2, [2, 0]);
     await expectAll('the first way', secondWay, over, flat);
     await step(0, 'ArrowRight', 1, [2, 0]);
-    await expectAll('at the edge, the ring stays, and the same way does not count twice', secondWay, over, flat);
+    await expectAll('at the edge, the ring stays', secondWay, over, flat);
+    await step(0, 'ArrowLeft', 1, [1.5, 0]);
+    await step(0, 'ArrowRight', 1, [2, 0]);
+    await expectAll('the same way again does not count twice', secondWay, over, flat);
     await step(1, 'ArrowRight', 1, [0.5, 1.5]);
     await expectAll('the second way', over, flat);
 

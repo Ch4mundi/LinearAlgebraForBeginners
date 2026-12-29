@@ -5,24 +5,24 @@
 
 <figure class="board">
     <svg viewBox="0 0 200 88" role="img" aria-label="@Spoken">
-        <path class="bracket" d="M17 6Q3 44 17 82M77 6Q91 44 77 82" />
-        <rect class="falling" x="@Text(-HalfLength)" y="-11" width="@Text(2 * HalfLength)" height="22" rx="11" transform="@Tilted(1)" />
-        <rect class="rising" x="@Text(-HalfLength)" y="-11" width="@Text(2 * HalfLength)" height="22" rx="11" transform="@Tilted(-1)" />
+        <path class="bracket" d="M14 5Q0 44 14 83M84 5Q98 44 84 83" />
+        <rect class="falling" x="@Text(-HalfLength)" y="-12.5" width="@Text(2 * HalfLength)" height="25" rx="12.5" transform="@Tilted(1)" />
+        <rect class="rising" x="@Text(-HalfLength)" y="-12.5" width="@Text(2 * HalfLength)" height="25" rx="12.5" transform="@Tilted(-1)" />
         <text class="a" x="@Left" y="@(Top + 4)" text-anchor="middle">@Number(Matrix.First.X)</text>
         <text class="a" x="@Left" y="@(Bottom + 4)" text-anchor="middle">@Number(Matrix.First.Y)</text>
         <text class="b" x="@Right" y="@(Top + 4)" text-anchor="middle">@Number(Matrix.Second.X)</text>
         <text class="b" x="@Right" y="@(Bottom + 4)" text-anchor="middle">@Number(Matrix.Second.Y)</text>
-        <path class="falling" d="M102 22H116" />
-        <text class="small" x="122" y="25.5">@Falling</text>
-        <path class="rising" d="M102 42H116" />
-        <text class="small" x="122" y="45.5">@Rising</text>
-        <text class="small" x="102" y="70.5">@Result</text>
+        <path class="falling" d="M105 22H119" />
+        <text class="small" x="125" y="26">@Falling</text>
+        <path class="rising" d="M105 43H119" />
+        <text class="small" x="125" y="47">@Rising</text>
+        <text class="small" x="105" y="73">@Result</text>
     </svg>
 </figure>
 
 @code {
     // The middles of the four numbers.
-    private const int Left = 28, Right = 66, Top = 25, Bottom = 63;
+    private const int Left = 30, Right = 68, Top = 25, Bottom = 63;
 
     [Parameter, EditorRequired]
     public Lang Lang { get; set; }
@@ -31,7 +31,7 @@
     public Matrix2D Matrix { get; set; }
 
     // From the middle of the box to a corner, and a little further, around the number there.
-    private static double HalfLength => double.Hypot(Right - Left, Bottom - Top) / 2 + 13;
+    private static double HalfLength => double.Hypot(Right - Left, Bottom - Top) / 2 + 14.5;
 
     private string Falling => Write.Products(Lang, (Matrix.First.X, Matrix.Second.Y));
 

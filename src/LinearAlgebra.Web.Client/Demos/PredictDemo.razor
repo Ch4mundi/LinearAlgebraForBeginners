@@ -1,0 +1,134 @@
+@* "Say it before it moves": the visitor works out the determinant of a matrix, writes it down, and then lets the plane move. The rules are in
+   Predict.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="predict" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: say it before it moves", "Experiment: Sag es, bevor sich etwas bewegt")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <fieldset class="choice" style="column-gap: var(--space-m)">
+            <legend>@Lang.Pick("Which round?", "Welche Runde?")</legend>
+            @for (int i = 0; i < Predict.Rounds.Count; i++)
+            {
+                int round = i;
+                <label>
+                    <input type="radio" name="predict-round" checked="@(_state.Round == round)" @onchange="() => Choose(round)" />
+                    @* The place of the tick is there from the beginning, so that nothing jumps. *@
+                    <span style="min-width: 2rem">@(round + 1) @(_state.Solved.Contains(round) ? "✓" : "")</span>
+                </label>
+            }
+        </fieldset>
+        <div>
+            <p class="caption">@Caption</p>
+            <MatrixBox Lang="Lang" Label="@Caption" First="a" Second="b" Value="_state.Matrix" />
+        </div>
+        <div>
+            <p class="caption" aria-hidden="true">@Question</p>
+            <div class="own-number" @onkeydown="MoveWithEnter">
+                <AnswerField Lang="Lang" Label="@Question" Colour="Colour.Chalk" Value="_state.Answer" ValueChanged="answer => Set(_state.Say(answer))"
+                             IsRight="_state.IsRight" Refused="refused => _refused = refused" />
+                <button type="button" class="run" @onclick="Move">@Lang.Pick("Move", "Bewegen")</button>
+            </div>
+            <p class="refused" role="status">@_refused</p>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 7">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _state.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "predict-plane";
+
+    private Predict _state = Predict.Beginning;
+    private Plane? _plane;
+    private Motion? _motion;
+    private string? _refused;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Caption => Lang.Pick("The matrix", "Die Matrix");
+
+    private string Question => Lang.Pick("Its determinant", "Ihre Determinante");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Predict.Area, Lang.Pick(
+            "A grid with the arrows a and b, and between them a square with a letter F in it. A matrix moves all of it, as soon as you have written down its determinant.",
+            "Ein Gitter mit den Pfeilen a und b und dazwischen ein Quadrat mit einem Buchstaben F darin. Eine Matrix bewegt alles, sobald du ihre Determinante aufgeschrieben hast."),
+            LinesApart: 1));
+        Draw(Matrix2D.Resting);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // Every change but "Move" leaves the plane at rest.
+    private void Set(Predict state)
+    {
+        _motion?.Stop();
+        _state = state;
+        Draw(Matrix2D.Resting);
+    }
+
+    private void Choose(int round)
+    {
+        _refused = null;
+        Set(_state.Choose(round));
+    }
+
+    // Always from the beginning, also for the second time. The sentence is that of the end all the time.
+    private void Move()
+    {
+        _state = _state.Move();
+        if (!_state.IsMoved)
+        {
+            _refused = Predict.Missing(Lang);
+            return;
+        }
+
+        Move move = Moves.Of(_state.Matrix);
+        _motion?.Run(1.8, share => Draw(move.Way(share)));
+    }
+
+    // Whoever has typed a number expects something to happen now.
+    private void MoveWithEnter(KeyboardEventArgs key)
+    {
+        if (key.Key == "Enter")
+        {
+            Move();
+        }
+    }
+
+    private void Draw(Matrix2D matrix)
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        Moved.Draw(_plane, matrix);
+        NamedArrow.Draw(_plane, new("a", matrix.First, Colour.First), new("b", matrix.Second, Colour.Second));
+    }
+}

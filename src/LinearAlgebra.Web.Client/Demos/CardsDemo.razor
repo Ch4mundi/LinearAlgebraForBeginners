@@ -1,0 +1,84 @@
+@* "Slide the cards": a pile of cards between the arrows a and b. A slider pushes b along a, and the cards slide over each other. The height is the
+   shadow of b on a dashed arrow at a right angle to a. The rules are in Cards.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="cards" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: slide the cards", "Experiment: Schieb die Karten")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div class="equation" style="--field: 4rem; gap: var(--space-m)">
+            <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="Cards.A" />
+            <ColumnBox Lang="Lang" Word="b" Colour="Colour.Second" Value="_cards.B" />
+        </div>
+        <Slider Lang="Lang" Label="@Lang.Pick("Push b along a", "b an a entlang schieben")" Colour="Colour.Second" Min="Cards.Least" Max="Cards.Most"
+                Text="@($"{Write.Number(Lang, _cards.Push)}\u00A0·\u00A0a")" Value="_cards.Tenths" ValueChanged="tenths => Set(new Cards((int)tenths))" />
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _cards.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "cards-plane";
+
+    private Cards _cards = Cards.Beginning;
+    private Plane? _plane;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Cards.Area, Lang.Pick(
+            "A pile of cards, seen from the side. Its lowest edge lies on the arrow a, and the arrow b leads from 0 to its top. A dashed arrow stands at a right angle to a. The shadow of b on it is as long as the pile is high.",
+            "Ein Stapel Karten von der Seite. Seine unterste Kante liegt auf dem Pfeil a, und der Pfeil b führt von 0 nach ganz oben. Ein gestrichelter Pfeil steht im rechten Winkel zu a. Der Schatten von b darauf ist so lang, wie der Stapel hoch ist."),
+            LinesApart: 1));
+        Draw();
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(Cards cards)
+    {
+        _cards = cards;
+        Draw();
+    }
+
+    // Always the same things under the same names, so each keeps its layer.
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        _plane.DrawShape("pile", _cards.Pile, Colour.Chalk);
+        for (int i = 1; i < Cards.Count; i++)
+        {
+            Vector2D below = _cards.Edge(i - 1).To, above = _cards.Edge(i).From;
+            _plane.DrawPath($"card {i}", [below, above + Cards.A], Colour.Chalk, thickness: 1);
+        }
+
+        _plane.DrawPath("light", [_cards.B, _cards.Shadow], Colour.ChalkSoft, thickness: 1);
+        _plane.DrawShadow("height", Vector2D.Zero, _cards.Shadow, Lang.Pick("height", "Höhe"), _cards.HeightAt);
+        _plane.DrawArrow("upright", Vector2D.Zero, Cards.Upright, Colour.Chalk, isFaint: true);
+        _plane.DrawArrow("a", Vector2D.Zero, Cards.A, Colour.First, "a", labelAt: LabelAt.Right);
+        _plane.DrawArrow("b", Vector2D.Zero, _cards.B, Colour.Second, "b");
+    }
+}

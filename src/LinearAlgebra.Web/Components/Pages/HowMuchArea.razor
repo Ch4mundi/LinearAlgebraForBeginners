@@ -1,0 +1,452 @@
+@page "/{LangCode:regex(^(en|de)$)}/area"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("How much area?", "Wie viel Fläche?")"
+          Description="@Lang.Pick(
+              "Watch a square grow, turn over and disappear, slide a pile of cards, and find out how four numbers say beforehand what becomes of every area, with three experiments in your browser.",
+              "Sieh zu, wie ein Quadrat wächst, umklappt und verschwindet, schieb einen Stapel Karten schräg und finde heraus, wie vier Zahlen vorher sagen, was aus jeder Fläche wird, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("How much area?", "Wie viel Fläche?")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Two pizzas that are 30 centimetres across, or a single one that is 45: where do you get more, if all of them are equally thick?
+        </p>
+        <p>
+            From the single one. A round pizza always covers the same share of the square box that it just fits into, whatever its size. So it is enough to
+            compare the boxes: <span class="keep">45 · 45 = 2025</span> for the single one, and <span class="keep">2 · 30 · 30 = 1800</span> for the other two.
+        </p>
+        <p>
+            Area grows faster than width: twice as wide and twice as high is four times as much. In this chapter, you find out what a move of the plane
+            does to every area. In the end, you will know it before anything has moved.
+        </p>
+    </En>
+    <De>
+        <p>
+            Zwei Pizzen mit 30 Zentimetern Durchmesser oder eine einzige mit 45: Wo bekommst du mehr, wenn alle gleich dick sind?
+        </p>
+        <p>
+            Bei der großen. Eine runde Pizza füllt von der quadratischen Schachtel, in die sie gerade hineinpasst, immer den gleichen Anteil, egal wie groß sie
+            ist. Es reicht also, die Schachteln zu vergleichen: <span class="keep">45 · 45 = 2025</span> bei der großen und
+            <span class="keep">2 · 30 · 30 = 1800</span> bei den beiden anderen.
+        </p>
+        <p>
+            Flächen wachsen schneller als Breiten: Doppelt so breit und doppelt so hoch ist viermal so viel. In diesem Kapitel findest du heraus, was eine
+            Bewegung der Ebene mit jeder Fläche macht. Und am Ende weißt du es, bevor sich etwas bewegt hat.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Larger, turned over, gone", "Größer, umgeklappt, weg")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="in-a-row" />, some moves have made the F larger. Here you can see by how much. At rest, the square between the
+            two arrows is exactly as large as one square of the grid. Drag the arrows, and read below what has become of every area.
+        </p>
+    </En>
+    <De>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="in-a-row" /> haben manche Bewegungen das F größer gemacht. Hier siehst du, um wie viel. In Ruhe ist das Quadrat
+            zwischen den beiden Pfeilen genau so groß wie ein Kästchen des Gitters. Zieh an den Pfeilen und lies unten, was aus jeder Fläche geworden ist.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><AreaDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag <var>a</var> to <span class="keep">@Write.Place(Lang, new(1, 1))</span> and <var>b</var> to <span class="keep">@Write.Place(Lang, new(-1, 1)).</span></strong> That is “turn and enlarge”. How many times as large is the F now?</li>
+            <li><strong>Make every area 3 times as large, in two different ways.</strong> Here and in the next task, it counts as well if the plane is turned over.</li>
+            <li><strong>Find another shape of the same size.</strong> Every area is as large as before, but the square is no longer a square.</li>
+            <li><strong>Turn the plane over, so that the F is a mirror image. Then make all areas disappear.</strong></li>
+        </En>
+        <De>
+            <li><strong>Zieh <var>a</var> nach <span class="keep">@Write.Place(Lang, new(1, 1))</span> und <var>b</var> nach <span class="keep">@Write.Place(Lang, new(-1, 1)).</span></strong> Das ist „drehen und vergrößern“. Wievielmal so groß ist das F jetzt?</li>
+            <li><strong>Mach jede Fläche <span class="keep">3-mal</span> so groß, und zwar auf zwei verschiedene Arten.</strong> Hier und in der nächsten Aufgabe zählt es auch, wenn die Ebene umgeklappt ist.</li>
+            <li><strong>Such eine andere Form mit gleicher Fläche.</strong> Jede Fläche ist so groß wie vorher, aber das Quadrat ist keins mehr.</li>
+            <li><strong>Klapp die Ebene um, sodass das F spiegelverkehrt ist. Lass danach alle Flächen verschwinden.</strong></li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            “Turn and enlarge” makes every area 2 times as large. So does “widen”: twice as wide, but only as high as before. Turning, slanting and mirroring
+            leave the size as it is.
+        </p>
+        <p>
+            Why does one number hold for every area, for the square as well as for the F? Every square of the grid becomes the same shape, whose opposite
+            sides are parallel. Such a shape is called a <dfn id="parallelogram">parallelogram</dfn>. If one of them is 3 times as large as a square was, all of them are. The F can be filled with
+            smaller squares, and so can something round, such as a pizza, if they are so small that next to nothing is left over at its edge. All of them grow alike,
+            and the pizza with them.
+        </p>
+        <p>
+            So you only have to know one area: that of the parallelogram between <var>a</var> and <var>b</var>. At rest, it is 1.
+        </p>
+    </En>
+    <De>
+        <p>
+            „Drehen und vergrößern“ macht jede Fläche <span class="keep">2-mal</span> so groß. „Breiter machen“ auch: doppelt so breit, aber nur so hoch wie
+            vorher. Drehen, Schrägziehen und Spiegeln ändern an der Größe nichts.
+        </p>
+        <p>
+            Warum gilt eine einzige Zahl für jede Fläche, für das Quadrat genauso wie für das F? Aus jedem Kästchen des Gitters wird die gleiche Form, und ihre
+            gegenüberliegenden Seiten sind parallel. So eine Form heißt <dfn id="parallelogram">Parallelogramm</dfn>. Ist eines davon <span class="keep">3-mal</span> so groß wie vorher das
+            Kästchen, dann sind es alle. Auch das F kannst du mit kleineren Kästchen füllen und sogar etwas Rundes wie eine Pizza,
+            wenn sie nur so klein sind, dass am Rand fast nichts übrig bleibt. Alle wachsen gleich und die Pizza mit ihnen.
+        </p>
+        <p>
+            Du musst also nur eine Fläche kennen: die des Parallelogramms zwischen <var>a</var> und <var>b</var>. In Ruhe ist sie 1.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Slide the cards", "Schieb die Karten")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            How large is a parallelogram? Put a pile of cards on the table and push it so that it leans to one side. No card has changed, so from the side you
+            still see just as much area. Push the pile straight again, and you see a rectangle. Its area is base times height.
+        </p>
+        <p>
+            In the experiment, the lowest edge of the pile lies on <var>a</var>, and <var>b</var> leads up to its top. The dashed arrow stands at a right angle to
+            <var>a</var>, and the broad arrow on it shows the height of the pile.
+        </p>
+    </En>
+    <De>
+        <p>
+            Wie groß ist ein Parallelogramm? Leg einen Stapel Karten auf den Tisch und schieb ihn schräg. Keine Karte hat sich verändert, also siehst du von der
+            Seite immer noch gleich viel Fläche. Schieb den Stapel wieder gerade, und du siehst ein Rechteck. Seine Fläche ist Grundseite mal Höhe.
+        </p>
+        <p>
+            Im Experiment liegt die unterste Kante des Stapels auf <var>a</var>, und <var>b</var> führt zu seinem oberen Ende. Der gestrichelte Pfeil steht im rechten
+            Winkel zu <var>a</var>, und der breite Pfeil darauf zeigt die Höhe des Stapels.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><CardsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Push <var>b</var> along <var>a</var>, from one end to the other.</strong> What changes in the picture and in the sentences below it, and what does not?</li>
+            <li><strong>Push the pile straight.</strong> How long and how high is the rectangle?</li>
+        </En>
+        <De>
+            <li><strong>Schieb <var>b</var> an <var>a</var> entlang, von einem Ende zum anderen.</strong> Was ändert sich im Bild und in den Sätzen darunter, und was nicht?</li>
+            <li><strong>Schieb den Stapel gerade.</strong> Wie lang und wie hoch ist das Rechteck?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The rectangle is 2.5 long and 1 high, so its area is <span class="keep">2.5 · 1 = 2.5.</span> All the slanted piles have the same area. They do have small
+            steps at their sides, but what sticks out on the one side is missing on the other. So for every parallelogram, too, the area is base times height.
+        </p>
+    </En>
+    <De>
+        <p>
+            Das Rechteck ist 2,5 lang und 1 hoch, also ist seine Fläche <span class="keep">2,5 · 1 = 2,5.</span> Alle schrägen Stapel sind genauso groß. An den Seiten haben
+            sie zwar kleine Stufen, aber was auf der einen Seite übersteht, fehlt auf der anderen. Auch bei jedem Parallelogramm ist die Fläche also Grundseite mal Höhe.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("From the picture to the numbers", "Vom Bild zu den Zahlen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In the picture, you can see the height. But how do you get it from the numbers of <var>a</var> and <var>b</var>? With the shadow from
+            <ChapterLink Lang="Lang" Slug="shadows" />. Here are the three steps for <span class="keep"><var>a</var> = <Column Lang="Lang" X="2" Y="1.5" /></span> and
+            <span class="keep"><var>b</var> = <Column Lang="Lang" X="1" Y="2" />:</span>
+        </p>
+        <ol>
+            <li>
+                <strong>Find an arrow at a right angle to <var>a</var>.</strong> Let the two numbers of <var>a</var> change places, and change the sign of the upper one:
+                <span class="keep"><Column Lang="Lang" X="-1.5" Y="2" />.</span> This is <var>a</var> after a quarter turn to the left, so it is as long as <var>a</var>. In the
+                picture, it is the dashed arrow.
+            </li>
+            <li>
+                <strong>Let <var>b</var> cast a shadow on it.</strong> The light falls on the dashed arrow at a right angle. So the shadow says how far <var>b</var> leads away from the line of <var>a</var>. That is the height.
+            </li>
+            <li>
+                <strong>Calculate the dot product of both.</strong> Upper number times upper number, plus lower number times lower number:
+                <span class="keep">−1.5 · 1 + 2 · 2 = 2.5.</span> That is the length of the shadow times the length of the arrow on which it falls. The shadow is the
+                height, and the dashed arrow is as long as the base <span class="keep"><var>a</var>.</span> So it is height times base: the area.
+            </li>
+        </ol>
+        <p>
+            This is the calculation below the picture, and now you know why it always gives 2.5. You need nothing but the four numbers for it.
+        </p>
+    </En>
+    <De>
+        <p>
+            Im Bild kannst du die Höhe sehen. Aber wie bekommst du sie aus den Zahlen von <var>a</var> und <var>b</var>? Mit dem Schatten aus
+            <ChapterLink Lang="Lang" Slug="shadows" />. Hier sind die drei Schritte für <span class="keep"><var>a</var> = <Column Lang="Lang" X="2" Y="1.5" /></span> und
+            <span class="keep"><var>b</var> = <Column Lang="Lang" X="1" Y="2" />:</span>
+        </p>
+        <ol>
+            <li>
+                <strong>Such einen Pfeil im rechten Winkel zu <var>a</var>.</strong> Lass die beiden Zahlen von <var>a</var> die Plätze tauschen und ändere bei der oberen das Vorzeichen:
+                <span class="keep"><Column Lang="Lang" X="-1.5" Y="2" />.</span> Das ist <var>a</var> nach einer Vierteldrehung nach links, also genauso lang wie <var>a</var>. Im
+                Bild ist es der gestrichelte Pfeil.
+            </li>
+            <li>
+                <strong>Lass <var>b</var> einen Schatten darauf werfen.</strong> Das Licht fällt im rechten Winkel auf den gestrichelten Pfeil. Der Schatten sagt also, wie weit <var>b</var> von der Geraden von <var>a</var> wegführt. Das ist die Höhe.
+            </li>
+            <li>
+                <strong>Rechne das Skalarprodukt der beiden aus.</strong> Obere Zahl mal obere Zahl plus untere Zahl mal untere Zahl:
+                <span class="keep">−1,5 · 1 + 2 · 2 = 2,5.</span> Das ist die Länge des Schattens mal die Länge des Pfeils, auf den er fällt. Der Schatten ist die Höhe,
+                und der gestrichelte Pfeil ist so lang wie die Grundseite <span class="keep"><var>a</var>.</span> Es ist also Höhe mal Grundseite: die Fläche.
+            </li>
+        </ol>
+        <p>
+            Das ist die Rechnung unter dem Bild, und jetzt weißt du, warum dort immer 2,5 herauskommt. Du brauchst dafür nur die vier Zahlen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Multiply crosswise", "Über Kreuz malnehmen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Put the second product first, and the calculation is <span class="keep">2 · 2 − 1.5 · 1 = 2.5.</span> Its result is called the
+            <dfn id="determinant">determinant</dfn> of the matrix with the columns <var>a</var> and <var>b</var>. It says how many times as large every area becomes.
+        </p>
+        <p>
+            In the box, the two products lie crosswise: from the upper left to the lower right, minus from the lower left to the upper right.
+        </p>
+    </En>
+    <De>
+        <p>
+            Stell das zweite Produkt nach vorn, dann heißt die Rechnung <span class="keep">2 · 2 − 1,5 · 1 = 2,5.</span> Ihr Ergebnis nennt man die
+            <dfn id="determinant">Determinante</dfn> der Matrix mit den Spalten <var>a</var> und <var>b</var>. Sie sagt, wievielmal so groß jede Fläche wird.
+        </p>
+        <p>
+            Im Kasten liegen die beiden Produkte über Kreuz: von links oben nach rechts unten, minus von links unten nach rechts oben.
+        </p>
+    </De>
+</L>
+<CrossedProducts Lang="Lang" Matrix="new(new(2, 1.5), new(1, 2))" />
+
+<h2>@Lang.Pick("Less than 0, and exactly 0", "Unter 0 und genau 0")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            At rest, <var>b</var> is on the left if you look along <span class="keep"><var>a</var>.</span> What if it is on the right? Then its shadow points backwards on the dashed
+            arrow, and the dot product is less than 0. In exactly these cases, the plane has been turned over, as you can see from the F.
+        </p>
+        <p>
+            So no area is less than nothing. A determinant of −3 says two things at once: every area is 3 times as large, and the plane has been turned over.
+        </p>
+        <p>
+            And 0? Then there is no height, nothing is left of any area, and the plane is flat. This happens when both arrows lie on one line, or when one of them
+            has no length. In <ChapterLink Lang="Lang" Slug="mixing" />, such arrows were called linearly dependent.
+        </p>
+    </En>
+    <De>
+        <p>
+            In Ruhe liegt <var>b</var> links, wenn du in Richtung von <var>a</var> schaust. Und wenn es rechts liegt? Dann zeigt sein Schatten auf dem gestrichelten Pfeil nach
+            hinten, und das Skalarprodukt ist kleiner als 0. Genau dann ist die Ebene umgeklappt, wie du am F siehst.
+        </p>
+        <p>
+            Keine Fläche ist also kleiner als nichts. Eine Determinante von −3 sagt zwei Dinge auf einmal: Jede Fläche ist <span class="keep">3-mal</span> so groß, und die Ebene ist
+            umgeklappt.
+        </p>
+        <p>
+            Und bei 0? Dann gibt es keine Höhe, von keiner Fläche ist etwas übrig, und die Ebene ist flach. Das passiert, wenn beide Pfeile auf einer Geraden liegen
+            oder wenn einer keine Länge hat. In <ChapterLink Lang="Lang" Slug="mixing" /> hießen solche Pfeile linear abhängig.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Say it before it moves", "Sag es, bevor sich etwas bewegt")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Now you can say beforehand what will become of every area. Work out the determinant and write it down. Only then does the plane move.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jetzt kannst du vorher sagen, was aus jeder Fläche wird. Rechne die Determinante aus und schreib sie auf. Erst dann bewegt sich die Ebene.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><PredictDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Solve all four rounds.</strong> If a number is not right, write down another one and press “Move” again.</li>
+            <li><strong>Before you press “Move”, say what the F will look like.</strong> Will it be larger, turned over, or gone?</li>
+        </En>
+        <De>
+            <li><strong>Lös alle vier Runden.</strong> Stimmt eine Zahl nicht, dann schreib eine andere auf und drück noch einmal auf „Bewegen“.</li>
+            <li><strong>Sag, wie das F aussehen wird, bevor du auf „Bewegen“ drückst.</strong> Wird es größer, umgeklappt oder ist es weg?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            In round&nbsp;1, two of the numbers are 0. There it makes no difference whether you subtract the second product or add it. In the other rounds, it does.
+        </p>
+    </En>
+    <De>
+        <p>
+            In Runde&nbsp;1 sind zwei der Zahlen 0. Dort ist es egal, ob du das zweite Produkt abziehst oder dazuzählst. In den anderen Runden nicht.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("One after the other", "Eine nach der anderen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            The first move makes every area 3 times as large, and the second one 2 times. Together, that is <span class="keep">3 · 2 = 6</span> times. So the
+            determinants of two moves are multiplied, and that includes their signs: whoever turns the plane over twice has the right side on top again.
+        </p>
+        <p>
+            For the moves themselves, the order usually matters, as in <ChapterLink Lang="Lang" Slug="in-a-row" />. For the areas it does not, because <span class="keep">3 · 2</span> is the same as
+            <span class="keep">2 · 3.</span>
+        </p>
+    </En>
+    <De>
+        <p>
+            Die erste Bewegung macht jede Fläche <span class="keep">3-mal</span> so groß, die zweite <span class="keep">2-mal.</span> Zusammen wird jede Fläche
+            <span class="keep">3 · 2 = 6-mal</span> so groß. Die Determinanten zweier Bewegungen werden also malgenommen, und zwar mit ihren Vorzeichen: Wer die Ebene zweimal
+            umklappt, hat wieder die richtige Seite oben.
+        </p>
+        <p>
+            Bei den Bewegungen selbst kommt es wie in <ChapterLink Lang="Lang" Slug="in-a-row" /> meistens auf die Reihenfolge an. Bei den Flächen nicht, denn <span class="keep">3 · 2</span> ist dasselbe wie
+            <span class="keep">2 · 3.</span>
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>What is the determinant of <span class="keep"><TwoColumns Lang="Lang" First="new(3, 1)" Second="new(1, 2)" />?</span> And what does it say?</En>
+                <De>Welche Determinante hat <span class="keep"><TwoColumns Lang="Lang" First="new(3, 1)" Second="new(1, 2)" />?</span> Und was sagt sie?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En><span class="keep">3 · 2 − 1 · 1 = 5.</span> Every area becomes 5 times as large, and the plane is not turned over.</En>
+                    <De><span class="keep">3 · 2 − 1 · 1 = 5.</span> Jede Fläche wird <span class="keep">5-mal</span> so groß, und die Ebene klappt nicht um.</De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Somebody has moved a picture with a matrix whose determinant is −2. What do you know about the picture now?</En>
+                <De>Jemand hat ein Bild mit einer Matrix bewegt, deren Determinante −2 ist. Was weißt du jetzt über das Bild?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        It has twice as much area as before, and it has been turned over: writing in it reads as in a mirror. More than that you do not know. Perhaps it is
+                        slanted or turned as well.
+                    </En>
+                    <De>
+                        Es hat doppelt so viel Fläche wie vorher und ist umgeklappt: Schrift darin liest sich wie im Spiegel. Mehr weißt du nicht. Vielleicht ist es
+                        außerdem schräg oder gedreht.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>The first move has the determinant 3, and the second one −2. Which determinant do both have together? And in the other order?</En>
+                <De>Die erste Bewegung hat die Determinante 3, die zweite −2. Welche Determinante haben beide zusammen? Und in der anderen Reihenfolge?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En><span class="keep">3 · (−2) = −6,</span> in both orders. Every area is 6 times as large, and the plane has been turned over once.</En>
+                    <De><span class="keep">3 · (−2) = −6,</span> in beiden Reihenfolgen. Jede Fläche ist <span class="keep">6-mal</span> so groß, und die Ebene ist einmal umgeklappt.</De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>The determinant of the matrix with the columns <var>a</var> and <var>b</var>. It is often written with two straight lines instead of the brackets:</En>
+            <De>Die Determinante der Matrix mit den Spalten <var>a</var> und <var>b</var>. Oft schreibt man sie mit zwei geraden Strichen statt der Klammern:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>|</mo><mtable class="matrix"><mtr><mtd><msub><mi>a</mi><mn>1</mn></msub></mtd><mtd><msub><mi>b</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>a</mi><mn>2</mn></msub></mtd><mtd><msub><mi>b</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>|</mo></mrow>
+        <mo>=</mo>
+        <msub><mi>a</mi><mn>1</mn></msub><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub>
+        <mo>−</mo>
+        <msub><mi>a</mi><mn>2</mn></msub><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>For two moves, first <var>A</var> and then <span class="keep"><var>B</var>,</span> with “det” for the determinant:</En>
+            <De>Bei zwei Bewegungen, erst <var>A</var>, dann <span class="keep"><var>B</var>,</span> mit „det“ für die Determinante:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>det</mi><mrow><mo>(</mo><mi>B</mi><mo>·</mo><mi>A</mi><mo>)</mo></mrow>
+        <mo>=</mo>
+        <mi>det</mi><mspace width="0.2em" /><mi>B</mi><mo>·</mo><mi>det</mi><mspace width="0.2em" /><mi>A</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                If you know the sine: the height is <span class="keep"><math><mrow><mo>|</mo><mi>b</mi><mo>|</mo></mrow><mo>·</mo><mi>sin</mi><mspace width="0.2em" /><mi>φ</mi></math>,</span> where
+                <var>φ</var> is the angle by which you have to turn <var>a</var> to the left until it points in the direction of <span class="keep"><var>b</var>:</span>
+            </En>
+            <De>
+                Falls du den Sinus kennst: Die Höhe ist <span class="keep"><math><mrow><mo>|</mo><mi>b</mi><mo>|</mo></mrow><mo>·</mo><mi>sin</mi><mspace width="0.2em" /><mi>φ</mi></math>,</span> und
+                <var>φ</var> ist der Winkel, um den du <var>a</var> nach links drehen musst, bis es in die Richtung von <var>b</var> zeigt:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msub><mi>a</mi><mn>1</mn></msub><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub>
+        <mo>−</mo>
+        <msub><mi>a</mi><mn>2</mn></msub><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub>
+        <mo>=</mo>
+        <mrow><mo>|</mo><mi>a</mi><mo>|</mo></mrow><mo>·</mo><mrow><mo>|</mo><mi>b</mi><mo>|</mo></mrow><mo>·</mo><mi>sin</mi><mspace width="0.2em" /><mi>φ</mi>
+    </math>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>Apart from its sign, the determinant is the area of the parallelogram between the two columns: base times height. It says how many times as large every area becomes.</li>
+            <li>To calculate it, multiply crosswise and subtract. Less than 0 means turned over, and 0 means flat.</li>
+            <li>A plane that has grown can shrink again. And one that is flat? That is what <ChapterLink Lang="Lang" Slug="way-back" /> is about.</li>
+        </En>
+        <De>
+            <li>Bis auf das Vorzeichen ist die Determinante die Fläche des Parallelogramms zwischen den beiden Spalten: Grundseite mal Höhe. Sie sagt, wievielmal so groß jede Fläche wird.</li>
+            <li>Um sie auszurechnen, nimmst du über Kreuz mal und ziehst ab. Unter 0 heißt umgeklappt, und 0 heißt flach.</li>
+            <li>Eine Ebene, die gewachsen ist, kann wieder schrumpfen. Und eine, die flach ist? Darum geht es in <ChapterLink Lang="Lang" Slug="way-back" />.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="area" />

@@ -108,6 +108,16 @@ public static class Glossary
             WordDe: "Matrixprodukt",
             TextEn: "The matrix of two moves, one after the other. In B · A, the move A comes first. Each column of the product says where B takes the same column of A.",
             TextDe: "Die Matrix zweier Bewegungen, die aufeinander folgen. In B · A kommt die Bewegung A zuerst. Jede Spalte des Produkts sagt, wohin B dieselbe Spalte von A bringt."),
+        new("area", "parallelogram",
+            WordEn: "Parallelogram",
+            WordDe: "Parallelogramm",
+            TextEn: "A shape with four straight sides, of which the opposite ones are parallel, like a square that has been pushed over. Its area is base times height.",
+            TextDe: "Ein Viereck, in dem gegenüberliegende Seiten parallel sind, wie ein schräg gezogenes Quadrat. Seine Fläche ist Grundseite mal Höhe."),
+        new("area", "determinant",
+            WordEn: "Determinant",
+            WordDe: "Determinante",
+            TextEn: "One number calculated from the four numbers of a matrix. It says how many times as large every area becomes. Less than 0 means turned over, and 0 means flat.",
+            TextDe: "Eine Zahl, die man aus den vier Zahlen einer Matrix ausrechnet. Sie sagt, wievielmal so groß jede Fläche wird. Unter 0 heißt umgeklappt, und 0 heißt flach."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

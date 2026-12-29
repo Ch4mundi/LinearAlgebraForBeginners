@@ -1,0 +1,50 @@
+figure {
+    max-width: 30rem;
+    margin: 0;
+    padding: var(--space-s) var(--space-m);
+    border-radius: 6px;
+    forced-color-adjust: none; /* the colours are the names of the columns */
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+path, rect {
+    fill: none;
+    stroke: var(--chalk);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+}
+
+.bracket {
+    stroke-width: 1.6;
+}
+
+rect.falling {
+    fill: color-mix(in srgb, var(--chalk) 14%, transparent);
+}
+
+.rising {
+    stroke-dasharray: 3 3;
+}
+
+text {
+    fill: var(--chalk);
+    font: 600 12px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+}
+
+text.a {
+    fill: var(--first);
+}
+
+text.b {
+    fill: var(--second);
+}
+
+text.small {
+    font-size: 9.5px;
+}

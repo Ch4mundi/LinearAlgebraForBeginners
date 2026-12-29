@@ -1,0 +1,81 @@
+@* "Larger, turned over, gone": the visitor drags the two arrows and reads how many times as large every area has become. How to work this out
+   comes later in the chapter. The rules are in Growth.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="area" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: larger, turned over, gone", "Experiment: Größer, umgeklappt, weg")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <div>
+            <p class="caption">@Caption</p>
+            <MatrixBox Lang="Lang" Label="@Caption" First="a" Second="b" Value="_state.Matrix" />
+        </div>
+        <div>
+            <button type="button" class="quiet" @onclick="() => Set(_state with { Matrix = Matrix2D.Resting })">@Lang.Pick("Back to rest", "Zurück zur Ruhe")</button>
+            <p class="refused" role="status" style="--lines-hint: 3">@_state.Found.Progress(Lang)</p>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 1; --lines-middle: 2; --lines-narrow: 3">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            <span class="line">@Growth.Describe(Lang, _state.Matrix)</span>
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "area-plane";
+
+    private Growth _state = Growth.Beginning;
+    private Plane? _plane;
+    private Handle? _a, _b;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Caption => Lang.Pick("The matrix", "Die Matrix");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Growth.Area, Lang.Pick(
+            "A grid that the arrows a and b take with them. Between them lies a square with a letter F in it, which becomes larger or smaller, turns over, or disappears.",
+            "Ein Gitter, das die Pfeile a und b mitnehmen. Zwischen ihnen liegt ein Quadrat mit einem Buchstaben F darin, das größer oder kleiner wird, umklappt oder verschwindet."),
+            LinesApart: 1));
+        Draw();
+        _a = _plane.AddHandle(Lang.Pick("tip of a", "Spitze von a"), _state.Matrix.First, Colour.First, Track.Free(Growth.Snap, Growth.Reach), a => Set(_state.Drag(0, a)));
+        _b = _plane.AddHandle(Lang.Pick("tip of b", "Spitze von b"), _state.Matrix.Second, Colour.Second, Track.Free(Growth.Snap, Growth.Reach), b => Set(_state.Drag(1, b)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(Growth state)
+    {
+        _state = state;
+        Draw();
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        Matrix2D matrix = _state.Matrix;
+        Moved.Draw(_plane, matrix);
+        NamedArrow.Draw(_plane, new("a", matrix.First, Colour.First), new("b", matrix.Second, Colour.Second));
+        _a?.MoveTo(matrix.First);
+        _b?.MoveTo(matrix.Second);
+    }
+}

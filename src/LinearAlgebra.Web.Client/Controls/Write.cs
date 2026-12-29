@@ -104,6 +104,14 @@ public static class Write
         return $"{string.Join($"{Space}+ ", texts)} {Result(lang, exact, shown)}";
     }
 
+    /// <summary>Writes how to work out the determinant of a matrix, with its result: 2 · 1 − 1 · (−1) = 3.</summary>
+    public static string Determinant(Lang lang, Matrix2D matrix)
+    {
+        ((double a1, double a2), (double b1, double b2)) = matrix;
+        double shown = Round(a1, 2) * Round(b2, 2) - Round(a2, 2) * Round(b1, 2);
+        return $"{Part(lang, a1, isFirst: true)}{Space}·{Space}{Part(lang, b2)}{Space}\u2212 {Part(lang, a2)}{Space}·{Space}{Part(lang, b1)} {Result(lang, matrix.Determinant, shown)}";
+    }
+
     /// <summary>Writes how much of the arrow a and how much of b: 1 · a + (−2) · b. If something has been rounded, "≈" comes first.</summary>
     public static string Mix(Lang lang, double ofA, double ofB) =>
         $"{(IsExact(ofA) && IsExact(ofB) ? "" : $"≈{Space}")}{Part(lang, ofA, isFirst: true)}{Space}·{Space}a{Space}+ {Part(lang, ofB)}{Space}·{Space}b";

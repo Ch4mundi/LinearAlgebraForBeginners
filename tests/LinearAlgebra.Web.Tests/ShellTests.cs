@@ -583,7 +583,7 @@ public class ShellTests
 
     // Columns or rows: whoever exchanges them gets another move, and nothing else on the page would notice.
     [Test]
-    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row")] string slug, [Values] Lang lang)
+    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row", "area")] string slug, [Values] Lang lang)
     {
         string html = await ReadHtml(await Get($"/LinearAlgebra/{Chapters.All.Single(chapter => chapter.Slug == slug).Href(lang)}"));
 
@@ -597,7 +597,8 @@ public class ShellTests
             return shown.Replace(',', '.');
         })];
 
-        string[] expected = slug == "moving" ?
+        string[] expected = slug == "area" ? ["3 1 | 1 2"] // the first question
+        : slug == "moving" ?
         [
             "1.5 0.5 | −0.5 1", // goal 5
             "1 0 | 0 1", // at rest
@@ -645,6 +646,34 @@ public class ShellTests
             [.. Matches(Matches(picture, $"<path class=\"{name}\"[^>]* d=\"([^\"]*)\"").First(), "(M[^M]+)")
                 .Select(line => Matches(line, "(-?[\\d.]+)").Select(number => double.Parse(number, CultureInfo.InvariantCulture)).ToArray())
                 .Select(line => (new Vector2D(line[0], 0 - line[1]), new Vector2D(line[2], 0 - line[3])))];
+    }
+
+    // "Crosswise" hangs on this picture: which two numbers lie in which frame, and what comes out of them.
+    [Test]
+    public async Task ThePictureInChapter6TiesTheRightNumbersTogether([Values] Lang lang)
+    {
+        using HttpResponseMessage response = await Get($"/LinearAlgebra/{lang.Code()}/area");
+        string picture = Matches(await ReadHtml(response), "(?s)<svg viewBox=.*?</svg>").Single();
+        (Vector2D At, string Text)[] numbers = [.. Regex.Matches(picture, "<text class=\"[ab]\" x=\"([^\"]*)\" y=\"([^\"]*)\"[^>]*>([^<]*)<")
+            .Select(match => (new Vector2D(Number(match.Groups[1].Value), Number(match.Groups[2].Value) - 4), match.Groups[3].Value.Replace(',', '.')))]; // the letters stand 4 below their middle
+
+        Assert.That(numbers.OrderBy(number => number.At.Y).ThenBy(number => number.At.X).Select(number => number.Text), Is.EqualTo(new[] { "2", "1", "1.5", "2" }), "row by row");
+        Assert.That(InFrame("falling"), Is.EqualTo(new[] { "2", "2" }));
+        Assert.That(InFrame("rising"), Is.EqualTo(new[] { "1.5", "1" }));
+        Assert.That(Matches(picture, "<text class=\"small\"[^>]*>([^<]*)<").Select(text => text.Replace('\u00A0', ' ')), Is.EqualTo(lang.Pick(
+            new[] { "2 · 2 = 4", "1.5 · 1 = 1.5", "4 − 1.5 = 2.5" }, ["2 · 2 = 4", "1,5 · 1 = 1,5", "4 − 1,5 = 2,5"])));
+
+        // Both ends of the frame's middle line are close to a number.
+        string[] InFrame(string name)
+        {
+            string frame = Matches(picture, $"(<rect class=\"{name}\"[^>]*>)").Single();
+            double[] place = [.. Matches(frame, "transform=\"([^\"]*)\"").Single().Split([' ', '(', ')'], StringSplitOptions.RemoveEmptyEntries).Where(part => !char.IsLetter(part[0])).Select(Number)];
+            double half = Number(Matches(frame, " width=\"([^\"]*)\"").Single()) / 2;
+            Vector2D way = Vector2D.At(place[2], half);
+            return [.. numbers.Where(number => new[] { -1, 1 }.Any(side => (new Vector2D(place[0], place[1]) + side * way - number.At).Length < 15)).OrderBy(number => number.At.X).Select(number => number.Text)];
+        }
+
+        static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
     }
 
     [TestCase("js/menu.js")]

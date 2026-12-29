@@ -1,0 +1,55 @@
+@* A picture for chapter 6: which numbers of a matrix are multiplied with each other for its determinant, and which product is subtracted. A solid
+   frame and a dashed one can be told apart without looking at the colour. There is nothing to operate, so it is drawn once on the server. *@
+@using System.Globalization
+@using LinearAlgebra.Core
+
+<figure class="board">
+    <svg viewBox="0 0 200 88" role="img" aria-label="@Spoken">
+        <path class="bracket" d="M17 6Q3 44 17 82M77 6Q91 44 77 82" />
+        <rect class="falling" x="@Text(-HalfLength)" y="-11" width="@Text(2 * HalfLength)" height="22" rx="11" transform="@Tilted(1)" />
+        <rect class="rising" x="@Text(-HalfLength)" y="-11" width="@Text(2 * HalfLength)" height="22" rx="11" transform="@Tilted(-1)" />
+        <text class="a" x="@Left" y="@(Top + 4)" text-anchor="middle">@Number(Matrix.First.X)</text>
+        <text class="a" x="@Left" y="@(Bottom + 4)" text-anchor="middle">@Number(Matrix.First.Y)</text>
+        <text class="b" x="@Right" y="@(Top + 4)" text-anchor="middle">@Number(Matrix.Second.X)</text>
+        <text class="b" x="@Right" y="@(Bottom + 4)" text-anchor="middle">@Number(Matrix.Second.Y)</text>
+        <path class="falling" d="M102 22H116" />
+        <text class="small" x="122" y="25.5">@Falling</text>
+        <path class="rising" d="M102 42H116" />
+        <text class="small" x="122" y="45.5">@Rising</text>
+        <text class="small" x="102" y="70.5">@Result</text>
+    </svg>
+</figure>
+
+@code {
+    // The middles of the four numbers.
+    private const int Left = 28, Right = 66, Top = 25, Bottom = 63;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    [Parameter, EditorRequired]
+    public Matrix2D Matrix { get; set; }
+
+    // From the middle of the box to a corner, and a little further, around the number there.
+    private static double HalfLength => double.Hypot(Right - Left, Bottom - Top) / 2 + 13;
+
+    private string Falling => Write.Products(Lang, (Matrix.First.X, Matrix.Second.Y));
+
+    private string Rising => Write.Products(Lang, (Matrix.First.Y, Matrix.Second.X));
+
+    private string Result => $"{Number(Matrix.First.X * Matrix.Second.Y)}\u00A0\u2212 {Write.Part(Lang, Matrix.First.Y * Matrix.Second.X)}\u00A0=\u00A0{Number(Matrix.Determinant)}";
+
+    private string Spoken => Lang.Pick(
+        $"The matrix with the columns {Pair(Matrix.First, "and")}, and {Pair(Matrix.Second, "and")}. A solid frame goes from the upper left to the lower right: {Falling}. A dashed frame goes from the lower left to the upper right: {Rising}. The second product is subtracted from the first: {Result}.",
+        $"Die Matrix mit den Spalten {Pair(Matrix.First, "und")} sowie {Pair(Matrix.Second, "und")}. Ein durchgezogener Rahmen geht von links oben nach rechts unten: {Falling}. Ein gestrichelter Rahmen geht von links unten nach rechts oben: {Rising}. Das zweite Produkt wird vom ersten abgezogen: {Result}.");
+
+    private string Pair(Vector2D column, string and) => $"{Number(column.X)} {and} {Number(column.Y)}";
+
+    private string Number(double value) => Write.Number(Lang, value);
+
+    // Around the middle of the box. In an SVG, y goes down, so a positive angle falls.
+    private static string Tilted(int side) => string.Create(CultureInfo.InvariantCulture,
+        $"translate({(Left + Right) / 2.0} {(Top + Bottom) / 2.0}) rotate({side * double.RadiansToDegrees(Math.Atan2(Bottom - Top, Right - Left)):0.##})");
+
+    private static string Text(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

@@ -85,6 +85,15 @@ public class WriteTests
     }
 
     [Test]
+    public void ADeterminantIsWrittenCrosswise()
+    {
+        Assert.That(Write.Determinant(Lang.En, Matrix2D.FromRows(2, -1, 1, 1)), Is.EqualTo(Keep("2_·_1_− 1_·_(−1) =_3")));
+        Assert.That(Write.Determinant(Lang.De, Matrix2D.FromRows(-0.5, 3, -2, 1.5)), Is.EqualTo(Keep("−0,5_·_1,5_− (−2)_·_3 =_5,25")));
+        Assert.That(Write.Determinant(Lang.En, Matrix2D.FromRows(-2, -1.6, -1.5, -1.2)), Is.EqualTo(Keep("−2_·_(−1.2)_− (−1.5)_·_(−1.6) =_0")), "never -0");
+        Assert.That(Write.Determinant(Lang.En, Matrix2D.FromRows(1.0 / 3, 0, 0, 1.0 / 3)), Is.EqualTo(Keep("0.33_·_0.33_− 0_·_0 ≈_0.11")));
+    }
+
+    [Test]
     public void ProductsHaveBracketsWhereASignFollowsAnotherOne()
     {
         Assert.That(Write.Products(Lang.En, (2, 3), (1, 4)), Is.EqualTo(Keep("2_·_3_+ 1_·_4 =_10")));

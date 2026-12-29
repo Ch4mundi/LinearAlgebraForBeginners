@@ -128,6 +128,16 @@ public static class Glossary
             WordDe: "Invertierbar",
             TextEn: "A matrix is invertible if its move can be undone. Then every place has come from exactly one other, the plane is not flat, and the determinant is not 0.",
             TextDe: "So heißt eine Matrix, deren Bewegung sich rückgängig machen lässt. Dann kommt jeder Ort von genau einem anderen, die Ebene ist nicht flach und die Determinante nicht 0."),
+        new("equations", "system-of-equations",
+            WordEn: "System of linear equations",
+            WordDe: "Lineares Gleichungssystem",
+            TextEn: "Several equations that should all be true at once, with the same unknown numbers. It has no solution, exactly one, or endlessly many.",
+            TextDe: "Mehrere Gleichungen, die alle zugleich stimmen sollen, mit denselben unbekannten Zahlen. Es hat keine Lösung, genau eine oder unendlich viele."),
+        new("equations", "gaussian-elimination",
+            WordEn: "Gaussian elimination",
+            WordDe: "Gauß-Verfahren",
+            TextEn: "A way to solve equations. Take one away from another, so that one unknown after the other disappears. When only one is left at the bottom, the others follow from there upwards.",
+            TextDe: "Ein Weg, Gleichungen zu lösen. Man zieht eine von einer anderen ab, sodass eine Unbekannte nach der anderen verschwindet. Ist ganz unten nur noch eine übrig, folgen die anderen von dort nach oben."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

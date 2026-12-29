@@ -1,0 +1,132 @@
+@* "Which places fit?": a ring whose two numbers are put into an equation. Every place that fits leaves a dot, and after three of them the line appears. Then
+   there can be a second equation. The rules are in Lines.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. Nothing moves by itself. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="lines" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: which places fit?", "Experiment: Welche Orte passen?")">
+    <div id="@PlaneId" class="plane pinned" style="--shape-narrow: 1.17"></div>
+    <div class="controls">
+        <div>
+            <p class="caption">@Lines.NameOf(Lang, 1)</p>
+            <p>@Lines.First.Text(Lang)</p>
+        </div>
+        <fieldset class="choice">
+            <legend class="second">@Lines.NameOf(Lang, 2)</legend>
+            @foreach (Equation? second in (Equation?[])[null, .. Lines.Seconds])
+            {
+                <label>
+                    <input type="radio" name="lines-second" checked="@(_lines.Second == second)" @onchange="() => Set(_lines.Choose(second))" />
+                    @(second?.Text(Lang) ?? Lang.Pick("none yet", "noch keine"))
+                </label>
+            }
+        </fieldset>
+        <div class="presets">
+            <button type="button" class="run" @onclick="() => Set(_lines.Show())">
+                @(_lines.Second is null ? Lang.Pick("Show the line", "Gerade anzeigen") : Lang.Pick("Show both lines", "Beide Geraden anzeigen"))
+            </button>
+            <button type="button" class="quiet" @onclick="BeginAgain">@Lang.Pick("Begin again", "Von vorn")</button>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _lines.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "lines-plane";
+
+    private Lines _lines = Lines.Beginning;
+    private Plane? _plane;
+    private Handle? _place;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Lines.Area, Lang.Pick(
+            "A grid with a ring for a place. Its number to the right is x, its number up is y. Every place that fits an equation leaves a dot, and after three of them there is a line through all places that fit.",
+            "Ein Gitter mit einem Ring für einen Ort. Seine Zahl nach rechts ist x, seine Zahl nach oben ist y. Jeder Ort, der zu einer Gleichung passt, hinterlässt einen Punkt, und nach dreien gibt es eine Gerade durch alle Orte, die passen."),
+            LinesApart: 1));
+        Draw();
+        _place = _plane.AddHandle(Lang.Pick("place", "Ort"), _lines.Place, Colour.Chalk, Track.Free(Lines.Snap, Lines.Limits), place => Set(_lines.Try(place)));
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(Lines lines)
+    {
+        _lines = lines;
+        Draw();
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    private void BeginAgain()
+    {
+        Set(Lines.Beginning);
+        _place?.MoveTo(_lines.Place);
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // They have to go first: what is replaced keeps its layer.
+        foreach (string name in (string[])["first", "both", "second", "found first", "found second"])
+        {
+            _plane.Remove(name);
+        }
+
+        bool isSame = _lines is { HasFirstLine: true, HasSecondLine: true, Common: SolutionKind.Endless };
+        if (_lines.HasFirstLine)
+        {
+            // If the second line lies on it, the first one is so broad that it can still be seen, and one name is enough.
+            string name = isSame ? Lang.Pick("equations 1 and 2", "Gleichungen 1 und 2") : NameOnPlane(1);
+            _plane.DrawLine("first", Lines.First.AtHeight(4.5), Lines.First.Direction, Colour.Chalk, name);
+            if (isSame)
+            {
+                _plane.DrawPath("both", [Lines.First.AtHeight(-20), Lines.First.AtHeight(20)], Colour.Chalk, thickness: 7);
+            }
+        }
+
+        if (_lines is { HasSecondLine: true, Second: { } second })
+        {
+            // Beside the line where there is nothing else: on the right of the one that crosses, and on the left of the one that never meets the first line.
+            (Vector2D through, LabelAt side) = _lines.Common == SolutionKind.None ? (second.AtHeight(-1.5), LabelAt.Left) : (second.AtHeight(0.5), LabelAt.Right);
+            _plane.DrawLine("second", through, second.Direction, Colour.Result, isSame ? "" : NameOnPlane(2), side);
+        }
+
+        // A place that fits both has a dot in both colours.
+        DrawFound("found first", _lines.FoundForFirst, Colour.Chalk, thickness: 4.5);
+        DrawFound("found second", _lines.FoundForSecond, Colour.Result, thickness: 2.7);
+    }
+
+    private void DrawFound(string name, IReadOnlyList<Vector2D> places, Colour colour, double thickness)
+    {
+        if (places.Count > 0)
+        {
+            _plane?.DrawPath(name, places.ToArray(), colour, PathStyle.Dots, thickness);
+        }
+    }
+
+    private string NameOnPlane(int number) => Lang.Pick($"equation {number}", $"Gleichung {number}");
+}

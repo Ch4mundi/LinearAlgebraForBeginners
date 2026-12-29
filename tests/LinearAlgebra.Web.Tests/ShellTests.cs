@@ -583,7 +583,7 @@ public class ShellTests
 
     // Columns or rows: whoever exchanges them gets another move, and nothing else on the page would notice.
     [Test]
-    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row", "area", "way-back")] string slug, [Values] Lang lang)
+    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row", "area", "way-back", "equations")] string slug, [Values] Lang lang)
     {
         string html = await ReadHtml(await Get($"/LinearAlgebra/{Chapters.All.Single(chapter => chapter.Slug == slug).Href(lang)}"));
 
@@ -598,6 +598,7 @@ public class ShellTests
         })];
 
         string[] expected = slug == "area" ? ["3 1 | 1 2"] // the first question
+        : slug == "equations" ? ["1 −1 | −1 2"] // from the right side back to the two prices
         : slug == "way-back" ?
         [
             "0.5 −0.25 | 0.5 0.75", // read off in the experiment
@@ -657,6 +658,58 @@ public class ShellTests
             [.. Matches(Matches(picture, $"<path class=\"{name}\"[^>]* d=\"([^\"]*)\"").First(), "(M[^M]+)")
                 .Select(line => Matches(line, "(-?[\\d.]+)").Select(number => double.Parse(number, CultureInfo.InvariantCulture)).ToArray())
                 .Select(line => (new Vector2D(line[0], 0 - line[1]), new Vector2D(line[2], 0 - line[3])))];
+    }
+
+    // "Taking away without losing anything" hangs on this picture: each time another white line, but always the same crossing.
+    // A screen reader hears whole equations, not their parts: these stand below each other in columns.
+    [Test]
+    public async Task TheRowsOfEquationsInChapter8AreReadAsAWhole([Values] Lang lang)
+    {
+        using HttpResponseMessage response = await Get($"/LinearAlgebra/{lang.Code()}/equations");
+        string html = (await ReadHtml(response)).Replace('\u00A0', ' ');
+        string[] rows = Matches(html, "<div class=\"row[^\"]*\" role=\"img\" aria-label=\"([^\"]*)\"");
+        string name = lang.Pick("Equation", "Gleichung");
+
+        Assert.That(rows, Is.EqualTo(new[]
+        {
+            $"{name} 1: x + y + z = 6", $"{name} 2: 2x + 3y + z = 11", $"{name} 3: x + 2y + 3z = 14", $"{lang.Pick("New equation", "Neue Gleichung")}: 2x + 3y + z = 11",
+        }));
+    }
+
+    [Test]
+    public async Task ThePictureInChapter8TurnsTheLineAroundTheCrossing([Values] Lang lang)
+    {
+        using HttpResponseMessage response = await Get($"/LinearAlgebra/{lang.Code()}/equations");
+        string html = await ReadHtml(response);
+        string picture = Matches(html, "(?s)<div class=\"planes\"(.*?)</figure>").Single();
+        string[] planes = Matches(picture, "(?s)<svg viewBox=(.*?</p>)");
+        Func<Vector2D, double>[] beside = [place => 2 * place.X + place.Y - 5, place => place.X - 2, place => place.Y - 1]; // 0 on the line
+
+        Assert.That(planes, Has.Length.EqualTo(3));
+        for (int i = 0; i < 3; i++)
+        {
+            (Vector2D From, Vector2D To) turns = Line("turns"), stays = Line("stays");
+            Vector2D dot = new(Number(Matches(planes[i], "<circle cx=\"([^\"]*)\"").Single()), -Number(Matches(planes[i], "<circle [^>]*cy=\"([^\"]*)\"").Single()));
+            Assert.Multiple(() =>
+            {
+                Assert.That((beside[i](turns.From), beside[i](turns.To)), Is.EqualTo((0.0, 0.0)).Within(0.01));
+                Assert.That((stays.From.X + stays.From.Y, stays.To.X + stays.To.Y), Is.EqualTo((3.0, 3.0)).Within(0.01), "the line of x + y = 3");
+                Assert.That(dot, Is.EqualTo(new Vector2D(40, 20)), "at (2, 1), and a step is 20 long");
+                Assert.That((turns.To - turns.From).Length, Is.GreaterThan(12), "from edge to edge");
+            });
+
+            (Vector2D, Vector2D) Line(string name)
+            {
+                double[] numbers = [.. Matches(Matches(planes[i], $"<path class=\"{name}\"[^>]* d=\"([^\"]*)\"").Single(), "(-?[\\d.]+)").Select(number => Number(number) / 20)];
+                return (new(numbers[0], -numbers[1]), new(numbers[2], -numbers[3]));
+            }
+        }
+
+        Assert.That(Matches(picture, "<strong[^>]*>([^<]*)<").Select(text => text.Replace('\u00A0', ' ')), Is.EqualTo(new[] { "2x + y = 5", "x = 2", "−y = −1" }));
+        Assert.That(Matches(picture, "<span[^>]*>([^<]*)<"), Is.EqualTo(lang.Pick(
+            new[] { "equation 1", "equation 2 taken away once", "equation 2 taken away twice" }, ["Gleichung 1", "Gleichung 2 einmal abgezogen", "Gleichung 2 zweimal abgezogen"])));
+
+        static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
     }
 
     // "Crosswise" hangs on this picture: which two numbers lie in which frame, and what comes out of them.

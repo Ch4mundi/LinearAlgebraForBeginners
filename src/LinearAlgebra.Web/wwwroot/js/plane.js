@@ -78,8 +78,9 @@ export function updateMovedGrid(id, name, firstX, firstY, secondX, secondY, isFl
     planes.get(id)?.set(name, { kind: 'grid', first: [firstX, firstY], second: [secondX, secondY], isFlat, colour: '--board-grid-moved' });
 }
 
-export function updateLine(id, name, x, y, directionX, directionY, colour) {
-    planes.get(id)?.set(name, { kind: 'line', at: [x, y], direction: [directionX, directionY], colour });
+/** Its label stands beside the given place, on the "left" or on the "right" as seen along the line. */
+export function updateLine(id, name, x, y, directionX, directionY, colour, label, labelAt) {
+    planes.get(id)?.set(name, { kind: 'line', at: [x, y], direction: [directionX, directionY], colour, label, labelAt });
 }
 
 /** "points" are x, y, x, y, ... */
@@ -101,8 +102,8 @@ export function updateLabel(id, name, x, y, label, colour, hasDot) {
     planes.get(id)?.set(name, { kind: 'label', at: [x, y], label, colour, hasDot });
 }
 
-export function updateGoal(id, name, x, y, label, colour, isReached) {
-    planes.get(id)?.set(name, { kind: 'goal', at: [x, y], label, colour, isReached });
+export function updateGoal(id, name, x, y, label, colour, isReached, isLabelBelow) {
+    planes.get(id)?.set(name, { kind: 'goal', at: [x, y], label, colour, isReached, isLabelBelow });
 }
 
 export function remove(id, name) {
@@ -747,7 +748,7 @@ class Plane {
         context.stroke();
     }
 
-    #drawName({ kind, label, from, to, at, radius, colour, labelAt, hasDot, isBroad }, place, { width, height }, names) {
+    #drawName({ kind, label, from, to, at, direction, radius, colour, labelAt, hasDot, isBroad, isLabelBelow }, place, { width, height }, names) {
         if (!label) {
             return;
         }
@@ -779,9 +780,11 @@ class Plane {
             const half = Math.min(Math.abs(to - from), Math.PI) / 2;
             const room = (Math.abs(right) * halfHeight + Math.abs(down) * halfWidth + EDGE) / Math.tan(half);
             distance = Math.max(radius + EDGE, Math.min(room, ANGLE_NAME_FARTHEST));
+        } else if (kind === 'line') {
+            [point, distance] = [place(at), DOT_NAME_DISTANCE];
         } else if (kind === 'goal') {
             point = place(at);
-            [right, down, distance] = [0, -1, GOAL_RADIUS + EDGE];
+            [right, down, distance] = [0, isLabelBelow ? 1 : -1, GOAL_RADIUS + EDGE];
         } else {
             point = place(at);
             [right, down] = hasDot ? [0.7, -0.7] : [0, 0];
@@ -790,6 +793,20 @@ class Plane {
         }
 
         const keep = (value, half, size) => Math.min(Math.max(value, half + EDGE), size - half - EDGE);
+        if (kind === 'line') {
+            // Beside a steep line and above or below a flat one, at the same height or in the same column as the given place. So close that a corner of
+            // the name nearly touches the dots on the line.
+            const length = Math.hypot(...direction);
+            const [across, along] = labelAt === 'left' ? [-direction[1] / length, -direction[0] / length] : [direction[1] / length, direction[0] / length];
+            const [x, y] = point;
+            const middle = Math.abs(across) > Math.abs(along) - 1e-9
+                ? [x + Math.sign(across) * (halfWidth + (distance + Math.abs(along) * halfHeight) / Math.abs(across)), y]
+                : [x, y + Math.sign(along) * (halfHeight + (distance + Math.abs(across) * halfWidth) / Math.abs(along))];
+            const [nameX, nameY] = [keep(middle[0], halfWidth, width), keep(middle[1], halfHeight, height)];
+            names.push({ x: nameX, y: nameY, halfWidth, halfHeight });
+            this.#write(label, nameX - halfWidth, nameY, colour, NAME_BORDER);
+            return;
+        }
         const middleOf = ([right, down], aside = 0) => {
             // The box around the name touches a circle around the point.
             const push = distance + Math.abs(right) * halfWidth + Math.abs(down) * halfHeight;

@@ -1,0 +1,10 @@
+/* The rows have the colours of their lines, as the columns have those of their arrows. */
+.rows {
+    align-self: center;
+    font-weight: 600;
+    line-height: 2;
+}
+
+.other {
+    color: var(--result);
+}

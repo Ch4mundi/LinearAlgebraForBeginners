@@ -1,0 +1,77 @@
+@* "One unknown after the other": three equations with three unknowns. A slider says how often one equation is taken away from another one, and the new equation is
+   calculated at once. If the unknown has disappeared, it can be written down. The rules are in ThreeUnknowns.cs.
+
+   There is one state. Whoever changes it sets it, and everything else follows from there. Nothing moves by itself. *@
+
+<fieldset class="experiment beside" data-demo="steps" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: one unknown after the other", "Experiment: Eine Unbekannte nach der anderen")">
+    <div class="paper">
+        <fieldset class="choice">
+            <legend>@Lang.Pick("Which third equation?", "Welche dritte Gleichung?")</legend>
+            @for (int i = 0; i < ThreeUnknowns.Thirds.Count; i++)
+            {
+                int list = i;
+                <label>
+                    <input type="radio" name="steps-list" checked="@(_state.List == list)" @onchange="() => _state = new ThreeUnknowns(list)" />
+                    @ThreeUnknowns.Thirds[list].Text(Lang)
+                </label>
+            }
+        </fieldset>
+        <div class="stairs">
+            @for (int i = 0; i < 3; i++)
+            {
+                @Row($"{i + 1}", Lang.Pick($"Equation {i + 1}", $"Gleichung {i + 1}"), _state.Equations[i], _state.Pair?.Changed == i ? "changes" : "")
+            }
+            @* It keeps its place when there is no new equation, so that nothing jumps. *@
+            @Row(Lang.Pick("new", "neu"), Lang.Pick("New equation", "Neue Gleichung"), _state.New ?? ThreeUnknowns.First, _state.New is null ? "new unseen" : "new")
+        </div>
+    </div>
+    <div class="controls">
+        <p class="caption task" role="status">@_state.Task(Lang)</p>
+        <div class="@(_state.IsGoingDown ? "" : "unseen")">
+            <Slider Lang="Lang" Label="@Lang.Pick("How often?", "Wie oft?")" Colour="Colour.Result" Min="0" Max="ThreeUnknowns.Largest" Value="_state.Times"
+                    ValueChanged="times => _state = _state.Take((int)times)" />
+        </div>
+        <div class="presets">
+            <button type="button" class="run" disabled="@(!_state.CanWrite)" @onclick="() => _state = _state.Write()">@_state.Action(Lang)</button>
+            <button type="button" class="quiet" disabled="@(_state.Done == 0)" @onclick="() => _state = _state.Back()">@Lang.Pick("Back", "Zurück")</button>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _state.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private ThreeUnknowns _state = ThreeUnknowns.Beginning;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _isReady = true;
+            StateHasChanged();
+        }
+    }
+
+    // Each unknown stands below itself. A screen reader reads the whole equation instead of its parts.
+    private RenderFragment Row(string number, string name, Equation equation, string look) =>
+        @<div class="row @look" role="img" aria-label="@($"{name}: {equation.Text(Lang)}")">
+            <span class="number" aria-hidden="true">@number</span>
+            @foreach (string part in equation.Parts(Lang))
+            {
+                <span aria-hidden="true">@part</span>
+            }
+            <span aria-hidden="true">=</span>
+            <span aria-hidden="true">@Write.Number(Lang, equation.Right)</span>
+        </div>;
+}

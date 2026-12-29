@@ -407,6 +407,11 @@ class Experiment {
         return this.#ask('text', selector);
     }
 
+    /** Whether a button cannot be pressed at the moment. */
+    isOff(button) {
+        return this.#ask('isOff', button);
+    }
+
     // ---- What the visitor sees on the board. Colours are named as in app.css: first, second, result, chalk, chalk-soft ----
 
     /** Whether there is this colour at a place, or closer than some pixels to it. */
@@ -865,6 +870,7 @@ function eyes() {
             const { width, height } = svg.viewBox.baseVal;
             return Array.from({ length: height }, (_, row) => Array.from({ length: width }, (_, column) => lookOf(new DOMPoint(column + 0.5, row + 0.5))));
         },
+        isOff: (name, button) => find(name, 'button', button).disabled,
         text: (name, selector) => clean((demoOf(name).querySelector(selector) ?? stop(`${name}: there is no ${selector}`)).innerText),
 
         has: async (name, colour, place, reach) => (await look(name, colour)).has(place, reach),

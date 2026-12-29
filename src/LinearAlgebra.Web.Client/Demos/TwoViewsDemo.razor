@@ -1,0 +1,154 @@
+@* "Lines or arrows": two equations and two numbers, x and y. As lines, the numbers are a place, as arrows, they are the parts of a mix. The rules are in
+   TwoViews.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. Nothing moves by itself. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="two-views" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: lines or arrows", "Experiment: Geraden oder Pfeile")">
+    <div id="@PlaneId" class="plane pinned" style="--shape-narrow: 1.22"></div>
+    <div class="controls">
+        <fieldset class="choice">
+            <legend>@Lang.Pick("Which equations?", "Welche Gleichungen?")</legend>
+            @foreach (EquationPair pair in TwoViews.Pairs)
+            {
+                <label>
+                    <input type="radio" name="two-views-pair" checked="@(_state.Pair == pair)" @onchange="() => Set(_state with { Pair = pair })" />
+                    @pair.Text(Lang)
+                </label>
+            }
+        </fieldset>
+        <fieldset class="choice">
+            <legend>@Lang.Pick("How do you look at them?", "Wie schaust du sie an?")</legend>
+            @foreach (bool asArrows in (bool[])[false, true])
+            {
+                <label>
+                    <input type="radio" name="two-views-view" checked="@(_state.AsArrows == asArrows)" @onchange="() => Set(_state with { AsArrows = asArrows })" />
+                    @(asArrows ? Lang.Pick("as arrows", "als Pfeile") : Lang.Pick("as lines", "als Geraden"))
+                </label>
+            }
+        </fieldset>
+        <div>
+            <Slider Lang="Lang" Label="x" Colour="@(_state.AsArrows ? Colour.First : Colour.Chalk)" Min="0" Max="TwoViews.Largest" Step="TwoViews.Step"
+                    Text="@Write.Number(Lang, _state.X)" Value="_state.X" ValueChanged="x => Set(_state with { X = x })" />
+            <Slider Lang="Lang" Label="y" Colour="@(_state.AsArrows ? Colour.Second : Colour.Chalk)" Min="0" Max="TwoViews.Largest" Step="TwoViews.Step"
+                    Text="@Write.Number(Lang, _state.Y)" Value="_state.Y" ValueChanged="y => Set(_state with { Y = y })" />
+        </div>
+        @* Both ways to read the numbers have their place all the time, so that nothing jumps. *@
+        <div class="same-place">
+            <div class="rows @(_state.AsArrows ? "unseen" : "")">
+                <p>@Lines.NameOf(Lang, 1): @_state.Pair.One.Text(Lang)</p>
+                <p class="other">@Lines.NameOf(Lang, 2): @_state.Pair.Other.Text(Lang)</p>
+            </div>
+            <div class="equation @(_state.AsArrows ? "" : "unseen")" style="--field: 2.5rem">
+                <span aria-hidden="true">x ·</span>
+                <ColumnBox Lang="Lang" Word="a" Colour="Colour.First" Value="_state.Pair.A" />
+                <span aria-hidden="true">+ y ·</span>
+                <ColumnBox Lang="Lang" Word="b" Colour="Colour.Second" Value="_state.Pair.B" />
+                <span aria-hidden="true">=</span>
+                <ColumnBox Lang="Lang" Word="@Goal" Colour="Colour.Chalk" Value="_state.Pair.Goal" />
+            </div>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 5">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _state.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "two-views-plane";
+
+    private TwoViews _state = TwoViews.Beginning;
+    private Plane? _plane;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Goal => Lang.Pick("goal", "Ziel");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, TwoViews.Area, Lang.Pick(
+            "A grid. As lines: the lines of the two equations, and a dot that is x to the right and y up. As arrows: x times the arrow a, from its end y times the arrow b, and a ring where they should lead.",
+            "Ein Gitter. Als Geraden: die Geraden der beiden Gleichungen und ein Punkt, der x nach rechts und y nach oben liegt. Als Pfeile: x-mal der Pfeil a, von dessen Ende aus y-mal der Pfeil b, und ein Ring, wo sie hinführen sollen."),
+            LinesApart: 1));
+        Draw();
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _plane?.Dispose();
+
+    private void Set(TwoViews state)
+    {
+        _state = state;
+        Draw();
+    }
+
+    private void Draw()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // They have to go first: what is replaced keeps its layer, and nothing of the other view may stay.
+        foreach (string name in (string[])["one", "other", "goal", "x", "y", "place"])
+        {
+            _plane.Remove(name);
+        }
+
+        if (_state.AsArrows)
+        {
+            _plane.DrawGoal("goal", _state.Pair.Goal, Goal, _state.IsSolved, _state.IsGoalNameBelow);
+            DrawPart("x", Vector2D.Zero, _state.Corner, Colour.First, _state.X, "a");
+            DrawPart("y", _state.Corner, _state.End, Colour.Second, _state.Y, "b");
+            _plane.DrawLabel("place", _state.End, "", Colour.Result);
+            return;
+        }
+
+        // Beside the lines where the place never comes.
+        (Equation one, Equation other) = _state.Pair;
+        bool isFlat = Math.Abs(one.OfX) < Math.Abs(one.OfY);
+        _plane.DrawLine("one", isFlat ? one.AtWidth(5.5) : one.AtHeight(4.6), one.Direction, Colour.Chalk, NameOnPlane(1));
+        _plane.DrawLine("other", other.AtHeight(isFlat ? 4.6 : -1.5), other.Direction, Colour.Result, NameOnPlane(2));
+        if (_state.IsSolved)
+        {
+            _plane.DrawGoal("goal", _state.Place, "", isReached: true);
+        }
+
+        DrawWay("x", Vector2D.Zero, new Vector2D(_state.X, 0));
+        DrawWay("y", new Vector2D(_state.X, 0), _state.Place);
+        _plane.DrawLabel("place", _state.Place, "", Colour.Chalk);
+    }
+
+    private void DrawPart(string name, Vector2D from, Vector2D to, Colour colour, double amount, string arrow)
+    {
+        if (amount != 0)
+        {
+            _plane?.DrawArrow(name, from, to, colour, $"{Write.Number(Lang, amount)} · {arrow}", labelAt: _state.NameAt);
+        }
+    }
+
+    private void DrawWay(string name, Vector2D from, Vector2D to)
+    {
+        if (from != to)
+        {
+            _plane?.DrawArrow(name, from, to, Colour.ChalkSoft, isFaint: true);
+        }
+    }
+
+    private string NameOnPlane(int number) => Lang.Pick($"equation {number}", $"Gleichung {number}");
+}

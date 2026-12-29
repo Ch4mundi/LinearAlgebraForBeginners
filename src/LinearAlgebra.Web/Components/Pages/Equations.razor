@@ -1,0 +1,459 @@
+@page "/{LangCode:regex(^(en|de)$)}/equations"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Two equations, one place", "Zwei Gleichungen, ein Ort")"
+          Description="@Lang.Pick(
+              "Find two unknown prices where two lines cross, find the same two by mixing arrows, and see why there is sometimes no solution and sometimes no end of them, with three experiments in your browser.",
+              "Finde zwei unbekannte Preise dort, wo sich zwei Geraden kreuzen, und noch einmal durch Mischen von Pfeilen. Sieh selbst, warum es manchmal keine Lösung gibt und manchmal unendlich viele, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("Two equations, one place", "Zwei Gleichungen, ein Ort")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Two pretzels and one roll cost 5&nbsp;euros. One pretzel and one roll cost&nbsp;3. How much is a pretzel, and how much is a roll?
+        </p>
+        <p>
+            Perhaps you see it at once: the first time, there was one pretzel more, and it cost 2&nbsp;euros more. So a pretzel costs 2&nbsp;euros, and a roll costs&nbsp;1.
+            You have just solved two equations with two unknowns.
+        </p>
+        <p>
+            “Where did it come from?” in <ChapterLink Lang="Lang" Slug="way-back" /> was a question of the same kind: two numbers are unknown, and you know what
+            comes out. In this chapter, you answer such questions in three ways: with lines, with arrows, and by taking away.
+        </p>
+    </En>
+    <De>
+        <p>
+            Zwei Brezeln und ein Brötchen kosten 5&nbsp;Euro. Eine Brezel und ein Brötchen kosten 3&nbsp;Euro. Was kostet eine Brezel, und was kostet ein Brötchen?
+        </p>
+        <p>
+            Vielleicht siehst du es sofort: Beim ersten Mal war eine Brezel mehr dabei, und es hat 2&nbsp;Euro mehr gekostet. Eine Brezel kostet also 2&nbsp;Euro und
+            ein Brötchen&nbsp;1. Damit hast du gerade zwei Gleichungen mit zwei Unbekannten gelöst.
+        </p>
+        <p>
+            „Woher kommt dieser Ort?“ in <ChapterLink Lang="Lang" Slug="way-back" /> war eine Frage derselben Art: Zwei Zahlen sind unbekannt, und du weißt, was
+            herauskommt. In diesem Kapitel beantwortest du solche Fragen auf drei Wegen: mit Geraden, mit Pfeilen und durch Abziehen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("One equation is not enough", "Eine Gleichung reicht nicht")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Call the price of a pretzel <var>x</var> and the price of a roll <var>y</var>. Then the first receipt says
+            <span class="keep">2<var>x</var> + <var>y</var> = 5.</span> Here, 2<var>x</var> is short for <span class="keep">2 · <var>x</var>.</span>
+        </p>
+        <p>
+            Two prices are two numbers, and two numbers are a place on the plane: <var>x</var> to the right and <var>y</var> up. The place
+            <span class="keep">@Write.Place(Lang, new(1, 3))</span> means that a pretzel costs 1&nbsp;euro and a roll&nbsp;3. The experiment puts the two numbers of
+            the ring into the equation.
+        </p>
+    </En>
+    <De>
+        <p>
+            Nenn den Preis einer Brezel <var>x</var> und den Preis eines Brötchens <var>y</var>. Dann sagt der erste Kassenzettel:
+            <span class="keep">2<var>x</var> + <var>y</var> = 5.</span> Dabei ist 2<var>x</var> kurz für <span class="keep">2 · <var>x</var>.</span>
+        </p>
+        <p>
+            Zwei Preise sind zwei Zahlen, und zwei Zahlen sind ein Ort auf der Ebene: <var>x</var> nach rechts und <var>y</var> nach oben. Der Ort
+            <span class="keep">@Write.Place(Lang, new(1, 3))</span> bedeutet, dass eine Brezel 1&nbsp;Euro kostet und ein Brötchen&nbsp;3. Das Experiment setzt die
+            beiden Zahlen des Rings in die Gleichung ein.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><LinesDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag the ring to a place that fits.</strong> It leaves a dot. What do you see after the third one?</li>
+            <li><strong>Find more places on the line.</strong> At some of them, a price is 0 or −1. The numbers fit, but no shop has such prices.</li>
+            <li><strong>Choose <span class="keep"><var>x</var> + <var>y</var> = 3</span> for equation&nbsp;2.</strong> That is the second receipt. Which place fits both?</li>
+            <li><strong>Choose the other two for equation&nbsp;2, and press “Show both lines”.</strong> Is there still a place that fits both?</li>
+        </En>
+        <De>
+            <li><strong>Zieh den Ring an einen Ort, der passt.</strong> Er hinterlässt einen Punkt. Was siehst du nach dem dritten?</li>
+            <li><strong>Such weitere Orte auf der Geraden.</strong> Bei manchen ist ein Preis 0 oder −1. Die Zahlen passen, aber solche Preise gibt es in keinem Laden.</li>
+            <li><strong>Wähl <span class="keep"><var>x</var> + <var>y</var> = 3</span> als Gleichung&nbsp;2.</strong> Das ist der zweite Kassenzettel. Welcher Ort passt zu beiden?</li>
+            <li><strong>Wähl die anderen beiden als Gleichung&nbsp;2 und drück auf „Beide Geraden anzeigen“.</strong> Gibt es noch einen Ort, der zu beiden passt?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            All places that fit one equation lie on a line. Why? <span class="keep">2 · <var>x</var> + 1 · <var>y</var></span> is the dot product of the arrow
+            <Column Lang="Lang" X="2" Y="1" /> and the arrow to the place. It is always 5. So on the line of <Column Lang="Lang" X="2" Y="1" />, all these arrows cast
+            the same shadow, as in <ChapterLink Lang="Lang" Slug="shadows" />. That only works if their tips lie on one line, at a right angle to <Column Lang="Lang" X="2" Y="1" />.
+        </p>
+    </En>
+    <De>
+        <p>
+            Alle Orte, die zu einer Gleichung passen, liegen auf einer Geraden. Warum? <span class="keep">2 · <var>x</var> + 1 · <var>y</var></span> ist das Skalarprodukt aus dem Pfeil
+            <Column Lang="Lang" X="2" Y="1" /> und dem Pfeil zum Ort. Es ist immer 5. Auf die Gerade von <Column Lang="Lang" X="2" Y="1" /> werfen all diese Pfeile
+            also denselben Schatten, wie in <ChapterLink Lang="Lang" Slug="shadows" />. Das geht nur, wenn ihre Spitzen auf einer Geraden liegen, im rechten Winkel zu <Column Lang="Lang" X="2" Y="1" />.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("None, one or endlessly many", "Keine, eine oder unendlich viele")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            One equation leaves a whole line of places. The second receipt leaves only one of them: the place where both lines cross. That is
+            <span class="keep">@Write.Place(Lang, new(2, 1)),</span> and there are the prices. Several equations that should all be true at once are called a
+            <dfn id="system-of-equations">system of linear equations</dfn>, and numbers that make all of them true are a solution.
+        </p>
+        <p>
+            But not every second receipt helps:
+        </p>
+        <ul>
+            <li><span class="keep">4<var>x</var> + 2<var>y</var> = 10</span> is twice as much for twice the price. That says nothing new. Both lines are the same, and there are endlessly many solutions.</li>
+            <li><span class="keep">4<var>x</var> + 2<var>y</var> = 6</span> is twice as much for 6&nbsp;euros instead of&nbsp;10. The two receipts contradict each other. The lines never meet, and there is no solution.</li>
+        </ul>
+        <p>
+            None, one or endlessly many: these are the three cases of <ChapterLink Lang="Lang" Slug="mixing" />. That is no coincidence.
+        </p>
+    </En>
+    <De>
+        <p>
+            Eine Gleichung lässt eine ganze Gerade von Orten übrig. Der zweite Kassenzettel lässt davon nur einen übrig: den Ort, an dem sich beide Geraden kreuzen. Das ist
+            <span class="keep">@Write.Place(Lang, new(2, 1)),</span> und da stehen die Preise. Mehrere Gleichungen, die alle zugleich stimmen sollen, heißen
+            <dfn id="system-of-equations">lineares Gleichungssystem</dfn>, und Zahlen, mit denen alle stimmen, sind eine Lösung.
+        </p>
+        <p>
+            Aber nicht jeder zweite Kassenzettel hilft weiter:
+        </p>
+        <ul>
+            <li><span class="keep">4<var>x</var> + 2<var>y</var> = 10</span> ist doppelt so viel zum doppelten Preis. Das sagt nichts Neues. Beide Geraden sind gleich, und es gibt unendlich viele Lösungen.</li>
+            <li><span class="keep">4<var>x</var> + 2<var>y</var> = 6</span> ist doppelt so viel für 6 statt 10&nbsp;Euro. Die beiden Kassenzettel widersprechen sich. Die Geraden treffen sich nie, und es gibt keine Lösung.</li>
+        </ul>
+        <p>
+            Keine, eine oder unendlich viele: Das sind die drei Fälle aus <ChapterLink Lang="Lang" Slug="mixing" />. Und das ist kein Zufall.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("The same as mixing", "Dasselbe wie Mischen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            So far, you have read the two equations row by row. Now read them in columns. Before the <var>x</var> stand 2 and&nbsp;1, before the <var>y</var> 1 and&nbsp;1, and
+            on the right side 5 and&nbsp;3:
+        </p>
+        <p>
+            <span class="keep"><var>x</var> · <Column Lang="Lang" X="2" Y="1" /> + <var>y</var> · <Column Lang="Lang" X="1" Y="1" /> = <Column Lang="Lang" X="5" Y="3" /></span>
+        </p>
+        <p>
+            Now <var>x</var> and <var>y</var> are no longer steps to the right and up. They say how much of each arrow you take. So this is a question from
+            <ChapterLink Lang="Lang" Slug="mixing" />: which mix leads to the goal? The experiment shows the same two numbers in both ways.
+        </p>
+    </En>
+    <De>
+        <p>
+            Bisher hast du die beiden Gleichungen Zeile für Zeile gelesen. Lies sie jetzt in Spalten. Vor dem <var>x</var> stehen 2 und&nbsp;1, vor dem <var>y</var> 1 und&nbsp;1 und
+            auf der rechten Seite 5 und&nbsp;3:
+        </p>
+        <p>
+            <span class="keep"><var>x</var> · <Column Lang="Lang" X="2" Y="1" /> + <var>y</var> · <Column Lang="Lang" X="1" Y="1" /> = <Column Lang="Lang" X="5" Y="3" /></span>
+        </p>
+        <p>
+            Jetzt sind <var>x</var> und <var>y</var> keine Schritte nach rechts und nach oben mehr. Sie sagen, wie viel du von jedem Pfeil nimmst. Das ist also eine Frage aus
+            <ChapterLink Lang="Lang" Slug="mixing" />: Welche Mischung führt zum Ziel? Das Experiment zeigt dieselben beiden Zahlen auf beide Arten.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><TwoViewsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Move the dot to where the lines cross.</strong> Then choose “as arrows”. Where does the mix lead now?</li>
+            <li><strong>Choose the other two equations and find the mix that leads to the goal.</strong> Then look at it as lines.</li>
+        </En>
+        <De>
+            <li><strong>Bring den Punkt dorthin, wo sich die Geraden kreuzen.</strong> Wähl dann „als Pfeile“. Wohin führt die Mischung jetzt?</li>
+            <li><strong>Wähl die anderen beiden Gleichungen und such die Mischung, die zum Ziel führt.</strong> Schau sie dir dann als Geraden an.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Rows are lines, columns are arrows, and the solution is the same. The columns form a matrix, and with <ChapterLink Lang="Lang" Slug="way-back" />, you can
+            tell from it how many solutions there are. If the move can be undone, there is exactly one, whatever stands on the right side. If the plane becomes flat, both
+            arrows lie on one line. Then there is no solution if the goal lies beside this line, and there are endlessly many if it lies on it.
+        </p>
+    </En>
+    <De>
+        <p>
+            Zeilen sind Geraden, Spalten sind Pfeile, und die Lösung ist dieselbe. Die Spalten bilden eine Matrix, und mit <ChapterLink Lang="Lang" Slug="way-back" /> siehst
+            du ihr an, wie viele Lösungen es gibt. Lässt sich die Bewegung rückgängig machen, gibt es genau eine, egal was auf der rechten Seite steht. Wird die Ebene flach,
+            liegen beide Pfeile auf einer Geraden. Dann gibt es keine Lösung, wenn das Ziel daneben liegt, und unendlich viele, wenn es darauf liegt.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Taking away without losing anything", "Abziehen, ohne etwas zu verlieren")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            At the beginning, you needed neither lines nor arrows. You took the second receipt away from the first one. On the left side, one pretzel is left, and on the right
+            side, 2&nbsp;euros: <span class="keep"><var>x</var> = 2.</span>
+        </p>
+        <p>
+            Is that allowed? Prices that fit both receipts also fit the difference. And you can undo the step by adding the second receipt again. So no solution
+            gets lost, and none is added.
+        </p>
+    </En>
+    <De>
+        <p>
+            Am Anfang hast du weder Geraden noch Pfeile gebraucht. Du hast den zweiten Kassenzettel vom ersten abgezogen. Auf der linken Seite bleibt eine Brezel übrig, auf der
+            rechten bleiben 2&nbsp;Euro: <span class="keep"><var>x</var> = 2.</span>
+        </p>
+        <p>
+            Ist das erlaubt? Preise, die zu beiden Kassenzetteln passen, passen auch zum Unterschied. Und du kannst den Schritt rückgängig machen, indem du den zweiten
+            Kassenzettel wieder dazuzählst. Also geht keine Lösung verloren, und es kommt keine dazu.
+        </p>
+    </De>
+</L>
+<TurningLines Lang="Lang" />
+<L Lang="Lang">
+    <En>
+        <p>
+            Each time, the white line turns, but it crosses the turquoise one at the same place. In the second picture, only <var>x</var> is left, and in the third one only
+            <var>y</var>: <span class="keep">−<var>y</var> = −1</span> means <span class="keep"><var>y</var> = 1.</span>
+        </p>
+    </En>
+    <De>
+        <p>
+            Die weiße Gerade dreht sich jedes Mal, aber sie kreuzt die türkise immer am selben Ort. Im zweiten Bild ist nur noch <var>x</var> übrig, im dritten nur noch
+            <var>y</var>: Aus <span class="keep">−<var>y</var> = −1</span> folgt <span class="keep"><var>y</var> = 1.</span>
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Three unknowns", "Drei Unbekannte")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Three numbers are too many for a place on the plane, and you only go into space in <ChapterLink Lang="Lang" Slug="space" />. But taking away works just as before.
+            First, <var>x</var> disappears from equations 2 and&nbsp;3, and then <var>y</var> from equation&nbsp;3. So only <var>z</var> is left at the bottom.
+        </p>
+    </En>
+    <De>
+        <p>
+            Drei Zahlen sind zu viele für einen Ort auf der Ebene, und in den Raum geht es erst in <ChapterLink Lang="Lang" Slug="space" />. Aber Abziehen klappt wie bisher. Erst verschwindet
+            <var>x</var> aus den Gleichungen 2 und&nbsp;3, dann <var>y</var> aus Gleichung&nbsp;3. So bleibt ganz unten nur noch <var>z</var> übrig.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><StepsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Solve the three equations.</strong> As soon as the unknown has disappeared, you can write the new equation down.</li>
+            <li><strong>Press “Back” a few times.</strong> Every step can be undone.</li>
+            <li><strong>Choose the other two for equation&nbsp;3.</strong> In the end, no unknown is left, only <span class="keep">0 = 0</span> or <span class="keep">0 = 1.</span> What does that tell you?</li>
+        </En>
+        <De>
+            <li><strong>Lös die drei Gleichungen.</strong> Sobald die Unbekannte verschwunden ist, kannst du die neue Gleichung aufschreiben.</li>
+            <li><strong>Drück ein paar Mal auf „Zurück“.</strong> Jeder Schritt lässt sich rückgängig machen.</li>
+            <li><strong>Wähl die anderen beiden als Gleichung&nbsp;3.</strong> Am Ende ist keine Unbekannte mehr übrig, nur noch <span class="keep">0 = 0</span> oder <span class="keep">0 = 1.</span> Was sagt dir das?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            <span class="keep">0 = 0</span> is always true, whatever the unknowns are. So equation&nbsp;3 has said nothing new: it is the sum of the other two.
+            <span class="keep">0 = 1</span> can never be true, so no numbers fit. These are the same three cases once more.
+        </p>
+        <p>
+            This way of solving equations is called <dfn id="gaussian-elimination">Gaussian elimination</dfn>: one unknown after the other disappears, until the equations look like
+            stairs. Then you go up again from the bottom.
+        </p>
+    </En>
+    <De>
+        <p>
+            <span class="keep">0 = 0</span> stimmt immer, egal wie groß die Unbekannten sind. Gleichung&nbsp;3 hat also nichts Neues gesagt: Sie ist die Summe der beiden anderen.
+            <span class="keep">0 = 1</span> kann nie stimmen, also passen keine Zahlen. Das sind noch einmal dieselben drei Fälle.
+        </p>
+        <p>
+            Diese Art, Gleichungen zu lösen, heißt <dfn id="gaussian-elimination">Gauß-Verfahren</dfn>: Eine Unbekannte nach der anderen verschwindet, bis die Gleichungen aussehen wie
+            eine Treppe. Dann geht es von unten wieder nach oben.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What it is good for", "Wozu das gut ist")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Every step follows a fixed rule, so a computer can do it. It needs no picture for that, and it can go on in the same way with many more than three unknowns.
+        </p>
+        <p>
+            In the Picture Lab in <ChapterLink Lang="Lang" Slug="lab" />, you are going to mark the four corners of a sheet of paper in a photo. Each corner will give two equations. Together, these
+            are eight equations with eight unknowns, and their solution will say how the lab has to straighten the photo.
+        </p>
+    </En>
+    <De>
+        <p>
+            Jeder Schritt folgt einer festen Regel, also kann ihn auch ein Computer machen. Er braucht dafür kein Bild und kann mit viel mehr als drei Unbekannten genauso weitermachen.
+        </p>
+        <p>
+            Im Bildlabor in <ChapterLink Lang="Lang" Slug="lab" /> wirst du auf einem Foto die vier Ecken eines Blatts Papier markieren. Jede Ecke wird zwei Gleichungen liefern. Zusammen sind das
+            acht Gleichungen mit acht Unbekannten, und ihre Lösung wird sagen, wie das Labor das Foto entzerren muss.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Two numbers together are 5, and the first one is 1 more than the second one: <span class="keep"><var>x</var> + <var>y</var> = 5</span> and <span class="keep"><var>x</var> − <var>y</var> = 1.</span> Which numbers are they?</En>
+                <De>Zwei Zahlen sind zusammen 5, und die erste ist um 1 größer als die zweite: <span class="keep"><var>x</var> + <var>y</var> = 5</span> und <span class="keep"><var>x</var> − <var>y</var> = 1.</span> Welche Zahlen sind es?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        3 and 2. Take the second equation away from the first one. Then <var>x</var> disappears, and <span class="keep">2<var>y</var> = 4</span> is left, so
+                        <span class="keep"><var>y</var> = 2.</span> From <span class="keep"><var>x</var> + 2 = 5,</span> you get <span class="keep"><var>x</var> = 3.</span>
+                    </En>
+                    <De>
+                        3 und 2. Zieh die zweite Gleichung von der ersten ab. Dann verschwindet <var>x</var>, und <span class="keep">2<var>y</var> = 4</span> bleibt übrig, also ist
+                        <span class="keep"><var>y</var> = 2.</span> Aus <span class="keep"><var>x</var> + 2 = 5</span> folgt <span class="keep"><var>x</var> = 3.</span>
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>How many solutions do <span class="keep"><var>x</var> + 2<var>y</var> = 4</span> and <span class="keep">2<var>x</var> + 4<var>y</var> = 9</span> have together?</En>
+                <De>Wie viele gemeinsame Lösungen haben <span class="keep"><var>x</var> + 2<var>y</var> = 4</span> und <span class="keep">2<var>x</var> + 4<var>y</var> = 9?</span></De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        None. The left side is twice as much, but twice 4 is 8 and not 9. Take the first equation away twice, and <span class="keep">0 = 1</span> is left. With 8 instead of 9,
+                        there would be endlessly many.
+                    </En>
+                    <De>
+                        Keine. Links steht doppelt so viel, aber das Doppelte von 4 ist 8 und nicht 9. Zieh die erste Gleichung zweimal ab, dann bleibt <span class="keep">0 = 1</span> übrig. Mit 8 statt 9
+                        wären es unendlich viele.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Solve <span class="keep"><var>x</var> + <var>y</var> + <var>z</var> = 6,</span> <span class="keep"><var>y</var> + <var>z</var> = 5</span> and <span class="keep"><var>z</var> = 3.</span></En>
+                <De>Lös <span class="keep"><var>x</var> + <var>y</var> + <var>z</var> = 6,</span> <span class="keep"><var>y</var> + <var>z</var> = 5</span> und <span class="keep"><var>z</var> = 3.</span></De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        The stairs are there already, so go up from the bottom: <span class="keep"><var>z</var> = 3.</span> Then <span class="keep"><var>y</var> + 3 = 5,</span> so
+                        <span class="keep"><var>y</var> = 2.</span> And <span class="keep"><var>x</var> + 2 + 3 = 6,</span> so <span class="keep"><var>x</var> = 1.</span>
+                    </En>
+                    <De>
+                        Die Treppe ist schon da, also geh von unten nach oben: <span class="keep"><var>z</var> = 3.</span> Dann ist <span class="keep"><var>y</var> + 3 = 5,</span> also
+                        <span class="keep"><var>y</var> = 2.</span> Und <span class="keep"><var>x</var> + 2 + 3 = 6,</span> also <span class="keep"><var>x</var> = 1.</span>
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                With <var>a</var> and <var>b</var> for the columns and <var>c</var> for the right side, these are the two equations from the formulas of
+                <ChapterLink Lang="Lang" Slug="mixing" />. There, the unknowns were called <var>s</var> and <var>t</var>. With the matrix <var>A</var>, they become a single one:
+            </En>
+            <De>
+                Mit <var>a</var> und <var>b</var> für die Spalten und <var>c</var> für die rechte Seite sind das die beiden Gleichungen aus den Formeln von
+                <ChapterLink Lang="Lang" Slug="mixing" />. Dort hießen die Unbekannten <var>s</var> und <var>t</var>. Mit der Matrix <var>A</var> wird daraus eine einzige:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>A</mi><mo>·</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>=</mo><mi>x</mi><mo>·</mo><mi>a</mi><mo>+</mo><mi>y</mi><mo>·</mo><mi>b</mi><mo>=</mo><mi>c</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                So you know where the place has ended up, and you look for where it came from. If the determinant of <var>A</var> is not 0, there is exactly one solution, and the inverse matrix leads to it:
+            </En>
+            <De>
+                Du weißt also, wo der Ort gelandet ist, und suchst, woher er kommt. Ist die Determinante von <var>A</var> nicht 0, gibt es genau eine Lösung, und die inverse Matrix führt dorthin:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>=</mo><msup><mi>A</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>·</mo><mi>c</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                For the pretzels and the rolls, the determinant is <span class="keep">2 · 1 − 1 · 1 = 1,</span> and the inverse matrix gives the two prices:
+                <span class="keep"><TwoColumns Lang="Lang" First="new(1, -1)" Second="new(-1, 2)" /> · <Column Lang="Lang" X="5" Y="3" /> = <Column Lang="Lang" X="2" Y="1" />.</span>
+            </En>
+            <De>
+                Bei den Brezeln und Brötchen ist die Determinante <span class="keep">2 · 1 − 1 · 1 = 1,</span> und die inverse Matrix liefert die beiden Preise:
+                <span class="keep"><TwoColumns Lang="Lang" First="new(1, -1)" Second="new(-1, 2)" /> · <Column Lang="Lang" X="5" Y="3" /> = <Column Lang="Lang" X="2" Y="1" />.</span>
+            </De>
+        </L>
+    </p>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The same formula holds for three or more unknowns. But the more there are, the more there is to calculate, and the whole inverse matrix takes more of it than the stairs. So a
+                program that needs a single solution is better off with the steps.
+            </En>
+            <De>
+                Dieselbe Formel gilt auch für drei und mehr Unbekannte. Aber je mehr es sind, desto mehr gibt es zu rechnen, und die ganze inverse Matrix macht mehr Arbeit als die Treppe. Ein
+                Programm, das nur eine Lösung braucht, ist deshalb mit den Schritten besser dran.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>One equation with two unknowns is a line, and two equations are two lines. If they cross, there is one solution. If they never meet, there is none, and if they are the same, there are endlessly many.</li>
+            <li>In columns, the same equations ask for a mix of arrows. If the matrix is invertible, there is exactly one, whatever the goal is.</li>
+            <li>You can take one equation away from another without losing a solution. So one unknown after the other disappears.</li>
+            <li>Many matrices turn nearly every arrow into another direction. Nearly? In <ChapterLink Lang="Lang" Slug="own-directions" />, you are going to look for those that keep theirs.</li>
+        </En>
+        <De>
+            <li>Eine Gleichung mit zwei Unbekannten ist eine Gerade, zwei Gleichungen sind zwei Geraden. Kreuzen sie sich, gibt es eine Lösung. Treffen sie sich nie, gibt es keine, und sind sie gleich, gibt es unendlich viele.</li>
+            <li>In Spalten fragen dieselben Gleichungen nach einer Mischung von Pfeilen. Ist die Matrix invertierbar, gibt es genau eine, egal wo das Ziel liegt.</li>
+            <li>Du kannst eine Gleichung von einer anderen abziehen, ohne eine Lösung zu verlieren. So verschwindet eine Unbekannte nach der anderen.</li>
+            <li>Viele Matrizen bringen fast jeden Pfeil in eine andere Richtung. Fast? In <ChapterLink Lang="Lang" Slug="own-directions" /> suchst du die Pfeile, die ihre behalten.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="equations" />

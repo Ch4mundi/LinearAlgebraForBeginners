@@ -120,11 +120,13 @@ public sealed partial class Plane : IDisposable
 
     /// <summary>Draws a line without ends, for example through all multiples of an arrow.</summary>
     /// <param name="name">For replacing or removing it later.</param>
-    /// <param name="through">A place on it.</param>
+    /// <param name="through">A place on it. Its label stands beside this place.</param>
     /// <param name="direction">Where it leads. Its length does not matter, but without a length there is only a dot.</param>
     /// <param name="colour">Its colour.</param>
-    public void DrawLine(string name, Vector2D through, Vector2D direction, Colour colour) =>
-        UpdateLine(_id, name, through.X, through.Y, direction.X, direction.Y, colour.CssVariable());
+    /// <param name="label">Its name.</param>
+    /// <param name="labelAt">On which side the name stands, seen along the line: <see cref="LabelAt.Left"/> or <see cref="LabelAt.Right"/>.</param>
+    public void DrawLine(string name, Vector2D through, Vector2D direction, Colour colour, string label = "", LabelAt labelAt = LabelAt.Right) =>
+        UpdateLine(_id, name, through.X, through.Y, direction.X, direction.Y, colour.CssVariable(), label, NameOf(labelAt));
 
     /// <summary>Draws a path from point to point.</summary>
     /// <param name="name">For replacing or removing it later.</param>
@@ -177,8 +179,9 @@ public sealed partial class Plane : IDisposable
     /// <param name="place">Where it is.</param>
     /// <param name="label">What stands above it.</param>
     /// <param name="isReached">Whether it is filled.</param>
-    public void DrawGoal(string name, Vector2D place, string label, bool isReached) =>
-        UpdateGoal(_id, name, place.X, place.Y, label, Colour.Chalk.CssVariable(), isReached);
+    /// <param name="isLabelBelow">Whether the label stands below it instead, because something else is above.</param>
+    public void DrawGoal(string name, Vector2D place, string label, bool isReached, bool isLabelBelow = false) =>
+        UpdateGoal(_id, name, place.X, place.Y, label, Colour.Chalk.CssVariable(), isReached, isLabelBelow);
 
     /// <summary>Removes what has been drawn with this name, if there is something.</summary>
     public void Remove(string name) => Remove(_id, name);
@@ -244,7 +247,8 @@ public sealed partial class Plane : IDisposable
     private static partial void UpdateMovedGrid(string id, string name, double firstX, double firstY, double secondX, double secondY, bool isFlat);
 
     [JSImport("updateLine", "plane")]
-    private static partial void UpdateLine(string id, string name, double x, double y, double directionX, double directionY, string colour);
+    private static partial void UpdateLine(string id, string name, double x, double y, double directionX, double directionY, string colour,
+        string label, string labelAt);
 
     [JSImport("updatePath", "plane")]
     private static partial void UpdatePath(string id, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> points, string colour,
@@ -260,7 +264,7 @@ public sealed partial class Plane : IDisposable
     private static partial void UpdateLabel(string id, string name, double x, double y, string label, string colour, bool hasDot);
 
     [JSImport("updateGoal", "plane")]
-    private static partial void UpdateGoal(string id, string name, double x, double y, string label, string colour, bool isReached);
+    private static partial void UpdateGoal(string id, string name, double x, double y, string label, string colour, bool isReached, bool isLabelBelow);
 
     [JSImport("remove", "plane")]
     private static partial void Remove(string id, string name);

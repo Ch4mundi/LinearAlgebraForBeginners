@@ -1,0 +1,77 @@
+@* A picture for chapter 8: equation 2 is taken away from equation 1 not at all, once and twice. The line of equation 1 turns, and the place where it crosses
+   the line of equation 2 stays. There is nothing to operate, so it is drawn once on the server. All numbers follow from the two equations. *@
+@using System.Globalization
+@using LinearAlgebra.Core
+@using LinearAlgebra.Web.Client.Demos
+
+<figure class="board">
+    <div class="planes" role="img" aria-label="@Spoken">
+        @for (int i = 0; i < Turned.Length; i++)
+        {
+            int times = i;
+            <div class="plane">
+                <svg viewBox="@ViewBox" aria-hidden="true">
+                    <path class="grid" d="@Grid" />
+                    <path class="axes" d="@(Path(new(Left, 0), new(Right, 0)) + Path(new(0, Bottom), new(0, Top)))" />
+                    <path class="stays" d="@Endless(Second)" />
+                    <path class="turns" d="@Endless(Turned[times])" />
+                    <circle cx="@Text(Scale * Crossing.X)" cy="@Text(-Scale * Crossing.Y)" r="3" />
+                </svg>
+                <p>
+                    <strong>@Turned[times].Text(Lang)</strong>
+                    <span>@HowOften(times)</span>
+                </p>
+            </div>
+        }
+    </div>
+</figure>
+
+@code {
+    // What can be seen of each plane, in steps, and how large a step is.
+    private const double Left = -1.2, Right = 4.2, Bottom = -1.2, Top = 4.2, Scale = 20;
+
+    private static readonly Equation First = Lines.First;
+
+    private static readonly Equation Second = Lines.Seconds[0];
+
+    /// <summary>Equation 1 after equation 2 has been taken away not at all, once and twice.</summary>
+    public static readonly Equation[] Turned = [First, First.Minus(1, Second), First.Minus(2, Second)];
+
+    /// <summary>The place that lies on both lines.</summary>
+    public static readonly Vector2D Crossing = new Matrix2D(new(First.OfX, Second.OfX), new(First.OfY, Second.OfY)) is var matrix && matrix.TryInvert(out Matrix2D back)
+        ? back * new Vector2D(First.Right, Second.Right) : default;
+
+    private static readonly string ViewBox = $"{Text(Scale * Left)} {Text(-Scale * Top)} {Text(Scale * (Right - Left))} {Text(Scale * (Top - Bottom))}";
+
+    private static readonly string Grid = string.Concat(Enumerable.Range((int)Math.Ceiling(Left), (int)(Math.Floor(Right) - Math.Ceiling(Left)) + 1)
+        .Select(i => Path(new(i, Bottom), new(i, Top)) + Path(new(Left, i), new(Right, i))));
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Spoken => Lang.Pick(
+        $"Three small planes. The turquoise line of equation 2, {Second.Text(Lang)}, is the same in all of them. The white line changes: first it is {Turned[0].Text(Lang)}, then the upright line {Turned[1].Text(Lang)}, then the level line {Turned[2].Text(Lang)}. All three cross the turquoise line at the same place, {Write.Place(Lang, Crossing)}.",
+        $"Drei kleine Ebenen. Die türkise Gerade von Gleichung 2, {Second.Text(Lang)}, ist in allen gleich. Die weiße Gerade ändert sich: Erst ist sie {Turned[0].Text(Lang)}, dann die senkrechte Gerade {Turned[1].Text(Lang)}, dann die waagrechte Gerade {Turned[2].Text(Lang)}. Alle drei kreuzen die türkise Gerade am selben Ort, {Write.Place(Lang, Crossing)}.");
+
+    private string HowOften(int times) => times switch
+    {
+        0 => Lang.Pick("equation 1", "Gleichung 1"),
+        1 => Lang.Pick("equation 2 taken away once", "Gleichung 2 einmal abgezogen"),
+        _ => Lang.Pick("equation 2 taken away twice", "Gleichung 2 zweimal abgezogen"),
+    };
+
+    // So long that both ends are outside of the picture.
+    private static string Endless(Equation equation)
+    {
+        Vector2D along = equation.Direction;
+        double size = equation.OfX * equation.OfX + equation.OfY * equation.OfY;
+        Vector2D nearest = equation.Right / size * new Vector2D(equation.OfX, equation.OfY); // to 0
+        return Path(nearest - 9 / along.Length * along, nearest + 9 / along.Length * along);
+    }
+
+    // In an SVG, y goes down.
+    private static string Path(Vector2D from, Vector2D to) =>
+        $"M{Text(Scale * from.X)} {Text(-Scale * from.Y)}L{Text(Scale * to.X)} {Text(-Scale * to.Y)}";
+
+    private static string Text(double value) => (Math.Round(value, 2) + 0.0).ToString("0.##", CultureInfo.InvariantCulture);
+}

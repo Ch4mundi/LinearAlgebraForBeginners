@@ -1,0 +1,82 @@
+figure {
+    margin: 0;
+    padding: var(--space-m);
+    border-radius: 6px;
+    forced-color-adjust: none; /* the colours are the names of the lines */
+}
+
+.planes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-m);
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+path {
+    fill: none;
+    stroke-linecap: round;
+}
+
+.grid {
+    stroke: var(--board-grid);
+    stroke-width: 0.6;
+}
+
+.axes {
+    stroke: var(--chalk-soft);
+    stroke-width: 0.8;
+}
+
+.stays {
+    stroke: var(--result);
+    stroke-width: 1.4;
+}
+
+.turns {
+    stroke: var(--chalk);
+    stroke-width: 2;
+}
+
+circle {
+    fill: var(--chalk);
+}
+
+p {
+    margin: var(--space-xs) 0 0;
+    font: var(--text-s)/1.4 var(--font-ui);
+}
+
+strong, span {
+    display: block;
+}
+
+strong {
+    font-size: 1rem;
+}
+
+span {
+    color: var(--chalk-soft);
+}
+
+/* Below each other, with the text beside each picture. */
+@media (max-width: 45rem) {
+    .planes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .plane {
+        display: grid;
+        grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-m);
+    }
+
+    p {
+        margin: 0;
+    }
+}

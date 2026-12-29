@@ -1,0 +1,60 @@
+.paper {
+    display: grid;
+    align-content: start;
+    gap: var(--space-m);
+    min-width: 0;
+}
+
+.stairs {
+    justify-self: start;
+    font: 600 1.375rem/1.2 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The number of the equation, x, y, z, "=" and the right side: each below its own. */
+.row {
+    display: grid;
+    grid-template-columns: 2.1rem 2em 2.4em 2.4em 1em 2em;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 var(--space-xs);
+    border: 2px solid transparent;
+    border-radius: 4px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.number {
+    color: var(--chalk-soft);
+    font-size: var(--text-s);
+    text-align: left;
+}
+
+/* The new equation is going to stand where the one in the dashed frame stands now. */
+.row.changes {
+    border: 2px dashed var(--result);
+}
+
+.row.new {
+    margin-top: var(--space-s);
+    color: var(--result);
+}
+
+.row.new > .number {
+    color: inherit;
+}
+
+/* Room for the longest task. */
+.task {
+    min-height: 2.8em;
+}
+
+@media (max-width: 22rem) {
+    .stairs {
+        font-size: 1.25rem;
+    }
+
+    .task {
+        min-height: 4.2em;
+    }
+}

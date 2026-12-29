@@ -1,0 +1,10 @@
+/* The names of the equations have the colours of their lines. */
+.second {
+    color: var(--result);
+}
+
+/* Always below each other: the first button changes its name, and with the longer one there is not room for both in every window. */
+.presets {
+    display: grid;
+    justify-items: start;
+}

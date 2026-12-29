@@ -138,6 +138,21 @@ public static class Glossary
             WordDe: "Gauß-Verfahren",
             TextEn: "A way to solve equations. Take one away from another, so that one unknown after the other disappears. When only one is left at the bottom, the others follow from there upwards.",
             TextDe: "Ein Weg, Gleichungen zu lösen. Man zieht eine von einer anderen ab, sodass eine Unbekannte nach der anderen verschwindet. Ist ganz unten nur noch eine übrig, folgen die anderen von dort nach oben."),
+        new("own-directions", "eigenvector",
+            WordEn: "Eigenvector",
+            WordDe: "Eigenvektor",
+            TextEn: "An arrow with a length that stays on its line when a matrix moves the plane. It only becomes longer or shorter, or turns around.",
+            TextDe: "Ein Pfeil mit einer Länge, der auf seiner Geraden bleibt, wenn eine Matrix die Ebene bewegt. Er wird nur länger oder kürzer oder dreht sich um."),
+        new("own-directions", "eigenvalue",
+            WordEn: "Eigenvalue",
+            WordDe: "Eigenwert",
+            TextEn: "The factor by which a matrix multiplies one of its eigenvectors. Less than 0 turns the arrow around, and 0 leaves nothing of it.",
+            TextDe: "Der Faktor, mit dem eine Matrix einen ihrer Eigenvektoren malnimmt. Unter 0 dreht sich der Pfeil um, und bei 0 bleibt nichts von ihm übrig."),
+        new("own-directions", "golden-ratio",
+            WordEn: "Golden ratio",
+            WordDe: "Goldener Schnitt",
+            TextEn: "The number 1.618… In a line cut by it, the whole is 1.618… times as long as the longer part, and the longer part is 1.618… times as long as the shorter one.",
+            TextDe: "Die Zahl 1,618… Ist eine Strecke so geteilt, dann ist die ganze 1,618…-mal so lang wie der längere Teil und dieser 1,618…-mal so lang wie der kürzere."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

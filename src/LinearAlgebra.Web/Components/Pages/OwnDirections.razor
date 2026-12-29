@@ -3,11 +3,465 @@
 
 <PageHead Lang="Lang" Title="@Lang.Pick("Arrows that keep their direction", "Pfeile, die ihre Richtung behalten")"
           Description="@Lang.Pick(
-              "Hunt for the arrows that a matrix only makes longer or shorter, make the same move again and again, and find the golden ratio among rabbits, with three experiments in your browser.",
-              "Such die Pfeile, die eine Matrix nur länger oder kürzer macht, wiederhole dieselbe Bewegung und finde den Goldenen Schnitt bei Kaninchen, mit drei Experimenten im Browser.")" />
+              "Hunt for the arrows that a matrix only makes longer or shorter, make the same move again and again, and find out what rabbits have to do with it, with three experiments in your browser.",
+              "Such die Pfeile, die eine Matrix nur länger oder kürzer macht, wiederhole dieselbe Bewegung und finde heraus, was Kaninchen damit zu tun haben, mit drei Experimenten im Browser.")" />
 
 <h1>@Lang.Pick("Arrows that keep their direction", "Pfeile, die ihre Richtung behalten")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Take a stretchy T-shirt with a pattern, hold it on the left and on the right, and pull. Stripes from left to right still run from left to right. They
+            have only become longer. Stripes from top to bottom keep their direction as well. But every slanted line in the pattern now runs in a different
+            direction.
+        </p>
+        <p>
+            At the end of <ChapterLink Lang="Lang" Slug="equations" />, you read that many matrices turn nearly every arrow into another direction. Now you are
+            going to look for the exceptions. They show you what happens when the same move comes again and again.
+        </p>
+    </En>
+    <De>
+        <p>
+            Nimm ein dehnbares T-Shirt mit einem Muster, fass es links und rechts an und zieh. Streifen von links nach rechts laufen immer noch von links nach
+            rechts, sie sind nur länger geworden. Auch Streifen von oben nach unten behalten ihre Richtung. Aber jede schräge Linie im Muster läuft jetzt in eine
+            andere.
+        </p>
+        <p>
+            Am Ende von <ChapterLink Lang="Lang" Slug="equations" /> hast du gelesen, dass viele Matrizen fast jeden Pfeil in eine andere Richtung bringen. Jetzt
+            suchst du die Ausnahmen. An ihnen siehst du, was passiert, wenn dieselbe Bewegung immer wieder kommt.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Which arrows stay on their line?", "Welche Pfeile bleiben auf ihrer Geraden?")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            The arrow <var>v</var> is yours, and the matrix makes the arrow <var>w</var> out of it. Most of the time, <var>w</var> points somewhere else:
+            <var>v</var> has swung round. Look for the places where both lie on one line.
+        </p>
+    </En>
+    <De>
+        <p>
+            Der Pfeil <var>v</var> gehört dir, und die Matrix macht daraus den Pfeil <var>w</var>. Meistens zeigt <var>w</var> woandershin: <var>v</var> ist
+            herumgeschwenkt. Such die Stellen, an denen beide auf einer Geraden liegen.
+        </p>
+    </De>
+</L>
 <Demo Lang="Lang"><HuntDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag <var>v</var> around 0 until a line appears.</strong> There is a second one. Can you find it?</li>
+            <li><strong>Press “Move the plane”.</strong> Everything moves. What about the two lines?</li>
+            <li><strong>Try the other four moves.</strong> How many lines does each of them have?</li>
+        </En>
+        <De>
+            <li><strong>Zieh <var>v</var> um 0 herum, bis eine Gerade erscheint.</strong> Es gibt noch eine zweite. Findest du sie?</li>
+            <li><strong>Drück auf „Ebene bewegen“.</strong> Alles bewegt sich. Und die beiden Geraden?</li>
+            <li><strong>Probier die anderen vier Bewegungen aus.</strong> Wie viele Geraden gibt es jeweils?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The first move leaves two lines through 0 in their place. On one of them, every arrow becomes twice as long, and on the other one, half as long. All
+            other arrows swing round.
+        </p>
+        <p>
+            With the mirror, there is a catch. An arrow to the right points to the left afterwards, so it has not really kept its direction. It still counts,
+            because it has stayed on its line. It is only turned around, and that makes its factor&nbsp;−1. So what you count are lines, and not arrows.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die erste Bewegung lässt zwei Geraden durch 0 an ihrem Platz. Auf der einen wird jeder Pfeil doppelt so lang, auf der anderen halb so lang. Alle anderen
+            Pfeile schwenken herum.
+        </p>
+        <p>
+            Beim Spiegeln gibt es einen Haken. Ein Pfeil nach rechts zeigt danach nach links, seine Richtung hat er also genau genommen nicht behalten. Er zählt
+            trotzdem, denn er ist auf seiner Geraden geblieben. Er ist nur umgedreht, deshalb ist sein Faktor&nbsp;−1. Gezählt werden also Geraden und nicht Pfeile.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("A name for them", "Ein Name dafür")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            An arrow that stays on its line is called an <dfn id="eigenvector">eigenvector</dfn> of the matrix, and its factor is called the
+            <dfn id="eigenvalue">eigenvalue</dfn>. Half of each word is German: “eigen” means “own”. So these arrows are the matrix’s own.
+        </p>
+        <p>
+            The arrow without a length lies on every line, whatever the matrix does. So it tells you nothing, and it does not count.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ein Pfeil, der auf seiner Geraden bleibt, heißt <dfn id="eigenvector">Eigenvektor</dfn> der Matrix, und sein Faktor heißt
+            <dfn id="eigenvalue">Eigenwert</dfn>. Das Wort ist wörtlich gemeint: Diese Pfeile sind der Matrix eigen, sie gehören zu ihr.
+        </p>
+        <p>
+            Der Pfeil ohne Länge liegt auf jeder Geraden, egal was die Matrix macht. Er verrät dir also nichts und zählt nicht.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("None, one, two or every one", "Keine, eine, zwei oder jede")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            A quarter turn swings every arrow round by the same angle, so it leaves no line in its place. Of all lines through 0, slanting leaves only the level one
+            in its place, and making everything twice as large leaves every one.
+        </p>
+        <p>
+            That sounds like “none, one or endlessly many” in <ChapterLink Lang="Lang" Slug="mixing" /> and <ChapterLink Lang="Lang" Slug="equations" />, but it is
+            a different question. There, you counted the mixes that lead to a goal. Here, you count lines that keep their place. The quarter turn shows the
+            difference: every goal is reached by exactly one mix of its columns, and yet it has no such line.
+        </p>
+        <p>
+            And why are there never exactly three? An arrow on the third line would be a mix of two parts, one on each of the other lines. It only stays on its line
+            if both parts get the same factor. But then every mix of the two gets this factor as well, and that is every arrow there is.
+        </p>
+    </En>
+    <De>
+        <p>
+            Eine Vierteldrehung schwenkt jeden Pfeil um denselben Winkel herum, also lässt sie keine Gerade an ihrem Platz. Ziehst du die Ebene schräg, bleibt von
+            allen Geraden durch 0 nur die waagerechte, und machst du alles doppelt so groß, bleibt jede.
+        </p>
+        <p>
+            Das klingt wie „keine, eine oder unendlich viele“ in <ChapterLink Lang="Lang" Slug="mixing" /> und <ChapterLink Lang="Lang" Slug="equations" />, ist
+            aber eine andere Frage. Dort hast du die Mischungen gezählt, die zu einem Ziel führen. Hier zählst du Geraden, die ihren Platz behalten. An der
+            Vierteldrehung siehst du den Unterschied: Zu jedem Ziel führt genau eine Mischung ihrer Spalten, und trotzdem hat sie keine solche Gerade.
+        </p>
+        <p>
+            Und warum sind es nie genau drei? Ein Pfeil auf der dritten Geraden wäre eine Mischung aus zwei Teilen, einem auf jeder der beiden anderen. Er bleibt
+            nur dann auf seiner Geraden, wenn beide Teile denselben Faktor bekommen. Dann bekommt ihn aber jede Mischung aus den beiden, und das ist jeder Pfeil,
+            den es gibt.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Again and again", "Immer wieder")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            The matrix <TwoColumns Lang="Lang" First="new(1, 0.5)" Second="new(0.5, 1)" /> leaves two lines in their place, with the factors 1.5 and ½. What becomes
+            of an arrow beside these lines if the same move comes again and again?
+        </p>
+    </En>
+    <De>
+        <p>
+            Die Matrix <TwoColumns Lang="Lang" First="new(1, 0.5)" Second="new(0.5, 1)" /> lässt zwei Geraden an ihrem Platz, mit den Faktoren 1,5 und ½. Was wird
+            aus einem Pfeil neben diesen Geraden, wenn dieselbe Bewegung immer wieder kommt?
+        </p>
+    </De>
+</L>
 <Demo Lang="Lang"><AgainDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “Once more” as often as you can.</strong> Which line does the arrow end up beside?</li>
+            <li><strong>Switch on “Show the two parts” and begin again.</strong> What happens to each part?</li>
+            <li><strong>Drag <var>v</var> to other places.</strong> Which arrows never get to the line with the factor 1.5?</li>
+        </En>
+        <De>
+            <li><strong>Drück so oft auf „Noch einmal“, wie es geht.</strong> Neben welcher Geraden landet der Pfeil?</li>
+            <li><strong>Schalte „Zeig die zwei Teile“ ein und fang von vorn an.</strong> Was passiert mit jedem der beiden Teile?</li>
+            <li><strong>Zieh <var>v</var> an andere Orte.</strong> Welche Pfeile kommen nie zu der Geraden mit dem Faktor 1,5?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The two parts are the reason. Nearly every arrow is a mix of both, with a part along each line. Each move makes the part along the line with the factor
+            1.5 longer and the other one shorter. After six moves, the first is more than 11 times as long as at the beginning, and only a 64th of the second is
+            left. So the arrow points almost along the line with the larger factor.
+        </p>
+        <p>
+            Only arrows on the other line never get there. They have no part that could grow, so they stay on their line and shrink.
+        </p>
+    </En>
+    <De>
+        <p>
+            Der Grund sind die zwei Teile. Fast jeder Pfeil ist eine Mischung aus beiden, mit einem Teil entlang jeder Geraden. Mit jeder Bewegung wird der Teil
+            entlang der Geraden mit dem Faktor 1,5 länger und der andere kürzer. Nach sechs Bewegungen ist der erste mehr als <span class="keep">11-mal</span> so
+            lang wie am Anfang, und vom zweiten ist nur noch ein Vierundsechzigstel da. Also zeigt der Pfeil fast genau entlang der Geraden mit dem größeren Faktor.
+        </p>
+        <p>
+            Nur Pfeile auf der anderen Geraden kommen nie dorthin. Sie haben keinen Teil, der wachsen könnte. Also bleiben sie auf ihrer Geraden und schrumpfen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Rabbits", "Kaninchen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In 1202, Leonardo of Pisa, known today as Fibonacci, asked in his book “Liber abaci”: how many pairs of rabbits come from a single pair in one year? By
+            his rules, a young pair needs one month to grow up. From then on, it has a new pair every month, and none of them dies. That is a model, and not real
+            life.
+        </p>
+        <p>
+            This is a matrix, too. The first number counts the adult pairs and the second one the young pairs. After a month, one adult pair is still there and has
+            a young one: <Column Lang="Lang" X="1" Y="1" />. One young pair has grown up: <Column Lang="Lang" X="1" Y="0" />. These are the two columns:
+            <TwoColumns Lang="Lang" First="new(1, 1)" Second="new(1, 0)" />.
+        </p>
+    </En>
+    <De>
+        <p>
+            Im Jahr 1202 fragte Leonardo von Pisa, den wir heute Fibonacci nennen, in seinem Buch „Liber abaci“: Wie viele Kaninchenpaare werden in einem Jahr aus
+            einem einzigen Paar? Nach seinen Regeln braucht ein junges Paar einen Monat, bis es erwachsen ist. Von da an bekommt es jeden Monat ein neues Paar, und
+            keines stirbt. Das ist ein Modell und nicht das wirkliche Leben.
+        </p>
+        <p>
+            Auch das ist eine Matrix. Die erste Zahl zählt die erwachsenen Paare, die zweite die jungen. Nach einem Monat ist ein erwachsenes Paar noch da und hat
+            ein junges bekommen: <Column Lang="Lang" X="1" Y="1" />. Ein junges Paar ist erwachsen geworden: <Column Lang="Lang" X="1" Y="0" />. Das sind die beiden
+            Spalten: <TwoColumns Lang="Lang" First="new(1, 1)" Second="new(1, 0)" />.
+        </p>
+    </De>
+</L>
 <Demo Lang="Lang"><RabbitsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Press “One month later” until a year has passed.</strong> Watch the direction of the arrow and the last column of the table. The dash is there because you cannot divide by 0.</li>
+            <li><strong>Begin with other rabbits.</strong> What is different in the end, and what is not?</li>
+            <li><strong>Begin with one adult pair and no young one, as Fibonacci did.</strong> How many pairs are there after twelve months?</li>
+        </En>
+        <De>
+            <li><strong>Drück auf „Einen Monat später“, bis ein Jahr vorbei ist.</strong> Achte auf die Richtung des Pfeils und auf die letzte Spalte der Tabelle. Der Strich steht da, weil man nicht durch 0 teilen kann.</li>
+            <li><strong>Fang mit anderen Kaninchen an.</strong> Was ist am Ende anders, und was nicht?</li>
+            <li><strong>Fang wie Fibonacci mit einem erwachsenen und keinem jungen Paar an.</strong> Wie viele Paare sind es nach zwölf Monaten?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            Fibonacci’s answer is 377 pairs: 233 adult ones and 144 young ones. The numbers keep growing, but the direction settles, whichever rabbits you begin
+            with. In the end, there are about 1.618 adult pairs for each young one, and every month there are about 1.618 times as many pairs. So the arrow has
+            nearly become an eigenvector, with the eigenvalue 1.618… This number is called the <dfn id="golden-ratio">golden ratio</dfn>.
+        </p>
+        <p>
+            The matrix has a second eigenvalue, about −0.618. Because it is less than&nbsp;0, the part along the second line turns around every month, and the arrow
+            jumps from one side to the other. And because this part gets shorter each time, the jumps become smaller and smaller.
+        </p>
+    </En>
+    <De>
+        <p>
+            Fibonaccis Antwort lautet 377 Paare: 233 erwachsene und 144 junge. Die Zahlen wachsen immer weiter, aber die Richtung pendelt sich ein, egal mit welchen
+            Kaninchen du anfängst. Am Ende kommen auf jedes junge Paar etwa 1,618 erwachsene, und jeden Monat sind es etwa <span class="keep">1,618-mal</span> so
+            viele Paare. Der Pfeil ist also fast zu einem Eigenvektor geworden, mit dem Eigenwert 1,618… Diese Zahl heißt <dfn id="golden-ratio">Goldener
+            Schnitt</dfn>.
+        </p>
+        <p>
+            Die Matrix hat noch einen zweiten Eigenwert, etwa −0,618. Weil er unter&nbsp;0 liegt, dreht sich der Teil entlang der zweiten Geraden jeden Monat um,
+            und der Pfeil springt von einer Seite auf die andere. Und weil dieser Teil jedes Mal kürzer wird, werden auch die Sprünge immer kleiner.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What it is good for", "Wozu das gut ist")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            When Google was new, it gave every web page a number that said how important it was: a page was important if many pages linked to it, or a few important
+            ones. That seems to go round in circles. But its inventors wrote in 1998 that these numbers are an eigenvector of a huge matrix made from all the links,
+            and that a computer finds them by repeating the same step. This number was one of several things that decided which page came first.
+        </p>
+        <p>
+            You are going to meet eigenvectors again in <ChapterLink Lang="Lang" Slug="layers" />, where you take a picture apart into layers.
+        </p>
+    </En>
+    <De>
+        <p>
+            Als Google neu war, gab es jeder Webseite eine Zahl dafür, wie wichtig sie ist: Wichtig war eine Seite, wenn viele Seiten auf sie verwiesen oder ein
+            paar wichtige. Das scheint sich im Kreis zu drehen. Aber die Erfinder schrieben 1998, dass diese Zahlen ein Eigenvektor einer riesigen Matrix aus allen
+            Links sind und dass ein Computer sie findet, indem er immer wieder denselben Schritt macht. Diese Zahl war eines von mehreren Dingen, die bestimmten,
+            welche Seite ganz oben stand.
+        </p>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="layers" /> begegnen dir Eigenvektoren wieder. Dort zerlegst du ein Bild in Schichten.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Which lines through 0 keep their place with the matrix <span class="keep"><TwoColumns Lang="Lang" First="new(3, 0)" Second="new(0, 2)" />?</span></En>
+                <De>Welche Geraden durch 0 behalten mit der Matrix <TwoColumns Lang="Lang" First="new(3, 0)" Second="new(0, 2)" /> ihren Platz?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        The level one and the upright one. An arrow to the right becomes 3 times as long, and an arrow up twice as long. Every other arrow has a
+                        part along both, and these parts get different factors, so it swings round.
+                    </En>
+                    <De>
+                        Die waagerechte und die senkrechte. Ein Pfeil nach rechts wird <span class="keep">3-mal</span> so lang, ein Pfeil nach oben doppelt so lang.
+                        Jeder andere Pfeil hat entlang jeder der beiden Geraden einen Teil, und weil diese Teile verschiedene Faktoren bekommen, schwenkt er herum.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>What does the matrix <TwoColumns Lang="Lang" First="new(2, 1)" Second="new(1, 2)" /> turn the arrows <Column Lang="Lang" X="1" Y="1" /> and <Column Lang="Lang" X="1" Y="-1" /> into?</En>
+                <De>Was macht die Matrix <TwoColumns Lang="Lang" First="new(2, 1)" Second="new(1, 2)" /> aus den Pfeilen <Column Lang="Lang" X="1" Y="1" /> und <span class="keep"><Column Lang="Lang" X="1" Y="-1" />?</span></De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        <Column Lang="Lang" X="1" Y="1" /> becomes <span class="keep"><Column Lang="Lang" X="3" Y="3" />,</span> so it is three times as long: an
+                        eigenvector with the eigenvalue&nbsp;3. <Column Lang="Lang" X="1" Y="-1" /> stays as it is. That is an eigenvector, too, with the
+                        eigenvalue&nbsp;1.
+                    </En>
+                    <De>
+                        Aus <Column Lang="Lang" X="1" Y="1" /> wird <span class="keep"><Column Lang="Lang" X="3" Y="3" />,</span> also ist er dreimal so lang: ein
+                        Eigenvektor mit dem Eigenwert&nbsp;3. <Column Lang="Lang" X="1" Y="-1" /> bleibt, wie er ist. Auch das ist ein Eigenvektor, mit dem
+                        Eigenwert&nbsp;1.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>A quarter turn leaves no line in its place. And a half turn?</En>
+                <De>Eine Vierteldrehung lässt keine Gerade an ihrem Platz. Und eine halbe Drehung?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Every line through 0. After half a turn, each arrow points exactly the other way, so it is still on its line. The factor is −1 for all of
+                        them.
+                    </En>
+                    <De>
+                        Jede Gerade durch 0. Nach einer halben Drehung zeigt jeder Pfeil genau in die Gegenrichtung, liegt also immer noch auf seiner Geraden. Der
+                        Faktor ist für alle −1.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                An arrow <var>v</var> with a length is an eigenvector of <var>A</var> if there is a number <var>λ</var> (the Greek letter lambda) with
+            </En>
+            <De>
+                Ein Pfeil <var>v</var>, der eine Länge hat, ist ein Eigenvektor von <var>A</var>, wenn es eine Zahl <var>λ</var> (den griechischen Buchstaben
+                Lambda) gibt mit
+            </De>
+        </L>
+    </p>
+    <math display="block"><mi>A</mi><mo>·</mo><mi>v</mi><mo>=</mo><mi>λ</mi><mo>·</mo><mi>v</mi></math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                If you take away <var>λ</var> at the top left and at the bottom right, the matrix that is left brings <var>v</var> to&nbsp;0. A move that brings
+                such an arrow to 0 makes the plane flat, so the determinant of this matrix is&nbsp;0. For the first move of the hunt:
+            </En>
+            <De>
+                Ziehst du links oben und rechts unten <var>λ</var> ab, bringt die Matrix, die übrig bleibt, <var>v</var> auf&nbsp;0. Eine Bewegung, die so einen
+                Pfeil auf 0 bringt, macht die Ebene flach. Also ist die Determinante dieser Matrix&nbsp;0. Für die erste Bewegung aus dem Experiment:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>(</mo><mn>@Write.Number(Lang, 1.5)</mn><mo>−</mo><mi>λ</mi><mo>)</mo></mrow><mo>·</mo><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo>)</mo></mrow><mo>−</mo><mn>@Write.Number(Lang, 0.5)</mn><mo>·</mo><mn>1</mn><mo>=</mo><mn>0</mn>
+    </math>
+    <math display="block">
+        <msup><mi>λ</mi><mn>2</mn></msup><mo>−</mo><mn>@Write.Number(Lang, 2.5)</mn><mo>·</mo><mi>λ</mi><mo>+</mo><mn>1</mn><mo>=</mo><mn>0</mn>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The solutions are 2 and ½, as you have found out. Multiplied, they give the determinant&nbsp;1, and added, 2.5: the sum of the numbers at the top
+                left and at the bottom right. In general, with the columns <var>a</var> and <var>b</var>:
+            </En>
+            <De>
+                Die Lösungen sind 2 und ½, wie du schon herausgefunden hast. Miteinander malgenommen ergeben sie die Determinante&nbsp;1 und zusammengezählt 2,5,
+                die Summe der Zahlen links oben und rechts unten. Allgemein gilt mit den Spalten <var>a</var> und <var>b</var>:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <msup><mi>λ</mi><mn>2</mn></msup><mo>−</mo><mrow><mo>(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mn>2</mn></msub><mo>)</mo></mrow><mo>·</mo><mi>λ</mi><mo>+</mo><mi>det</mi><mspace width="0.2em" /><mi>A</mi><mo>=</mo><mn>0</mn>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Such an equation has two solutions, one or none. For the rabbits, it is
+                <span class="keep"><math><msup><mi>λ</mi><mn>2</mn></msup><mo>−</mo><mi>λ</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>0</mn></math>,</span> with the
+                solutions
+            </En>
+            <De>
+                So eine Gleichung hat zwei Lösungen, eine oder keine. Für die Kaninchen lautet sie
+                <span class="keep"><math><msup><mi>λ</mi><mn>2</mn></msup><mo>−</mo><mi>λ</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>0</mn></math></span> und hat die
+                Lösungen
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mfrac><mrow><mn>1</mn><mo>+</mo><msqrt><mn>5</mn></msqrt></mrow><mn>2</mn></mfrac><mo>≈</mo><mn>@Write.Number(Lang, 1.618, 3)</mn>
+    </math>
+    <math display="block">
+        <mfrac><mrow><mn>1</mn><mo>−</mo><msqrt><mn>5</mn></msqrt></mrow><mn>2</mn></mfrac><mo>≈</mo><mn>@Write.Number(Lang, -0.618, 3)</mn>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The matrix <TwoColumns Lang="Lang" First="new(1.5, 0.5)" Second="new(-0.5, 1)" /> from <ChapterLink Lang="Lang" Slug="moving" /> has none: under the
+                square root, you would get <span class="keep">2.5 · 2.5 − 4 · 1.75 = −0.75.</span> And if a matrix makes the plane flat, one of its eigenvalues
+                is&nbsp;0. It belongs to the arrows that end up at&nbsp;0.
+            </En>
+            <De>
+                Die Matrix <TwoColumns Lang="Lang" First="new(1.5, 0.5)" Second="new(-0.5, 1)" /> aus <ChapterLink Lang="Lang" Slug="moving" /> hat keine: Unter der
+                Wurzel käme <span class="keep">2,5 · 2,5 − 4 · 1,75 = −0,75</span> heraus. Und macht eine Matrix die Ebene flach, ist einer ihrer Eigenwerte&nbsp;0.
+                Er gehört zu den Pfeilen, die auf 0 landen.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>An arrow that a matrix leaves on its line is an eigenvector, and what it is multiplied by is the eigenvalue. If that is less than 0, the arrow turns around.</li>
+            <li>Of all lines through 0, a matrix leaves none, one, two or every one in its place, and never exactly three.</li>
+            <li>If there are two such lines and the same move comes again and again, nearly every arrow ends up pointing almost along the one with the larger factor. The sign does not matter for that.</li>
+            <li>So far, everything has happened on a flat plane. In <ChapterLink Lang="Lang" Slug="space" />, a third arrow leads out of it.</li>
+        </En>
+        <De>
+            <li>Ein Pfeil, den eine Matrix auf seiner Geraden lässt, ist ein Eigenvektor, und womit sie ihn malnimmt, ist der Eigenwert. Liegt er unter 0, dreht sich der Pfeil um.</li>
+            <li>Von allen Geraden durch 0 lässt eine Matrix keine, eine, zwei oder jede an ihrem Platz, aber nie genau drei.</li>
+            <li>Gibt es zwei solche Geraden und kommt dieselbe Bewegung immer wieder, zeigt fast jeder Pfeil am Ende beinahe entlang der mit dem größeren Faktor. Auf das Vorzeichen kommt es dabei nicht an.</li>
+            <li>Bisher hat sich alles auf einer flachen Ebene abgespielt. In <ChapterLink Lang="Lang" Slug="space" /> führt ein dritter Pfeil aus ihr hinaus.</li>
+        </De>
+    </L>
+</ul>
+
 <ChapterPager Lang="Lang" Slug="own-directions" />

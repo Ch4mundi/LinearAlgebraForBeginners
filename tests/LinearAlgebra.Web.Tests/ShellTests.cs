@@ -583,7 +583,7 @@ public class ShellTests
 
     // Columns or rows: whoever exchanges them gets another move, and nothing else on the page would notice.
     [Test]
-    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row", "area", "way-back", "equations")] string slug, [Values] Lang lang)
+    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row", "area", "way-back", "equations", "own-directions")] string slug, [Values] Lang lang)
     {
         string html = await ReadHtml(await Get($"/LinearAlgebra/{Chapters.All.Single(chapter => chapter.Slug == slug).Href(lang)}"));
 
@@ -599,6 +599,14 @@ public class ShellTests
 
         string[] expected = slug == "area" ? ["3 1 | 1 2"] // the first question
         : slug == "equations" ? ["1 −1 | −1 2"] // from the right side back to the two prices
+        : slug == "own-directions" ?
+        [
+            "1 0.5 | 0.5 1", // again and again
+            "1 1 | 1 0", // rabbits: first an adult pair, then a young one
+            "3 0 | 0 2", // the first two questions
+            "2 1 | 1 2",
+            "1.5 0.5 | −0.5 1", // goal 5 of chapter 4, which has no such line
+        ]
         : slug == "way-back" ?
         [
             "0.5 −0.25 | 0.5 0.75", // read off in the experiment

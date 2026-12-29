@@ -290,8 +290,14 @@ async function whereFrom(page) {
     await page.expect('a key during the movement: it stops at once', demo.isAtRest(), true);
     await expectMoved('a key during the movement', [3, 1], [2, 0]);
     await demo.press(back);
+    await demo.standStill(ring);
+    await demo.press(move);
+    await demo.drag(ring, [1, 1]);
+    await page.expect('dragged during the movement: it stops at once', demo.isAtRest(), true);
+    await expectMoved('dragged during the movement', [1, 1], [1, 0.5]);
+    await demo.press(back);
     await demo.choose(flat);
-    await expectFlat('the flat plane during the movement', [3, 1], []);
+    await expectFlat('the flat plane during the movement', [1, 1], []);
 
     // Flat: endlessly many, or none. The message about the way back goes with the next place, and with the other plane.
     await demo.press(back);
@@ -338,17 +344,20 @@ async function whoAsksWhom(page) {
         }));
         return picture.map((line, row) => line.map((colour, column) => isAsking ? answer(row, column) : colour || (answer(row, column) && 'hatched')));
     };
+    /** The first squares that look different from what they should, or none. */
+    const wrongSquares = async wanted => (await demo.squares('.new')).flatMap((line, row) => line.flatMap((look, column) =>
+        look === wanted[row][column] ? [] : [`row ${row + 1}, column ${column + 1}: "${look}" instead of "${wanted[row][column]}"`])).slice(0, 3);
     const count = (picture, isRight) => picture.flat().filter(isRight).length;
     const expectEmpty = async when => {
         await page.expect(`${when}: the new picture is empty at once and stays empty`, demo.isAtRest(), true);
-        await page.expect(`${when}: the new picture`, demo.squares('.new'), empty);
+        await page.expect(`${when}: squares that are not empty`, wrongSquares(empty), []);
         await page.expect(`${when}: the sentence`, demo.sentence(), pick('The new picture is still empty. Press “Draw”.', 'Das neue Bild ist noch leer. Drück auf „Zeichnen“.'));
         for (const [name, isChosen] of [[twice, !isTurn], [turned, isTurn], [send, !isAsking], [ask, isAsking]]) {
             await page.expect(`${when}: "${name}" is chosen`, demo.isChosen(name), isChosen);
         }
     };
     const expectDrawn = async (when, filled, holes, sentence) => {
-        await page.expect(`${when}: the new picture`, () => demo.squares('.new'), expected());
+        await page.expect(`${when}: wrong squares in the new picture`, () => wrongSquares(expected()), []);
         const picture = await demo.squares('.new');
         await page.expect(`${when}: how many squares are filled`, count(picture, look => look.startsWith('#')), filled);
         await page.expect(`${when}: how many holes there are`, count(picture, look => look === 'hatched'), holes);

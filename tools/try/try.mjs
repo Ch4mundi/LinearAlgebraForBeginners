@@ -17,8 +17,8 @@
 // for some seconds. In the narrow window a finger does what the mouse does in the wide one.
 //
 // Without being asked, tryPage also reports: errors in scripts, missing files, requests to other servers, a page that scrolls
-// sideways, an experiment that changes its height, and on a phone a plane (or another picture that is pinned) that does not stay in view
-// while its controls are used, or a plane that keeps a finger from scrolling.
+// sideways, an experiment that changes its height, and on a phone a plane (or another picture) that does not stay in view
+// while its controls are used and its sentence is read, or a plane that keeps a finger from scrolling.
 
 import { sleep, startChrome, stopChrome, watchForErrors } from '../probe/chrome.mjs';
 
@@ -716,19 +716,20 @@ function eyes() {
         planes: () => [...document.querySelectorAll('[data-demo]:has(.plane)')].map(demo => demo.dataset.demo),
         sideways: () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 
-        /** The experiments that have a plane, or something else that is pinned to the upper edge of the window. */
-        pictures: () => [...document.querySelectorAll('[data-demo]:has(.plane, .pinned)')].map(demo => demo.dataset.demo),
+        /** The experiments that have a plane or another picture. */
+        pictures: () => [...document.querySelectorAll('[data-demo]:has(.plane, svg)')].map(demo => demo.dataset.demo),
 
-        /** Goes through all controls as with the Tab key, and looks whether the plane can be seen completely beside each of them. */
+        /** Goes through all controls as with the Tab key, and then to the sentence, and looks whether the plane can be seen completely beside each of them. */
         hiddenPictures: name => {
             const demo = demoOf(name);
-            const canvas = demo.querySelector('.plane canvas') ?? demo.querySelector('.pinned');
-            return [...demo.querySelectorAll('button, input')].flatMap(control => {
+            const canvas = demo.querySelector('.plane canvas')
+                ?? [...demo.querySelectorAll('svg')].reduce((one, other) => other.clientHeight > one.clientHeight ? other : one); // the largest one
+            return [...demo.querySelectorAll('button, input, .reading')].flatMap(control => {
                 control.scrollIntoView({ block: 'nearest' });
                 const [plane, own] = [canvas, control].map(element => element.getBoundingClientRect());
-                const what = clean(control.ariaLabel ?? control.labels?.[0]?.textContent ?? control.textContent);
-                return plane.top < -1 || plane.bottom > innerHeight + 1 ? [`${name}: whoever uses "${what}" does not see the plane completely`]
-                    : own.top < plane.bottom && own.bottom > plane.top && own.left < plane.right && own.right > plane.left ? [`${name}: the plane covers "${what}"`]
+                const what = control.matches('.reading') ? 'the sentence' : `"${clean(control.ariaLabel ?? control.labels?.[0]?.textContent ?? control.textContent)}"`;
+                return plane.top < -1 || plane.bottom > innerHeight + 1 ? [`${name}: whoever uses or reads ${what} does not see the plane completely`]
+                    : own.top < plane.bottom && own.bottom > plane.top && own.left < plane.right && own.right > plane.left ? [`${name}: the plane covers ${what}`]
                     : [];
             });
         },

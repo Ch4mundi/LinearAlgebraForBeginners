@@ -325,7 +325,7 @@ public class WayBackTests
         Assert.That(Done(isTurn, isAsking: true).Holes, Is.Empty);
     }
 
-    // Worked out once more, with 30 digits instead of 16, and without a matrix.
+    // Worked out once more, with 28 digits instead of 16, and without a matrix.
     [Test]
     public void TheTurnSendsEveryPixelToTheRightSquare()
     {

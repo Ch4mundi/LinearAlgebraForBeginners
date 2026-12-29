@@ -104,7 +104,8 @@
         _state = _state.Move();
         if (!_state.IsMoved)
         {
-            _refused = Predict.Missing(Lang);
+            // Whoever has typed "1000" already knows what is wrong with it. "Write a number first" would not be true.
+            _refused = string.IsNullOrEmpty(_refused) ? Predict.Missing(Lang) : _refused;
             return;
         }
 

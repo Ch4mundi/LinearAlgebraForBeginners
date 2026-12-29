@@ -284,7 +284,7 @@ async function sayItBefore(page) {
         await page.expect(`what is said about "${text}"`, demo.text('.refused'), answer);
         await expectAtRest(`"${text}" in the field`);
         await demo.press(move);
-        await page.expect(`"${text}" cannot be tried`, demo.text('.refused'), missing);
+        await page.expect(`"${text}" cannot be tried, and the hint still fits`, demo.text('.refused'), answer || missing);
         await expectAtRest(`"${text}" tried`);
     }
 
@@ -339,4 +339,9 @@ async function sayItBefore(page) {
     await choose(2);
     await say(-3, isRight(-3), '\u22123');
     await choose(1);
+
+    // What was said about an empty field does not belong to the next round.
+    await demo.press(move);
+    await page.expect('round 2 moved without a number', demo.text('.refused'), missing);
+    await choose(0);
 }

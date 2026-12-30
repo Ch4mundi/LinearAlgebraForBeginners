@@ -76,7 +76,7 @@ Plans:
 - [x] 04-01: Chapter 9, Arrows that keep their direction: the hunt, the same move again and again, rabbits and the golden ratio
 - [x] 04-02: The stage for space: arrows and matrices with three numbers, three.js bundle and stage from the Fourier project, a cube to tip over by quarter turns
 - [x] 04-03: Chapter 10, Into space: 3 x 3 matrices, perspective as dividing by the distance, colours as places in a cube
-- [ ] 04-04: Chapter 11, The best line: squares that shrink, the shadow on a sheet in space (chapters 3, 8 and 10)
+- [x] 04-04: Chapter 11, The best line: squares that shrink, the shadow on a sheet in space (chapters 3, 8 and 10)
 - [ ] 04-05: Layers (SVD) in the library, exact for small matrices and fast enough for pictures; pictures into C# and back
 - [ ] 04-06: Chapter 12, Pictures made of layers: turn - stretch - turn, patterns of rows and columns, a photo from 1, 5, 20 and 80 layers, and what it is not good for. **Needs a photo that may be published: ask the owner for one of their own before it begins**
 
@@ -120,6 +120,7 @@ Plans:
 | 2026-12-29 | In space, the three numbers are right, up and forward, away from the viewer | The third one then means "how far in front of you" everywhere, and dividing by it makes the perspective picture that the lab needs |
 | 2026-12-29 | The third arrow is white, with its letter | Calculated: no fifth colour can be told apart from the other four by people who confuse red and green, or blue and yellow, as well as `ColourTests` demands |
 | 2026-12-29 | The perspective picture of chapter 10 is calculated by our own rule and not by three.js | Dividing by the distance is what the chapter is about |
+| 2026-12-30 | Chapter 11 says "which few numbers come closest" and not "which few of them" | The layers of chapter 12 are new numbers and not a choice of the old ones |
 
 ## Progress
 
@@ -128,6 +129,6 @@ Plans:
 | 1. Foundation | 5/5 | Complete | 2026-12-28 |
 | 2. Arrows | 3/3 | Complete | 2026-12-28 |
 | 3. Matrices | 5/5 | Complete | 2026-12-29 |
-| 4. Further | 3/6 | In progress | - |
+| 4. Further | 4/6 | In progress | - |
 | 5. Picture Lab | 0/4 | Not started | - |
 | 6. Polish and Ship | 0/4 | Not started | - |

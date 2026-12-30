@@ -1,0 +1,165 @@
+@* "The same search in space": two sliders are a line on the plane and, at the same time, a mix of two arrows in space. The mistakes of the line are the way
+   from the mix to the goal. The rules are in Foot.cs.
+
+   There is one state. Whoever changes it calls Set, and both pictures follow from there. Nothing moves by itself, only the view glides. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="foot" data-ready="@(_isReady ? "true" : "false")" disabled="@(_space is not { IsSupported: true })"
+          aria-label="@Lang.Pick("Experiment: the same search in space", "Experiment: Dieselbe Suche im Raum")">
+    <div class="pictures pinned">
+        <div id="@PlaneId" class="plane"></div>
+        <div id="@SpaceId" class="space"></div>
+    </div>
+    @* Only the two directions that matter here. The "slanted" one of other pictures looks nearly straight down on this sheet, so this one has its own. *@
+    <div class="presets views" role="group" aria-label="@Lang.Pick("Where you look from", "Von wo du schaust")">
+        <button type="button" class="quiet" @onclick="() => _space?.LookFrom(Foot.Slanted)">@Lang.Pick("Slanted", "Schräg")</button>
+        <button type="button" class="quiet" @onclick="() => _space?.LookFrom(Foot.AlongSheet)">@Lang.Pick("Along the sheet", "Entlang der Ebene")</button>
+    </div>
+    <div class="controls">
+        <div class="knobs" style="--row-height: 1.75rem">
+            <ColumnBox3D Lang="Lang" Word="a" Colour="Colour.First" Value="Foot.A" />
+            <Slider Lang="Lang" Label="@Lang.Pick("m: growth per week", "m: Wachstum pro Woche")" Colour="Colour.First" Min="0" Max="Foot.LargestM" Step="Foot.Step"
+                    Text="@Write.Number(Lang, _foot.M)" Value="_foot.M" ValueChanged="m => Set(_foot with { M = m })" />
+            <ColumnBox3D Lang="Lang" Word="b" Colour="Colour.Second" Value="Foot.B" />
+            <Slider Lang="Lang" Label="@Lang.Pick("n: height at the beginning", "n: Höhe am Anfang")" Colour="Colour.Second" Min="0" Max="Foot.LargestN" Step="Foot.Step"
+                    Text="@Write.Number(Lang, _foot.N)" Value="_foot.N" ValueChanged="n => Set(_foot with { N = n })" />
+        </div>
+        <div class="equation">
+            <ColumnBox3D Lang="Lang" Word="@Goal" Colour="Colour.Chalk" Value="Foot.Goal" />
+            <span aria-hidden="true">−</span>
+            <ColumnBox3D Lang="Lang" Word="@Mix" Colour="Colour.Result" Value="_foot.End" />
+            <span aria-hidden="true">=</span>
+            <ColumnBox3D Lang="Lang" Word="@Mistakes" Colour="Colour.Result" Value="_foot.Way" />
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 3; --lines-middle: 4; --lines-narrow: 8">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (_space is { IsSupported: false })
+            {
+                <NoSpace Lang="Lang" />
+            }
+            else
+            {
+                @foreach (string sentence in _foot.Sentences(Lang))
+                {
+                    <span class="line">@sentence @(" ")</span>
+                }
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "foot-plane";
+    private const string SpaceId = "foot-space";
+
+    private Foot _foot = Foot.Beginning;
+    private Plane? _plane;
+    private Space? _space;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private string Goal => Lang.Pick("goal", "Ziel");
+    private string Mix => Lang.Pick("mix", "Mischung");
+    private string Mistakes => Lang.Pick("mistakes", "Fehler");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Foot.Area, Lang.Pick(
+            "A grid with three points: how tall the plant was after 0, 1 and 2 weeks. The two sliders lay a line, and on the way from each point straight up or down to the line stands a square.",
+            "Ein Gitter mit drei Punkten: wie groß die Pflanze nach 0, 1 und 2 Wochen war. Die beiden Regler legen eine Gerade, und auf dem Weg von jedem Punkt senkrecht nach oben oder unten zur Geraden steht ein Quadrat."),
+            LinesApart: 1));
+        _space = await Space.CreateAsync(Navigation, SpaceId, new SpaceOptions(Lang, Room.Box(Vector3D.Zero, Foot.Farthest), _foot.Description(Lang), Direction: Foot.Slanted));
+        _space.DrawSheet("sheet", Vector3D.Zero, Foot.LargestM * Foot.A, Foot.LargestN * Foot.B, Colour.ChalkSoft);
+        _space.DrawLine("beginning", Vector3D.Zero, new(Foot.Farthest.X, 0, 0), Colour.ChalkSoft, Lang.Pick("beginning", "Anfang"));
+        _space.DrawLine("week 1", Vector3D.Zero, new(0, Foot.Farthest.Y, 0), Colour.ChalkSoft, Lang.Pick("week 1", "Woche 1"));
+        _space.DrawLine("week 2", Vector3D.Zero, new(0, 0, Foot.LongestAxis), Colour.ChalkSoft, Lang.Pick("week 2", "Woche 2"));
+        _space.DrawDot("goal", Foot.Goal, Colour.Chalk, Goal);
+        Set(_foot);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _plane?.Dispose();
+        _space?.Dispose();
+    }
+
+    private void Set(Foot foot)
+    {
+        _foot = foot;
+        DrawPlane();
+        DrawSpace();
+    }
+
+    private void DrawPlane()
+    {
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // What is replaced keeps its layer, and a mistake of 0 has no square. So everything goes first.
+        foreach (Mistake mistake in _foot.Mistakes)
+        {
+            _plane.Remove($"square {mistake.X}");
+            _plane.Remove($"point {mistake.X}");
+        }
+
+        _plane.Remove("line");
+        foreach (Mistake mistake in _foot.Mistakes.Where(mistake => mistake.Size != 0))
+        {
+            _plane.DrawShape($"square {mistake.X}", mistake.Corners, Colour.Result);
+        }
+
+        _plane.DrawLine("line", new(0, _foot.N), new(1, _foot.M), Colour.Result);
+        foreach (Mistake mistake in _foot.Mistakes)
+        {
+            _plane.DrawLabel($"point {mistake.X}", new(mistake.X, mistake.Height), "", Colour.Chalk);
+        }
+    }
+
+    private void DrawSpace()
+    {
+        if (_space is null)
+        {
+            return;
+        }
+
+        DrawPart("a", Vector3D.Zero, _foot.OfA, Colour.First, _foot.M);
+        DrawPart("b", _foot.OfA, _foot.End, Colour.Second, _foot.N);
+        _space.DrawLine("way", _foot.End, Foot.Goal, Colour.Result);
+        _space.DrawDot("mix", _foot.End, Colour.Result);
+        if (_foot.IsFoot)
+        {
+            _space.DrawRightAngle("right angle", _foot.End, _foot.Way, Foot.B, Colour.Chalk);
+        }
+        else
+        {
+            _space.Remove("right angle");
+        }
+
+        _space.Describe(_foot.Description(Lang));
+    }
+
+    private void DrawPart(string name, Vector3D from, Vector3D to, Colour colour, double amount)
+    {
+        if (amount == 0)
+        {
+            _space?.Remove(name);
+        }
+        else
+        {
+            _space?.DrawArrow(name, from, to, colour, $"{Write.Number(Lang, amount)} · {name}");
+        }
+    }
+}

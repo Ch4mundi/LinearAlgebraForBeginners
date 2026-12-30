@@ -17,7 +17,7 @@
 .column {
     position: relative;
     display: grid;
-    grid-template-rows: 1fr repeat(var(--rows, 2), var(--row-height, 2.75rem)); /* the words of both columns end at the same line, also if one needs two */
+    grid-template: 1fr repeat(var(--rows, 2), var(--row-height, 2.75rem)) / minmax(0, 1fr); /* the words of both columns end at the same line, also if one needs two */
     gap: var(--space-xs);
     align-items: center;
     color: var(--number);
@@ -26,6 +26,7 @@
 
 .word {
     align-self: end;
+    justify-self: center; /* a long word stands out equally on both sides, and the numbers stay in the middle */
     font-size: 1rem;
 }
 
@@ -83,4 +84,9 @@
     right: 0;
     border-left: 0;
     border-radius: 0 var(--bracket) var(--bracket) 0 / 50%;
+}
+
+/* "−0.5" never becomes two lines. */
+.number {
+    white-space: nowrap;
 }

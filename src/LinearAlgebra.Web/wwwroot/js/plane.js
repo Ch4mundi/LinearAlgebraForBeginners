@@ -145,6 +145,11 @@ export function fixHandle(id, name, isFixed) {
     planes.get(id)?.fixHandle(name, isFixed);
 }
 
+/** Whether it is there at all. A hidden one takes no room, and neither the Tab key nor a finger reaches it. */
+export function showHandle(id, name, isShown) {
+    planes.get(id)?.showHandle(name, isShown);
+}
+
 /** The part that can be seen now: xMin, yMin, xMax, yMax. */
 export function visible(id) {
     return planes.get(id)?.visible() ?? [];
@@ -280,6 +285,14 @@ class Plane {
         }
     }
 
+    showHandle(name, isShown) {
+        const handle = this.#handles.get(name);
+        if (handle) {
+            handle.element.hidden = !isShown;
+            this.#request(); // names keep away from the rings that are there
+        }
+    }
+
     visible() {
         const { width, height, scale, left, top } = this.#layout();
         const { xMin, yMin, xMax, yMax } = this.#options;
@@ -391,12 +404,16 @@ class Plane {
     /** After the window has become smaller, a handle could be outside, where nobody can reach it. */
     #bringHandlesBack() {
         const [xMin, yMin, xMax, yMax] = this.visible();
-        for (const handle of this.#handles.values()) {
+        for (const handle of this.#shownHandles()) {
             const [x, y] = handle.at;
             if (x < xMin || x > xMax || y < yMin || y > yMax) {
                 handle.wanted ??= [x, y]; // C# knows the edge
             }
         }
+    }
+
+    #shownHandles() {
+        return [...this.#handles.values()].filter(({ element }) => !element.hidden);
     }
 
     #request() {
@@ -791,7 +808,7 @@ class Plane {
         } else {
             point = place(at);
             [right, down] = hasDot ? [0.7, -0.7] : [0, 0];
-            const hasRing = [...this.#handles.values()].some(handle => handle.at[0] === at[0] && handle.at[1] === at[1]);
+            const hasRing = this.#shownHandles().some(handle => handle.at[0] === at[0] && handle.at[1] === at[1]);
             distance = hasRing ? NAME_DISTANCE : DOT_NAME_DISTANCE;
         }
 
@@ -847,7 +864,7 @@ class Plane {
         const items = [...this.#items.values()];
         const arrows = items.filter(({ kind }) => kind === 'arrow').map(({ from, to }) => [place(from), place(to)]);
         const lines = items.filter(({ kind }) => kind === 'line').map(({ at: [x, y], direction: [right, up] }) => [-1, 1].map(end => place([x + end * 100 * right, y + end * 100 * up])));
-        const rings = [...this.#handles.values()].map(({ at }) => place(at));
+        const rings = this.#shownHandles().map(({ at }) => place(at));
         const distance = ([x, y], [toRight, down]) => Math.hypot(Math.max(0, Math.abs(toRight - x) - halfWidth), Math.max(0, Math.abs(down - y) - halfHeight));
         const withRoom = ways => all.filter(middle => rings.every(ring => distance(middle, ring) >= RING_RADIUS + CLEAR) && ways.every(way => {
             // The part of the way that is close enough to touch the name, in steps of two pixels.

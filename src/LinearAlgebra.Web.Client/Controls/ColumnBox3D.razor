@@ -1,0 +1,21 @@
+@* One arrow in space as a column in large round brackets, only to read:
+   <ColumnBox3D Lang="Lang" Word="a" Colour="Colour.First" Value="new(0, 1, 2)" /> *@
+
+<div>
+    <Columns Lang="Lang" Label="@Word" CanChange="false" All="[Columns.Entry.InSpace(Word, Colour, Value)]" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What stands above it, for example "a" or "goal".</summary>
+    [Parameter, EditorRequired]
+    public string Word { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public Colour Colour { get; set; }
+
+    [Parameter, EditorRequired]
+    public Vector3D Value { get; set; }
+}

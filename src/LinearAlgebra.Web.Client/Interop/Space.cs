@@ -13,11 +13,14 @@ namespace LinearAlgebra.Web.Client.Interop;
 /// What there is to see, for people who cannot see it. If something changes, <see cref="Space.Describe"/> it again.
 /// </param>
 /// <param name="From">From where it is seen at first.</param>
+/// <param name="Direction">
+/// Any other direction from which it is seen at first, as for <see cref="Space.LookFrom(Vector3D)"/>. For a picture in which none of the views shows what matters.
+/// </param>
 /// <param name="Pane">
 /// For a picture with perspective: the part of a window pane that can be seen in every window. The eye is at 0 and looks forward, and the pane
 /// is 1 away. So the place (1, 1, 2) is seen at (0.5, 0.5). Such a picture cannot be turned, and the room does not matter.
 /// </param>
-public sealed record SpaceOptions(Lang Lang, Room Room, string Description, View From = View.Slanted, Area? Pane = null);
+public sealed record SpaceOptions(Lang Lang, Room Room, string Description, View From = View.Slanted, Area? Pane = null, Vector3D? Direction = null);
 
 /// <summary>A part of space that can be seen from every direction.</summary>
 /// <param name="Middle">What the picture turns around.</param>
@@ -86,8 +89,8 @@ public sealed partial class Space : SpacePicture, IDisposable
     public static async Task<Space> CreateAsync(NavigationManager navigation, string id, SpaceOptions options)
     {
         await JsModules.LoadAsync(navigation, "space");
-        (Lang lang, Room room, string description, View view, Area? pane) = options;
-        Vector3D from = DirectionOf(view);
+        (Lang lang, Room room, string description, View view, Area? pane, Vector3D? direction) = options;
+        Vector3D from = direction ?? DirectionOf(view);
         bool isSupported = Create(id, lang.Pick("3D picture", "3D-Bild"), description, NoWebGl(lang),
             [room.Middle.X, room.Middle.Y, room.Middle.Z, room.Half.X, room.Half.Y, room.Half.Z, room.Radius],
             pane is { } area ? [area.XMin, area.YMin, area.XMax, area.YMax] : [],

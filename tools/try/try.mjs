@@ -170,11 +170,11 @@ class Page {
                 }
             }
             for (const name of await this.ask('planes')) {
-                await this.#scrollBesideTheRings(name);
+                await this.#scrollBesideTheRings(name, 'plane');
             }
             for (const name of await this.ask('spaces')) {
                 const before = await this.ask('direction', name);
-                await this.#scrollBesideTheRings(name);
+                await this.#scrollBesideTheRings(name, 'space');
                 await this.expect(`${name}: from where the picture is seen after a finger has scrolled over it`, await this.ask('direction', name), before);
             }
         }
@@ -274,8 +274,8 @@ class Page {
     }
 
     /** A finger that touches the plane, but no ring, wants to go on reading. */
-    async #scrollBesideTheRings(name) {
-        const { from, to, before } = await this.ask('besideTheRings', name);
+    async #scrollBesideTheRings(name, picture) {
+        const { from, to, before } = await this.ask('besideTheRings', name, picture);
         await this.touch('touchStart', from);
         for (let i = 1; i <= 10; i++) {
             await this.touch('touchMove', between(from, to, i / 10));
@@ -287,7 +287,7 @@ class Page {
         await this.touch('touchEnd');
         const hasScrolled = place => Math.abs(place - before) > 20;
         if (!hasScrolled(await this.wait(() => this.ask('scrolled'), hasScrolled))) {
-            this.report(`${name}: a finger on the picture, beside its rings, does not scroll the page`);
+            this.report(`${name}: a finger on the ${picture}, beside its rings, does not scroll the page`);
         }
         await this.ask('stand');
     }
@@ -554,6 +554,24 @@ class Experiment {
     /** How many pixels look different now. Tiny differences do not count: the browser may change its way of drawing lines at any time. */
     changedPixels() {
         return this.#ask('changedPixels');
+    }
+
+    /** How large the part of the plane is that looks different now, in squares of the grid. Here, a paler shade counts as well. */
+    changedArea() {
+        return this.#ask('changedArea');
+    }
+
+    /**
+     * All that is drawn on the board now: { lines: [{ corners, colour }], shapes: [{ corners, colour }], dots: [{ place, colour }], rings: [{ name, place }] }. A line
+     * has two corners, its ends. That it can be seen is what hasLine and hasShape say.
+     */
+    drawing() {
+        return this.#ask('drawing');
+    }
+
+    /** Presses a button or makes a choice ("button" or "choice"), and returns the drawing of every frame until nothing moves any more. The first one is that before it. */
+    courseOfDrawing(kind, name) {
+        return this.#ask('courseOfDrawing', kind, name);
     }
 
     /** Makes a choice, and says where the dot of this colour is in every frame until it stands still. The first place is that before the choice. */
@@ -831,6 +849,7 @@ function eyes() {
     CanvasRenderingContext2D.prototype.clearRect = function (...box) {
         written.set(this.canvas, []);
         rounds.set(this.canvas, []);
+        straight.set(this.canvas, []);
         clearRect.apply(this, box);
     };
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
@@ -841,11 +860,22 @@ function eyes() {
 
     // The same for circles: dots are filled, and rings have only an outline.
     const rounds = new Map(); // canvas -> circles, each with its colour, its middle and its radius
-    const { beginPath, arc, fill, stroke } = CanvasRenderingContext2D.prototype;
+    const straight = new Map(); // canvas -> lines and filled shapes, each with its colour and its corners
+    const { beginPath, moveTo, lineTo, arc, fill, stroke } = CanvasRenderingContext2D.prototype;
     let circle = null; // the path that is drawn at the moment, if it is one
+    let corners = []; // of this path
     CanvasRenderingContext2D.prototype.beginPath = function () {
         circle = null;
+        corners = [];
         beginPath.call(this);
+    };
+    CanvasRenderingContext2D.prototype.moveTo = function (x, y) {
+        corners.push([x, y]);
+        moveTo.call(this, x, y);
+    };
+    CanvasRenderingContext2D.prototype.lineTo = function (x, y) {
+        corners.push([x, y]);
+        lineTo.call(this, x, y);
     };
     CanvasRenderingContext2D.prototype.arc = function (x, y, radius, from, to, ...more) {
         circle = to - from > 6.28 ? { at: [x, y], radius } : null;
@@ -853,10 +883,12 @@ function eyes() {
     };
     CanvasRenderingContext2D.prototype.fill = function (...how) {
         circle && rounds.get(this.canvas)?.push({ ...circle, isFilled: true, colour: this.fillStyle });
+        this.globalAlpha < 1 && corners.length > 2 && straight.get(this.canvas)?.push({ corners, colour: this.fillStyle });
         fill.apply(this, how);
     };
     CanvasRenderingContext2D.prototype.stroke = function (...how) {
         circle && rounds.get(this.canvas)?.push({ ...circle, isFilled: false, colour: this.strokeStyle });
+        corners.length === 2 && straight.get(this.canvas)?.push({ corners, colour: this.strokeStyle });
         stroke.apply(this, how);
     };
     let remembered = []; // what a board looked like
@@ -888,7 +920,7 @@ function eyes() {
     const clean = text => (text ?? '').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
 
     const kinds = {
-        ring: demo => [...demo.querySelectorAll('.plane-handle')].map(ring => [ring.ariaLabel, ring]),
+        ring: demo => [...demo.querySelectorAll('.plane-handle:not([hidden])')].map(ring => [ring.ariaLabel, ring]),
         field: demo => [...demo.querySelectorAll('input[type="text"]')].map(field => [field.ariaLabel, field]),
         slider: demo => [...demo.querySelectorAll('input[type="range"]')].map(slider => [clean(slider.labels[0]?.textContent), slider]),
         button: demo => [...demo.querySelectorAll('button')].map(button => [clean(button.textContent), button]),
@@ -1037,6 +1069,20 @@ function eyes() {
 
     const shares = (first, last, count) => Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
 
+    /** All lines, shapes, dots and rings on a plane as they are at the moment, in places of the plane. */
+    const drawingOf = (name, { plane, scale, area: { xMin, yMax } }) => {
+        const canvas = plane.querySelector('canvas');
+        const box = canvas.getBoundingClientRect();
+        const toPlace = ([x, y]) => [xMin + x / scale, yMax - y / scale];
+        const all = (straight.get(canvas) ?? []).map(({ corners, colour }) => ({ corners: corners.map(toPlace), colour: nameOfColour(plane, colour) }));
+        return {
+            lines: all.filter(({ corners, colour }) => corners.length === 2 && ['first', 'second', 'result', 'chalk'].includes(colour)), // not those of the grid
+            shapes: all.filter(({ corners }) => corners.length > 2),
+            dots: (rounds.get(canvas) ?? []).filter(({ isFilled }) => isFilled).map(({ at, colour }) => ({ place: toPlace(at), colour: nameOfColour(plane, colour) })),
+            rings: kinds.ring(demoOf(name)).map(([label, ring]) => ({ name: label, place: toPlace(middleOf(ring).map((value, i) => value - [box.left, box.top][i])) })),
+        };
+    };
+
     return {
         isReady: () => {
             const demos = [...document.querySelectorAll('[data-demo]')];
@@ -1070,9 +1116,9 @@ function eyes() {
         /** Goes through all controls as with the Tab key, and then to the sentence, and looks whether the plane can be seen completely beside each of them. */
         hiddenPictures: name => {
             const demo = demoOf(name);
-            const canvas = demo.querySelector(':is(.plane, .space) canvas')
-                ?? [...demo.querySelectorAll('svg')].reduce((one, other) => other.clientHeight > one.clientHeight ? other : one); // the largest one
-            return [...demo.querySelectorAll('button, input, .reading')].flatMap(control => {
+            const canvases = [...demo.querySelectorAll(':is(.plane, .space) canvas:not(.names)')];
+            const all = canvases.length > 0 ? canvases : [[...demo.querySelectorAll('svg')].reduce((one, other) => other.clientHeight > one.clientHeight ? other : one)]; // the largest one
+            return [...demo.querySelectorAll('button, input, .reading')].flatMap(control => all.map(canvas => [canvas, control])).flatMap(([canvas, control]) => {
                 control.scrollIntoView({ block: 'nearest' });
                 const [plane, own] = [canvas, control].map(element => element.getBoundingClientRect());
                 const what = control.matches('.reading') ? 'the sentence' : `"${clean(control.ariaLabel ?? control.labels?.[0]?.textContent ?? control.textContent)}"`;
@@ -1083,11 +1129,11 @@ function eyes() {
         },
 
         /** Two points on the plane, one above the other, for a finger that touches no ring. */
-        besideTheRings: async name => {
-            const plane = demoOf(name).querySelector('.plane, .space');
+        besideTheRings: async (name, picture) => {
+            const plane = demoOf(name).querySelector(`.${picture}`);
             plane.scrollIntoView({ block: 'center' });
             const { left, top, right, bottom } = plane.getBoundingClientRect();
-            const rings = [...plane.querySelectorAll('.plane-handle')].map(middleOf);
+            const rings = [...plane.querySelectorAll('.plane-handle:not([hidden])')].map(middleOf);
             const isUp = scrollY + innerHeight + 100 < document.documentElement.scrollHeight;
             for (let x = left + 10; x < right - 10; x += 10) {
                 const from = [x, isUp ? bottom - 10 : top + 10];
@@ -1119,8 +1165,8 @@ function eyes() {
 
         isAtRest: async name => {
             const space = demoOf(name).querySelector('.space canvas') && await spaceOf(name);
-            const drawn = demo => space ? `${space.module.picture(space.id).data.reduce((sum, value) => (31 * sum + value) % 1000003, 7)}${space.space.querySelector('.names').toDataURL()}`
-                : demo.querySelector('.plane canvas')?.toDataURL() ?? [...demo.querySelectorAll('svg path')].map(path => path.getAttribute('d')).join();
+            const inSpace = () => `${space.module.picture(space.id).data.reduce((sum, value) => (31 * sum + value) % 1000003, 7)}${space.space.querySelector('.names').toDataURL()}`;
+            const drawn = demo => [space ? inSpace() : '', demo.querySelector('.plane canvas')?.toDataURL() ?? [...demo.querySelectorAll('svg path')].map(path => path.getAttribute('d')).join()].join();
             const picture = () => [drawn(demoOf(name)), ...kinds.ring(demoOf(name)).map(([, ring]) => ring.style.transform)].join();
             const first = picture();
             for (let frames = 0; frames < 30; frames++) {
@@ -1225,10 +1271,11 @@ function eyes() {
         text: (name, selector) => clean((demoOf(name).querySelector(selector) ?? stop(`${name}: there is no ${selector}`)).innerText),
 
         has: async (name, colour, place, reach) => (await look(name, colour)).has(place, reach),
-        dots: async name => {
-            const { plane, scale, area: { xMin, yMax } } = await layout(name);
-            return (rounds.get(plane.querySelector('canvas')) ?? []).filter(({ isFilled }) => isFilled)
-                .map(({ at: [x, y], colour }) => ({ place: [xMin + x / scale, yMax - y / scale], colour: nameOfColour(plane, colour) }));
+        dots: async name => drawingOf(name, await layout(name)).dots,
+        drawing: async name => drawingOf(name, await layout(name)),
+        courseOfDrawing: async (name, kind, wanted) => {
+            const place = await layout(name);
+            return watchCourse(() => drawingOf(name, place), () => find(name, kind, wanted).click());
         },
         pixelsPerStep: async name => (await layout(name)).scale,
         rememberDrawing: name => {
@@ -1237,6 +1284,15 @@ function eyes() {
         changedPixels: name => {
             const now = pixelsOfPlane(name);
             return now.length !== remembered.length ? now.length / 4 : now.filter((value, i) => Math.abs(value - remembered[i]) > 40).length;
+        },
+        changedArea: async name => {
+            const [now, { scale, plane }] = [pixelsOfPlane(name), await layout(name)];
+            const ratio = plane.querySelector('canvas').width / plane.querySelector('canvas').clientWidth;
+            let pixels = 0;
+            for (let i = 0; i < now.length; i += 4) {
+                pixels += [0, 1, 2, 3].some(k => Math.abs(now[i + k] - remembered[i + k]) > 10) ? 1 : 0;
+            }
+            return pixels / (scale * ratio) ** 2;
         },
         courseOfDot: async (name, colour, choice) => {
             const { plane, scale, area: { xMin, yMax } } = await layout(name);

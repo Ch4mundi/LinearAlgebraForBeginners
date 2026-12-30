@@ -1,0 +1,34 @@
+/* Both pictures side by side, also on a phone: what changes on the left has to be seen on the right. The plane is narrow anyway, because the plant grows upwards. */
+.pictures {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-m);
+    height: min(30rem, 75svh);
+}
+
+.pictures > :is(.plane, .space) {
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+}
+
+@media (max-width: 45rem) {
+    .pictures {
+        gap: var(--space-s);
+        height: min(30rem, 50svh, 75vw);
+    }
+}
+
+.equation {
+    --rows: 3;
+    --row-height: 1.75rem;
+    --field: 3rem;
+    --column-font: 1.25rem;
+}
+
+/* "−0.5" has just enough room between its brackets. */
+@media (max-width: 22rem) {
+    .equation {
+        --column-font: 1.125rem;
+    }
+}

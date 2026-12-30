@@ -1,0 +1,155 @@
+@* "Lay the line as well as you can": five points and a line with two rings, first by eye, then with a square for every mistake. After that the points have the
+   rings, and the best line follows them. The rules are in LineFit.cs.
+
+   There is one state. Whoever changes it calls Set or Glide, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="fit" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: lay the line as well as you can", "Experiment: Leg die Gerade, so gut du kannst")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <fieldset class="choice">
+            <legend>@Lang.Pick("What do you move?", "Was bewegst du?")</legend>
+            @foreach (LineFitMode mode in Enum.GetValues<LineFitMode>())
+            {
+                <label>
+                    <input type="radio" name="fit-mode" checked="@(_fit.Mode == mode)" @onchange="() => Glide(_fit.Choose(mode))" />
+                    @LineFit.Name(Lang, mode)
+                </label>
+            }
+        </fieldset>
+        <div class="presets">
+            <button type="button" class="run" disabled="@(_fit.Mode != LineFitMode.LineWithSquares)" @onclick="() => Glide(_fit.ShowBest())">@Lang.Pick("Show the best line", "Beste Gerade anzeigen")</button>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 5">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _fit.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "fit-plane";
+    private const double Seconds = 1.2;
+
+    private readonly List<(Handle Handle, Func<LineFitPicture, Vector2D> Place)> _onLine = [], _onPoints = [];
+    private LineFit _fit = LineFit.Beginning;
+    private LineFitPicture _shown = LineFit.Beginning.Picture; // also on the way from one to another
+    private Plane? _plane;
+    private Motion? _motion;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, LineFit.Area, Lang.Pick(
+            "A grid with five points at 0, 1, 2, 3 and 4, and a line that goes past most of them. If you have chosen the squares or the points, a square stands on the way from each point straight up or down to the line.",
+            "Ein Gitter mit fünf Punkten bei 0, 1, 2, 3 und 4 und einer Geraden, die an den meisten vorbeigeht. Hast du die Quadrate oder die Punkte gewählt, steht auf dem Weg von jedem Punkt senkrecht nach oben oder unten zur Geraden ein Quadrat."),
+            LinesApart: 1));
+        AddHandle(_onLine, Lang.Pick("left end of the line", "linkes Ende der Geraden"), Colour.Result, picture => new(0, picture.Left), height => _fit.DragLeft(height));
+        AddHandle(_onLine, Lang.Pick("right end of the line", "rechtes Ende der Geraden"), Colour.Result, picture => new(LineFit.Last, picture.Right), height => _fit.DragRight(height));
+        for (int i = 0; i < LineFit.Measured.Count; i++)
+        {
+            int point = i;
+            AddHandle(_onPoints, Lang.Pick($"point at {point}", $"Punkt bei {point}"), Colour.Chalk, picture => new(point, picture.Heights[point]), height => _fit.DragPoint(point, height));
+        }
+
+        Set(_fit);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // Up and down only.
+    private void AddHandle(List<(Handle Handle, Func<LineFitPicture, Vector2D> Place)> handles, string name, Colour colour, Func<LineFitPicture, Vector2D> place, Func<double, LineFit> drag)
+    {
+        double x = place(_shown).X;
+        Handle handle = _plane!.AddHandle(name, place(_shown), colour, Track.Line(new(x, 0), new(x, LineFit.Highest), LineFit.Snap), moved => Set(drag(moved.Y)),
+            at => $"{Lang.Pick("height", "Höhe")} {Write.Number(Lang, at.Y)}");
+        handles.Add((handle, place));
+    }
+
+    // Without a movement: a movement that has not ended yet is over.
+    private void Set(LineFit fit)
+    {
+        _motion?.Stop();
+        _fit = fit;
+        MoveHandles();
+        Draw(fit.Picture);
+        StateHasChanged(); // a handle does not do that by itself
+    }
+
+    // From whatever can be seen now.
+    private void Glide(LineFit fit)
+    {
+        (_fit, LineFitPicture from) = (fit, _shown);
+        LineFitPicture to = fit.Picture;
+        MoveHandles();
+        Draw(from);
+        _motion?.Run(Seconds, share => Draw(LineFitPicture.Between(from, to, share)));
+    }
+
+    // Where the rings belong, also while they are shown on the way to it. Never seven at once.
+    private void MoveHandles()
+    {
+        LineFitPicture picture = _fit.Picture;
+        foreach ((Handle handle, Func<LineFitPicture, Vector2D> place) in _onLine.Concat(_onPoints))
+        {
+            handle.MoveTo(place(picture));
+        }
+
+        _onLine.ForEach(ring => ring.Handle.Show(_fit.Mode != LineFitMode.Points));
+        _onPoints.ForEach(ring => ring.Handle.Show(_fit.Mode == LineFitMode.Points));
+    }
+
+    private void Draw(LineFitPicture shown)
+    {
+        _shown = shown;
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // What is replaced keeps its layer, and a mistake of 0 has no square. So everything goes first.
+        foreach (Mistake mistake in shown.Mistakes)
+        {
+            _plane.Remove($"square {mistake.X}");
+            _plane.Remove($"point {mistake.X}");
+        }
+
+        _plane.Remove("line");
+        foreach (Mistake mistake in shown.Mistakes.Where(mistake => _fit.Mode != LineFitMode.LineByEye && Math.Abs(mistake.Size) > 1e-9))
+        {
+            _plane.DrawShape($"square {mistake.X}", mistake.Corners, Colour.Result);
+        }
+
+        _plane.DrawLine("line", new(0, shown.Left), new(1, shown.Slope), Colour.Result);
+        foreach (Mistake mistake in shown.Mistakes)
+        {
+            _plane.DrawLabel($"point {mistake.X}", new(mistake.X, mistake.Height), "", Colour.Chalk);
+        }
+
+        foreach ((Handle handle, Func<LineFitPicture, Vector2D> place) in _onLine.Concat(_onPoints))
+        {
+            handle.ShowAt(place(shown));
+        }
+    }
+}

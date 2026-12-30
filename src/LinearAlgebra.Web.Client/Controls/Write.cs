@@ -27,6 +27,9 @@ public static class Write
     /// <summary>Writes a number that may not be exact, for example a length: 2, but ≈ 2.83.</summary>
     public static string Rounded(Lang lang, double value) => $"{(IsExact(value) ? "" : $"≈{Space}")}{Number(lang, value)}";
 
+    /// <summary>The same in words, for the middle of a sentence: 2, but "about 2.83". An exact number is never called "about".</summary>
+    public static string About(Lang lang, double value) => $"{(IsExact(value) ? "" : lang.Pick($"about{Space}", $"etwa{Space}"))}{Number(lang, value)}";
+
     /// <summary>Writes a number that always has the same decimals, for example beside a slider: 1.50. Never "-0.00".</summary>
     public static string Fixed(Lang lang, double value, string format)
     {

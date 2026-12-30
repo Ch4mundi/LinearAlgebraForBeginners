@@ -231,6 +231,8 @@ public sealed partial class Plane : IDisposable
 
     internal void FixHandle(string name, bool isFixed) => FixHandle(_id, name, isFixed);
 
+    internal void ShowHandle(string name, bool isShown) => ShowHandle(_id, name, isShown);
+
     private static string NameOf(Grid grid) => grid == Grid.Plane ? "plane" : "none";
 
     private static string NameOf(LabelAt labelAt) => labelAt switch { LabelAt.Beside => "beside", LabelAt.Clear => "clear", LabelAt.Left => "left", LabelAt.Right => "right", _ => "beyond" };
@@ -292,6 +294,9 @@ public sealed partial class Plane : IDisposable
     [JSImport("fixHandle", "plane")]
     private static partial void FixHandle(string id, string name, bool isFixed);
 
+    [JSImport("showHandle", "plane")]
+    private static partial void ShowHandle(string id, string name, bool isShown);
+
     [JSImport("visible", "plane")]
     private static partial double[] GetVisible(string id);
 
@@ -334,6 +339,19 @@ public sealed class Handle
         {
             IsFixed = isFixed;
             _plane.FixHandle(_name, isFixed);
+        }
+    }
+
+    /// <summary>False while it is not there at all, because the visitor moves something else at the moment.</summary>
+    public bool IsShown { get; private set; } = true;
+
+    /// <summary>Hides it or brings it back. It keeps its place, and C# can still move it.</summary>
+    public void Show(bool isShown)
+    {
+        if (isShown != IsShown)
+        {
+            IsShown = isShown;
+            _plane.ShowHandle(_name, isShown);
         }
     }
 

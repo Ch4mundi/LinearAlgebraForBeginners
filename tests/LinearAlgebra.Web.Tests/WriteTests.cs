@@ -18,6 +18,10 @@ public class WriteTests
     [TestCase(-0.004, "0", "0")]
     [TestCase(-0.0, "0", "0")]
     [TestCase(-0.005, "−0.01", "−0,01")]
+    [TestCase(0.575, "0.58", "0,58")] // as a double, it is a little less
+    [TestCase(-1.005, "−1.01", "−1,01")]
+    [TestCase(12.274999999999999, "12.28", "12,28")] // a sum of doubles that should be 12.275
+    [TestCase(0.5749, "0.57", "0,57")]
     [TestCase(1.0 / 3, "0.33", "0,33")]
     [TestCase(2.999, "3", "3")]
     [TestCase(1000, "1000", "1000")]

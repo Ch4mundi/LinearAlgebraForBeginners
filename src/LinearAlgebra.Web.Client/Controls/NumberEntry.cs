@@ -92,7 +92,7 @@ public sealed partial class NumberEntry
             return Reading.NotANumber; // hundreds of digits
         }
 
-        value = Math.Round(value, 2, MidpointRounding.AwayFromZero) + 0.0; // never -0
+        value = Write.Round(value, 2);
         if (value < min || value > max)
         {
             return Reading.OutOfRange;

@@ -142,6 +142,11 @@ public static class Write
 
     private static string Size(Lang lang, double value, int decimals) => Number(lang, Math.Abs(value), decimals);
 
-    // "+ 0.0" turns -0 into 0. Halves are rounded away from 0, as people learn it at school.
-    private static double Round(double value, int decimals) => Math.Round(value, decimals, MidpointRounding.AwayFromZero) + 0.0;
+    /// <summary>
+    /// Rounds as people learn it at school: halves away from 0, and never to -0. A double is only close to 0.575, and a sum may be a little further away from it.
+    /// So it is first turned into the decimal number that a visitor would calculate with. Otherwise 0.575 would become 0.57.
+    /// </summary>
+    public static double Round(double value, int decimals) => 0.0 + (Math.Abs(value) < 1e9
+        ? (double)Math.Round(Math.Round((decimal)value, 9), decimals, MidpointRounding.AwayFromZero)
+        : Math.Round(value, decimals, MidpointRounding.AwayFromZero)); // also what is infinite or not a number
 }

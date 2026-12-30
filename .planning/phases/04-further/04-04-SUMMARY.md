@@ -171,6 +171,17 @@ The repository contains no fault.
 
 The faults that the plan asks for are in bold.
 
+### Independent check afterwards
+
+A second look in a fresh copy, with a separate model of both experiments in whole numbers: all 81 lines, all 35 mixes and random points, sentences, columns, rings, spoken texts and heights in five windows, and buttons pressed at random during movements. It found one error and one clumsy sentence:
+
+- **Some halves were rounded down.** The squares of the points at 1.5, 0.5, 0.5, 1 and 0.5 add up to 0.575, and the experiment said "about 0.57". As a double, 0.575 is a little less than that. `Write.Round` first takes the decimal number that a visitor would calculate with. All chapters write their numbers with it, and so do the fields for typing a number
+- In German, "Von dort steht der Weg" in the last section is "Von dort aus steht der Weg" now
+
+Of 10 other planted faults, four were found by no test. There is a check for each of them now: points below the squares, a wrong square among the reasons for the rule, a number in a column that needs two lines, and a narrow plane without room for the highest square. New in `try.mjs`: `brokenNumbersInWidth`.
+
+A hint for comparing pictures: when the pixels of a canvas are read for the first time, Chrome changes its way of drawing, and the soft edges of lines look slightly different from then on. So read them once before the comparison begins.
+
 ## Issues Encountered
 - None that are still open
 

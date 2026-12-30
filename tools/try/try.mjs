@@ -764,6 +764,11 @@ class Experiment {
         return this.#ask('namesInWidth', width);
     }
 
+    /** The numbers beside the picture that need two lines, for example "−0.5", if the whole experiment is only as wide as this. */
+    brokenNumbersInWidth(width) {
+        return this.#ask('brokenNumbersInWidth', width);
+    }
+
     /** What a screen reader says about the picture. */
     description() {
         return this.#ask('description');
@@ -1548,6 +1553,20 @@ function eyes() {
             await frame();
             await frame();
             return names;
+        },
+        brokenNumbersInWidth: async (name, width) => {
+            const demo = demoOf(name);
+            const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+            demo.style.width = `${width}px`;
+            await frame();
+            const broken = [...demo.querySelectorAll('.number')].filter(number => {
+                const text = document.createRange();
+                text.selectNodeContents(number);
+                return new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size > 1;
+            }).map(({ textContent }) => textContent);
+            demo.style.width = '';
+            await frame();
+            return broken;
         },
         pressOnItsWay: async (name, first, second, label, distance) => {
             const { space, id, module } = await spaceOf(name);

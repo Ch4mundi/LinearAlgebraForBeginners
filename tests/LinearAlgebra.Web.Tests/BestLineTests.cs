@@ -1,4 +1,6 @@
+using System.Globalization;
 using LinearAlgebra.Core;
+using LinearAlgebra.Web.Client.Controls;
 using LinearAlgebra.Web.Client.Demos;
 using LinearAlgebra.Web.Client.Localization;
 
@@ -93,6 +95,9 @@ public class BestLineTests
             int squares = halves.Select((half, x) => 10 * half - middle - slope * (x - 2)).Sum(mistake => mistake * mistake);
             wrong += Math.Abs(picture.Left - (middle - 2 * slope) / 20.0) < 1e-9 && Math.Abs(picture.Right - (middle + 2 * slope) / 20.0) < 1e-9
                 && Math.Abs(picture.Sum - squares / 400.0) < 1e-9 ? 0 : 1;
+
+            // Many of the sums lie exactly in the middle between two hundredths, for example 0.575. Those are rounded up.
+            Assert.That(Write.About(Lang.En, picture.Sum), Is.EqualTo((squares % 4 == 0 ? "" : "about\u00A0") + ((squares + 2) / 4 / 100m).ToString("0.##", CultureInfo.InvariantCulture)));
         }
 
         Assert.That(wrong, Is.Zero);

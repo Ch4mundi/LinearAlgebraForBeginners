@@ -720,6 +720,11 @@ public class ShellTests
         Vector3D first = new Foot(1, 1).End;
         Says(lang.Pick($"{Number(first.X)},{Number(first.Y)}and{Number(first.Z)},sothislineistheplace{Place(first.X, first.Y, first.Z)}.", $"{Number(first.X)},{Number(first.Y)}und{Number(first.Z)},alsoistdieseGeradederOrt{Place(first.X, first.Y, first.Z)}."));
 
+        // Why squares: a mistake above the line and one below it, and a mistake that is twice as large.
+        Says(lang.Pick("Amistakeof1abovethelineandoneof−1belowitwouldaddupto0,", "EinFehlervon1überderGeradenundeinervon−1darunterergäbenzusammen0,"));
+        Says(lang.Pick($"Theirsquaresaddupto{1 * 1 + -1 * -1}.", $"IhreQuadrateergebenzusammen{1 * 1 + -1 * -1}."));
+        Says(lang.Pick($"amistakeof1adds{1 * 1}tothesum,butamistakeof2adds{2 * 2}.", $"EinFehlervon1machtdieSummeum{1 * 1}größer,einFehlervon2schonum{2 * 2}."));
+
         // The best line: its mistakes, and the two equations that lead to it.
         Assert.That((foot.M, foot.N, foot.IsFoot), Is.EqualTo((2, 1, true)));
         Says($"{Number(foot.Way.X * foot.Way.X)}+{Number(foot.Way.Y * foot.Way.Y)}+{Number(foot.Way.Z * foot.Way.Z)}={Number(foot.Sum)}");

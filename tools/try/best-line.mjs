@@ -118,6 +118,8 @@ await tryPage('best-line', async page => {
     await fit.keys(leftEnd, 'ArrowUp', 6);
     const onTheWay = Math.min(...[1, 1.5, 2, 2.5, 3, 3.5, 4].map(left => sumOf(line(left, 2))));
     await expectLine('the largest squares', line(4, 2), true, `${added(sumOf(line(4, 2)))} ${smallest(onTheWay)}`);
+    const onTop = (demo, heights) => Promise.all(heights.map((height, x) => demo.has('chalk', [x, height], 0)));
+    await page.expect('the points lie on top of the squares and of the line', () => onTop(fit, MEASURED), MEASURED.map(() => true));
     await fit.keys(leftEnd, 'ArrowDown', 4);
 
     await page.expect('the best line, worked out here', bestFor(MEASURED), line(1, 3));
@@ -223,6 +225,7 @@ await tryPage('best-line', async page => {
         const isBest = dot(way, A) === 0 && dot(way, B) === 0;
         const picture = { left: end[0], right: end[2], heights: PLANT };
         await page.expect(`${when}: what is wrong on the plane`, async () => faultsIn(await foot.drawing(), picture, true), '');
+        await page.expect(`${when}: the points can be seen and lie on top`, () => onTop(foot, PLANT), PLANT.map(() => true));
         await page.expect(`${when}: the sentence`, foot.sentence(), [
             added(squared(way)),
             pick(`In space, the mix is ${about(Math.hypot(...way))} away from the goal. The square of that is ${number(squared(way))} too.`,
@@ -300,6 +303,8 @@ await tryPage('best-line', async page => {
     await page.expect('what stands beside the sliders', [await foot.slider(m), await foot.slider(n)], ['3', '0']);
     await foot.slide(n, 2);
     await expectBoth(VIEWS.slanted, 3, 2);
+    await page.expect('there is room for the highest square', () => foot.has('result', [2, 8]), true);
+    await page.expect('the numbers that need two lines on a small phone', await foot.brokenNumbersInWidth(272), []);
 
     // Along the sheet, only with the keyboard: the sheet is a line, the right angle looks like one, and the distance is as long as it is.
     await foot.press(VIEWS.along.name);

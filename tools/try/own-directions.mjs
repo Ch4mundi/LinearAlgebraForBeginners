@@ -581,7 +581,8 @@ async function rabbits(page) {
         }
         for (const before of all.slice(0, -1)) {
             if (Math.abs(Math.atan2(before[1], before[0]) - Math.atan2(young, adults)) > 0.03) {
-                await page.expect(`${when}: the direction of ${placeOf(page, before)}`, demo.hasLine('chalk-soft', tipOf(before, 1.8), tipOf(before, 2.9)), true);
+                // The arrow may still hide it on the last steps of its way, when it nearly points where it should.
+                await page.expect(`${when}: the direction of ${placeOf(page, before)}`, () => demo.hasLine('chalk-soft', tipOf(before, 1.8), tipOf(before, 2.9)), true);
             }
         }
         for (const before of gone) {

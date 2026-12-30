@@ -30,6 +30,7 @@ const chapters = await publishedChapters();
 const tests = [
     ...inEveryWindow('two-arrows'),
     ...inEveryWindow('space-stage'),
+    ...inEveryWindow('quarter-turns'),
     ...chapters.flatMap(chapter => [
         ...['en', 'de'].map(language => ({ name: `probe, ${chapter}, ${language}`, script: '../probe/probe.mjs', details: [`${base}/${language}/${chapter}`] })),
         ...inEveryWindow(chapter),

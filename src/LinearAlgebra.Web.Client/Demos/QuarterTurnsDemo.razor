@@ -1,0 +1,233 @@
+@* "Tip the cube over": three buttons turn a cube by a quarter turn each, until it stands like the goal beside it. Three more do two turns in both
+   orders, with two cubes beside each other. The rules are in QuarterTurns.cs.
+
+   There is one state. Numbers and sentences belong to its end at once, and only the picture takes its time, see TurningWay.cs. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="quarter-turns" data-ready="@(_isReady ? "true" : "false")" disabled="@(_space is not { IsSupported: true })"
+          aria-label="@Lang.Pick("Experiment: tip the cube over", "Experiment: Den Würfel kippen")">
+    <div id="@SpaceId" class="space pinned"></div>
+    <ViewButtons Lang="Lang" Look="view => _space?.LookFrom(view)" />
+    <div class="controls">
+        <fieldset class="choice" style="column-gap: var(--space-m)">
+            <legend>@Lang.Pick("Which goal?", "Welches Ziel?")</legend>
+            @for (int i = 0; i < QuarterTurns.Ways.Count; i++)
+            {
+                int goal = i;
+                <label>
+                    <input type="radio" name="quarter-turns-goal" checked="@(_turns.Goal == goal)" @onchange="() => Set(_turns.Choose(goal))" />
+                    @* The place of the tick is there from the beginning, so that nothing jumps. *@
+                    <span style="min-width: 2rem">@(goal + 1) @(_turns.Reached.Contains(goal) ? "✓" : "")</span>
+                </label>
+            }
+        </fieldset>
+        <div>
+            <p class="caption">@Lang.Pick("A quarter turn, always as seen from the front, however the cube lies:", "Eine Vierteldrehung, immer von vorn gesehen, egal wie der Würfel liegt:")</p>
+            <div class="presets">
+                <button type="button" disabled="@IsComparing" @onclick="() => Turn(Turning.TipBackwards)">@Lang.Pick("Tip backwards", "Nach hinten kippen")</button>
+                @* In this order, they need the fewest lines on a phone. *@
+                <button type="button" disabled="@IsComparing" @onclick="() => Turn(Turning.Roll)">@Lang.Pick("Roll to the side", "Zur Seite rollen")</button>
+                <button type="button" disabled="@IsComparing" @onclick="() => Turn(Turning.Spin)">@Lang.Pick("Spin", "Drehen wie einen Kreisel")</button>
+                <button type="button" class="quiet" disabled="@(IsComparing || _turns.Done.Count == 0)" @onclick="Back">@Lang.Pick("Back", "Zurück")</button>
+                <button type="button" class="quiet" disabled="@(IsComparing || _turns.Done.Count == 0)" @onclick="() => Set(_turns.BeginAgain())">@Lang.Pick("Begin again", "Neu anfangen")</button>
+            </div>
+        </div>
+        <div>
+            <p class="caption">@Lang.Pick("Where the three arrows lead", "Wohin die drei Pfeile führen")</p>
+            @if (_turns.Compared is { } pair)
+            {
+                <div class="presets" style="flex-wrap: nowrap">
+                    <MatrixBox3D Lang="Lang" Label="@Lang.Pick("Left cube", "Linker Würfel")" Value="pair.OneWay" HasRowNames="false" />
+                    <MatrixBox3D Lang="Lang" Label="@Lang.Pick("Right cube", "Rechter Würfel")" Value="pair.OtherWay" HasRowNames="false" />
+                </div>
+            }
+            else
+            {
+                <MatrixBox3D Lang="Lang" Label="@Lang.Pick("Where the three arrows lead", "Wohin die drei Pfeile führen")" Value="_turns.Matrix" />
+            }
+        </div>
+        <div>
+            <p class="caption">@Lang.Pick("Two turns, in both orders:", "Zwei Drehungen in beiden Reihenfolgen:")</p>
+            <div class="presets">
+                @foreach (TwoTurns two in QuarterTurns.Pairs)
+                {
+                    <button type="button" class="quiet" @onclick="() => Compare(two)">@QuarterTurns.Name(Lang, two)</button>
+                }
+                <button type="button" disabled="@(!IsComparing)" @onclick="() => Set(_turns.StopComparing())">@Lang.Pick("Back to your cube", "Zu deinem Würfel")</button>
+            </div>
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (_space is { IsSupported: false })
+            {
+                <NoSpace Lang="Lang" />
+            }
+            else
+            {
+                @foreach (string sentence in _turns.Sentences(Lang, _isShowing))
+                {
+                    <span class="line">@sentence @(" ")</span>
+                }
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string SpaceId = "quarter-turns-space";
+    private const double SecondsPerTurn = 0.7;
+    private const double Longest = 1.2; // in seconds. Whoever presses quickly does not wait for every single turn
+    private const double Edge = 0.55; // of the cube. The arrows have the length 1, so all of them can be seen from every side
+
+    private QuarterTurns _turns = QuarterTurns.Beginning;
+    private TurningWay _way = TurningWay.None; // what the picture still has to go through
+    private double _gone; // how much of it is over
+    private bool _isShowing; // the two orders, which have not ended yet
+    private Space? _space;
+    private Motion? _motion;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    private bool IsComparing => _turns.Compared is not null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _space = await Space.CreateAsync(Navigation, SpaceId, new SpaceOptions(Lang, Room.Ball(1), _turns.Description(Lang)));
+        Arrange();
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _space?.Dispose();
+    }
+
+    // Every press counts, also two quick ones: whoever presses twice gets two turns.
+    private void Turn(Turning turn) => Go(_way.After(_gone).Then(_turns.Matrix, turn), _turns.Turn(turn));
+
+    private void Back()
+    {
+        if (_turns.Done is [.., { } last]) // the second one of two quick presses may come too late
+        {
+            QuarterTurns before = _turns.Back();
+            Go(_way.After(_gone).Back(before.Matrix, last), before);
+        }
+    }
+
+    private void Go(TurningWay way, QuarterTurns turns)
+    {
+        (_turns, _way, _gone) = (turns, way, 0);
+        Tell();
+        _motion?.Run(Math.Min(SecondsPerTurn * way.Length, Longest), share =>
+        {
+            if (share == 1)
+            {
+                Arrange();
+            }
+            else
+            {
+                _gone = share * way.Length;
+                Draw(_space, way.At(_gone));
+            }
+        });
+    }
+
+    // Without a movement: a movement that has not ended yet is over.
+    private void Set(QuarterTurns turns)
+    {
+        _motion?.Stop();
+        _turns = turns;
+        Arrange();
+    }
+
+    // First the left cube turns twice, then the right one. Whoever presses again sees it once more from the beginning.
+    private void Compare(TwoTurns pair)
+    {
+        Set(_turns.Compare(pair));
+        (TurningWay one, TurningWay other) = (TurningWay.Of(pair.First, pair.Second), TurningWay.Of(pair.Second, pair.First));
+        _isShowing = true;
+        _motion?.Run(SecondsPerTurn * (one.Length + other.Length), share =>
+        {
+            if (share == 1)
+            {
+                _isShowing = false;
+                Arrange();
+                StateHasChanged(); // now the sentence says what has come out
+            }
+            else
+            {
+                double turns = share * (one.Length + other.Length);
+                double eased = Math.Floor(turns) + Motion.Course(turns - Math.Floor(turns)); // each turn starts and ends gently
+                Draw(_space, eased < one.Length ? one.At(eased) : pair.OneWay);
+                Draw(_space?.Beside, eased < one.Length ? Matrix3D.Resting : other.At(eased - one.Length));
+            }
+        }, isEven: true);
+    }
+
+    /// <summary>The picture of a state in which nothing moves.</summary>
+    private void Arrange()
+    {
+        (_way, _gone, _isShowing) = (TurningWay.None, 0, false);
+        if (_space is null)
+        {
+            return;
+        }
+
+        if (_turns.Compared is { } pair)
+        {
+            Draw(_space, pair.OneWay);
+            Draw(_space.Beside, pair.OtherWay);
+            _space.ShowBeside();
+        }
+        else
+        {
+            Draw(_space, _turns.Matrix);
+            foreach (string name in (string[])["a", "b", "c"])
+            {
+                _space.Beside.Remove(name);
+            }
+
+            _space.Beside.DrawCube("cube", _turns.Wanted, Edge);
+            _space.ShowBeside(size: 0.85, reach: 0.5); // without arrows, it needs less room
+        }
+
+        Tell();
+    }
+
+    /// <summary>What stands below the picture, and what a screen reader says about it.</summary>
+    private void Tell()
+    {
+        if (_turns.Compared is { } pair)
+        {
+            _space?.SetCaptions(Order(pair.First, pair.Second), Order(pair.Second, pair.First));
+        }
+        else
+        {
+            _space?.SetCaptions(Lang.Pick("Your cube", "Dein Würfel"), $"{Lang.Pick("Goal", "Ziel")}\u00A0{_turns.Goal + 1}{(_turns.IsThere ? "\u00A0✓" : "")}");
+        }
+
+        _space?.Describe(_turns.Description(Lang));
+    }
+
+    private string Order(Turning first, Turning second) => $"{QuarterTurns.Participle(Lang, first)}, {QuarterTurns.Participle(Lang, second)}";
+
+    private static void Draw(SpacePicture? picture, Matrix3D matrix)
+    {
+        picture?.DrawCube("cube", matrix, Edge);
+        picture?.DrawArrow("a", Vector3D.Zero, matrix.First, Colour.First, "a");
+        picture?.DrawArrow("b", Vector3D.Zero, matrix.Second, Colour.Second, "b");
+        picture?.DrawArrow("c", Vector3D.Zero, matrix.Third, Colour.Chalk, "c");
+    }
+}

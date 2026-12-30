@@ -47,6 +47,13 @@ public static class Write
     /// <summary>Says how to get to a place, also for people who cannot see it: 2 to the right, 1 up.</summary>
     public static string Way(Lang lang, Vector2D place, int decimals = 2) => $"{ToTheSide(lang, place.X, decimals)}, {Up(lang, place.Y, decimals)}";
 
+    /// <summary>
+    /// The same in space: 2 to the right, 1 up, 4 away from you. The course calls the third direction "forward", but beside a cube that is tipped
+    /// "backwards", this says it without a doubt.
+    /// </summary>
+    public static string Way(Lang lang, Vector3D place, int decimals = 2) =>
+        $"{Way(lang, new Vector2D(place.X, place.Y), decimals)}, {Size(lang, place.Z, decimals)} {(place.Z < 0 ? lang.Pick("towards you", "zu dir hin") : lang.Pick("away from you", "von dir weg"))}";
+
     /// <summary>Says for a sentence which way an arrow goes: 3 to the right and 2 down. What is 0 is left out, and without a length nothing is left.</summary>
     public static string Steps(Lang lang, Vector2D way) => string.Join(lang.Pick(" and ", " und "), new[]
     {

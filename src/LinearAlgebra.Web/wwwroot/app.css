@@ -392,6 +392,20 @@ button:disabled {
     .experiment.beside > .reading {
         grid-column: 1 / -1;
     }
+
+    /* The buttons for the views belong to the picture and stand below it, also if the controls beside it need more room. */
+    .experiment.beside:has(> .views) {
+        grid-template-rows: auto 1fr auto;
+    }
+
+    .experiment.beside > .views {
+        grid-area: 2 / 1;
+        align-content: start;
+    }
+
+    .experiment.beside:has(> .views) > .controls {
+        grid-area: 1 / 2 / span 2;
+    }
 }
 
 /* Both lie on each other: the sentence of a demo, still invisible, and what stands there until the demo is ready (DemoLoading.razor). */

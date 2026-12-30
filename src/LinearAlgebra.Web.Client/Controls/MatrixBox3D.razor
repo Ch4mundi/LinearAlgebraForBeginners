@@ -1,0 +1,40 @@
+@* A matrix with three columns, only to read: where the arrows a, b and c lead. Beside its rows stands what they say, unless there is no room for it. *@
+
+<div class="matrix-in-space">
+    @if (HasRowNames)
+    {
+        <div class="rows" aria-hidden="true">
+            <span>@Lang.Pick("to the right", "nach rechts")</span>
+            <span>@Lang.Pick("up", "nach oben")</span>
+            <span>@Lang.Pick("away from you", "von dir weg")</span>
+        </div>
+    }
+    <Columns Lang="Lang" Label="@Label" CanChange="false"
+             All="[Columns.Entry.InSpace(First, Colour.First, Value.First), Columns.Entry.InSpace(Second, Colour.Second, Value.Second), Columns.Entry.InSpace(Third, Colour.Chalk, Value.Third)]" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>What a screen reader calls it.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public Matrix3D Value { get; set; }
+
+    /// <summary>The words above the columns.</summary>
+    [Parameter]
+    public string First { get; set; } = "a";
+
+    [Parameter]
+    public string Second { get; set; } = "b";
+
+    [Parameter]
+    public string Third { get; set; } = "c";
+
+    /// <summary>False for two boxes beside each other on a phone.</summary>
+    [Parameter]
+    public bool HasRowNames { get; set; } = true;
+}

@@ -23,14 +23,14 @@ const RIGHT_ANGLE = 14;
 
 const NAME_SIZE = 17;
 const NAME_BORDER = 6;
-const NAME_DISTANCES = [10, 18, 28]; // from the point of an arrow to its name, whichever has room
-const WAYS_ASIDE = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]; // in degrees, where a name looks for room around the point of its arrow
+const NAME_DISTANCES = [10, 18, 28, 38]; // from the point of an arrow to its name, whichever has room
+const WAYS_ASIDE = Array.from({ length: 24 }, (_, i) => (i % 2 === 0 ? 1 : -1) * 15 * Math.ceil(i / 2)); // 0, -15, 15, -30, ...: in degrees, where a name looks for room around the point of its arrow
 const CLEAR = 3; // so many pixels at least are between a name and everything else
 const TIP = 9; // around the point of an arrow, no name should stand
 
-const MARGIN = 26; // around each picture, for names
+const MARGIN = 24; // around a picture with names
+const NARROW_MARGIN = 6; // around one without
 const CAPTION_HEIGHT = 26;
-const GAP = 6; // between two pictures
 
 // Light and shade. What faces the viewer has nearly its exact colour, so that yellow is the same yellow as on the plane, and the rest is a little darker.
 const EVERYWHERE = 0.5;
@@ -320,14 +320,15 @@ class Space extends Stage {
         const isBeside = this.#besideSize > 0;
         const share = isBeside ? this.#besideSize * this.#besideReach : 0;
         const caption = this.#captions.some(text => text) ? CAPTION_HEIGHT : 0;
-        const free = [this.width - 2 * MARGIN - (isBeside ? 2 * MARGIN + GAP : 0), this.height - 2 * MARGIN - caption];
+        const margins = this.#parts.map(({ items }) => [...items.values()].some(item => item.name()?.label) ? MARGIN : NARROW_MARGIN);
+        const free = [this.width - 2 * margins[0] - (isBeside ? 2 * margins[1] : 0), this.height - 2 * margins[0] - caption];
         const scale = Math.max(1, Math.min(free[0] / (2 * toRight * (1 + share)), free[1] / (2 * up * Math.max(1, share))));
 
         // Both pictures side by side, and the same room to the left of the first one and to the right of the second one.
-        const widths = [1, share].map(part => 2 * MARGIN + 2 * toRight * part * scale);
-        const left = isBeside ? (this.width - widths[0] - GAP - widths[1]) / 2 : (this.width - widths[0]) / 2;
+        const widths = [1, share].map((part, i) => 2 * margins[i] + 2 * toRight * part * scale);
+        const left = isBeside ? (this.width - widths[0] - widths[1]) / 2 : (this.width - widths[0]) / 2;
         this.#parts[0].centre = left + widths[0] / 2;
-        this.#parts[1].centre = left + widths[0] + GAP + widths[1] / 2;
+        this.#parts[1].centre = left + widths[0] + widths[1] / 2;
         const height = (this.height - caption) / 2;
 
         const beside = this.#parts[1].group;
@@ -425,8 +426,8 @@ class Space extends Stage {
                     + 300 * names.filter(name => [0, 1].every(k => Math.abs(name.middle[k] - middle[k]) < name.half[k] + half[k] + CLEAR)).length
                     + 100 * tips.filter(tip => crosses([tip, tip], middle, half, TIP)).length
                     + 30 * ways.filter(way => crosses(way, middle, half, CLEAR)).length
-                    + 10 * strokes.filter(way => crosses(way, middle, half, CLEAR)).length
-                    + 2 * i + 0.1 * j
+                    + 10 * strokes.filter(way => crosses(way, middle, half, 1)).length
+                    + 2 * i + 0.05 * j
                     - (item.wayOfName === `${i} ${j}` ? 1 : 0); // it stays where it is unless another place is clearly better
                 if (burden < least) {
                     [best, least, bestWay] = [middle, burden, `${i} ${j}`];
@@ -582,7 +583,7 @@ class Item {
         return [];
     }
 
-    /** The lines of the letter F, if it faces the viewer. */
+    /** Lines on the letter F, if it faces the viewer. */
     strokes(towardsViewer) {
         return [];
     }
@@ -839,8 +840,17 @@ class Cube extends Item {
     }
 
     strokes(towardsViewer) {
-        const bars = F.map(([left, bottom, right, top]) => [[left, bottom], [right, top]].map(([u, v]) => this.to(u - 0.5, v - 0.5, -0.5)));
-        return this.front.dot(towardsViewer) > 0 ? bars : [];
+        if (this.front.dot(towardsViewer) <= 0) {
+            return [];
+        }
+        // The four edges of each bar, and a line along its middle. A name is too large to lie between them.
+        return F.flatMap(([left, bottom, right, top]) => {
+            const place = (u, v) => this.to(u - 0.5, v - 0.5, -0.5);
+            const corners = [place(left, bottom), place(right, bottom), place(right, top), place(left, top)];
+            const [x, y] = [(left + right) / 2, (bottom + top) / 2];
+            const middle = right - left > top - bottom ? [place(left, y), place(right, y)] : [place(x, bottom), place(x, top)];
+            return [middle, ...corners.map((corner, i) => [corner, corners[(i + 1) % 4]])];
+        });
     }
 
     places() {

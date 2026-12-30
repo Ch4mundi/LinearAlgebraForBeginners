@@ -5,7 +5,7 @@
     display: grid;
     /* "zweiter Pfeil" and "second arrow" fit on one line. An equation with several boxes makes them narrower. */
     grid-template-columns: repeat(var(--count), minmax(0, var(--field, 6.75rem)));
-    gap: var(--space-m);
+    gap: var(--space-m) var(--column-gap, var(--space-m));
     width: fit-content;
     max-width: 100%;
     padding-inline: calc(var(--bracket) + var(--space-xs));
@@ -17,7 +17,7 @@
 .column {
     position: relative;
     display: grid;
-    grid-template-rows: 1fr 2.75rem 2.75rem; /* the words of both columns end at the same line, also if one needs two */
+    grid-template-rows: 1fr repeat(var(--rows, 2), var(--row-height, 2.75rem)); /* the words of both columns end at the same line, also if one needs two */
     gap: var(--space-xs);
     align-items: center;
     color: var(--number);
@@ -40,7 +40,7 @@
 }
 
 .columns:has(> .title) .column {
-    grid-template-rows: 2.75rem 2.75rem;
+    grid-template-rows: repeat(var(--rows, 2), var(--row-height, 2.75rem));
 }
 
 /* The frame around a row or a column. It takes no room, so nothing moves when it goes from one to another. */
@@ -53,14 +53,14 @@
 
 .columns > .mark {
     right: var(--bracket);
-    bottom: calc((1 - var(--row)) * (2.75rem + var(--space-xs)));
+    bottom: calc((var(--rows, 2) - 1 - var(--row)) * (var(--row-height, 2.75rem) + var(--space-xs)));
     left: var(--bracket);
-    height: 2.75rem;
+    height: var(--row-height, 2.75rem);
 }
 
 .column > .mark {
     inset: auto 0 0;
-    height: calc(2 * 2.75rem + var(--space-xs));
+    height: calc(var(--rows, 2) * (var(--row-height, 2.75rem) + var(--space-xs)) - var(--space-xs));
 }
 
 /* The two brackets, as high as the numbers. */
@@ -69,7 +69,7 @@
     position: absolute;
     bottom: -0.15rem;
     width: var(--bracket);
-    height: calc(2 * 2.75rem + var(--space-xs) + 0.3rem);
+    height: calc(var(--rows, 2) * (var(--row-height, 2.75rem) + var(--space-xs)) - var(--space-xs) + 0.3rem);
     border: 0.17rem solid var(--chalk);
 }
 

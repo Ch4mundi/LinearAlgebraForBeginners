@@ -124,7 +124,7 @@ public sealed partial class Space : SpacePicture, IDisposable
     /// <summary>From the middle to the viewer. Slanted is from the left, because "Spin" and "Tip backwards" take the front of a cube to its left and its top.</summary>
     public static Vector3D DirectionOf(View view) => view switch
     {
-        View.Slanted => new(-2, 2, -4),
+        View.Slanted => new(-3, 3, -4),
         View.Front => new(0, 0, -1),
         View.Left => new(-1, 0, 0),
         View.Above => new(0, 1, 0),

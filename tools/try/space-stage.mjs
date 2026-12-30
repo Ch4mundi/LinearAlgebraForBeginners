@@ -7,12 +7,12 @@
 
 import { tryPage } from './try.mjs';
 
-const NAMES_NEED = 26; // pixels around the picture
+const NAMES_NEED = 24; // pixels around the picture
 const REACH = 2; // the sample shows a ball with this radius
 
 // How far one step to the right, one up and one forward lead in the picture: to the right and up.
 const VIEWS = [
-    { names: ['Slanted', 'Schräg'], from: [-2, 2, -4], right: [0.8944, 0.1826], up: [0, 0.9129], forward: [-0.4472, 0.3651] },
+    { names: ['Slanted', 'Schräg'], from: [-3, 3, -4], right: [0.8, 0.3087], up: [0, 0.8575], forward: [-0.6, 0.4116] },
     { names: ['From the front', 'Von vorn'], from: [0, 0, -1], right: [1, 0], up: [0, 1], forward: [0, 0] },
     { names: ['From the left', 'Von links'], from: [-1, 0, 0], right: [0, 0], up: [0, 1], forward: [-1, 0] },
     { names: ['From above', 'Von oben'], from: [0, 1, 0], right: [1, 0], up: [0, 0], forward: [0, 1] },

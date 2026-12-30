@@ -1,0 +1,29 @@
+.matrix-in-space {
+    --field: 2.25rem;
+    --column-gap: 0.25rem;
+    --column-font: 1.25rem;
+    --row-height: 2rem; /* nothing to type into, so it does not have to be large enough for a finger */
+
+    display: flex;
+    align-items: end;
+    gap: var(--space-s);
+    max-width: 100%;
+}
+
+/* Two of them beside each other also fit into the narrowest windows. */
+@media (max-width: 22rem) {
+    .matrix-in-space {
+        --field: 1.75rem;
+    }
+}
+
+.rows {
+    display: grid;
+    grid-template-rows: repeat(3, var(--row-height));
+    gap: var(--space-xs);
+    align-items: center;
+    color: var(--chalk-soft);
+    font: var(--text-s)/1.2 var(--font-ui);
+    text-align: right;
+    white-space: nowrap;
+}

@@ -3,12 +3,10 @@
 @implements IDisposable
 @inject NavigationManager Navigation
 
-<fieldset class="experiment beside" data-demo="space-sample" data-ready="@(_isReady ? "true" : "false")" disabled="@(_space is not { IsSupported: true })"
+<fieldset class="experiment" data-demo="space-sample" data-ready="@(_isReady ? "true" : "false")" disabled="@(_space is not { IsSupported: true })"
           aria-label="@Lang.Pick("Experiment: look at space", "Experiment: Den Raum ansehen")">
     <div id="@SpaceId" class="space pinned"></div>
-    <div class="controls">
-        <ViewButtons Lang="Lang" Look="view => _space?.LookFrom(view)" />
-    </div>
+    <ViewButtons Lang="Lang" Look="view => _space?.LookFrom(view)" />
     <p class="reading" role="status" style="--lines: 2; --lines-middle: 2; --lines-narrow: 5">
         <DemoLoading Lang="Lang" IsReady="_isReady">
             @if (_space is { IsSupported: false })

@@ -1,8 +1,8 @@
-@* A button for each view of a picture in space, first among its controls:
+@* A button for each view of a picture in space. It stands directly below the picture and not among the controls, see .views in app.css:
    <ViewButtons Lang="Lang" Look="view => _space?.LookFrom(view)" />
    Another direction that belongs to only one experiment, such as "Along the sheet", can stand between the tags as a button of its own. *@
 
-<div class="presets" role="group" aria-label="@Lang.Pick("Where you look from", "Von wo du schaust")">
+<div class="presets views" role="group" aria-label="@Lang.Pick("Where you look from", "Von wo du schaust")">
     <button type="button" class="quiet" @onclick="() => Look.InvokeAsync(View.Slanted)">@Lang.Pick("Slanted", "Schräg")</button>
     <button type="button" class="quiet" @onclick="() => Look.InvokeAsync(View.Front)">@Lang.Pick("From the front", "Von vorn")</button>
     <button type="button" class="quiet" @onclick="() => Look.InvokeAsync(View.Left)">@Lang.Pick("From the left", "Von links")</button>

@@ -1,6 +1,6 @@
-@* One or two columns in large round brackets, only to read or also to change. MatrixBox and ColumnBox are made of it. *@
+@* One or more columns in large round brackets, only to read or also to change. MatrixBox, ColumnBox and MatrixBox3D are made of it. *@
 
-<div class="columns" style="--count: @All.Count" role="@(HasFields ? "group" : "img")" aria-label="@(HasFields ? Label : Spoken)">
+<div class="columns" style="@Size" role="@(HasFields ? "group" : "img")" aria-label="@(HasFields ? Label : Spoken)">
     @if (Title is not null)
     {
         <span class="title" aria-hidden="true">@Title</span>
@@ -43,6 +43,10 @@
             {
                 <span class="number">@Write.Number(Lang, value.X, Decimals)</span>
                 <span class="number">@Write.Number(Lang, value.Y, Decimals)</span>
+                @if (entry.Third is { } third)
+                {
+                    <span class="number">@Write.Number(Lang, third, Decimals)</span>
+                }
             }
         </div>
     }
@@ -56,7 +60,15 @@
     private string? _refused;
 
     /// <summary>One column: the word above it, its colour, and where its arrow leads. Without a value, question marks say that it is unknown.</summary>
-    public readonly record struct Entry(string Word, Colour Colour, Vector2D? Value);
+    /// <param name="Word">The word above it.</param>
+    /// <param name="Colour">Its colour.</param>
+    /// <param name="Value">Its first two numbers.</param>
+    /// <param name="Third">Its third number, for an arrow in space. It can only be read.</param>
+    public readonly record struct Entry(string Word, Colour Colour, Vector2D? Value, double? Third = null)
+    {
+        /// <summary>For an arrow in space. A second constructor would also catch every "new(word, colour, default)", which means an unknown arrow in the plane.</summary>
+        public static Entry InSpace(string word, Colour colour, Vector3D value) => new(word, colour, new Vector2D(value.X, value.Y), value.Z);
+    }
 
     [Parameter, EditorRequired]
     public Lang Lang { get; set; }
@@ -106,6 +118,8 @@
     [Parameter]
     public EventCallback<string?> Refused { get; set; }
 
+    private string Size => $"--count: {All.Count}{(All.Any(entry => entry.Third is not null) ? "; --rows: 3" : "")}";
+
     private bool HasFields => CanChange || Field is not null;
 
     private Area Limits => Within ?? new(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
@@ -115,10 +129,15 @@
     {
         get
         {
-            string columns = string.Join(" ", All.Select(entry => $"{entry.Word}: {(entry.Value is { } value ? Write.Way(Lang, value, Decimals) : Lang.Pick("unknown", "unbekannt"))}."));
+            string columns = string.Join(" ", All.Select(entry => $"{entry.Word}: {Way(entry)}."));
             return All.Count == 1 ? columns : $"{Label}. {columns}";
         }
     }
+
+    private string Way(Entry entry) =>
+        entry.Value is not { } value ? Lang.Pick("unknown", "unbekannt")
+        : entry.Third is { } third ? Write.Way(Lang, new Vector3D(value.X, value.Y, third), Decimals)
+        : Write.Way(Lang, value, Decimals);
 
     private Task Tell(string? refused)
     {

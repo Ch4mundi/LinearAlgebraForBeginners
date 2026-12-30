@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using LinearAlgebra.Core;
 using LinearAlgebra.Web.Client.Controls;
+using LinearAlgebra.Web.Client.Demos;
 using LinearAlgebra.Web.Client.Interop;
 using LinearAlgebra.Web.Client.Localization;
 using Microsoft.AspNetCore.Components;
@@ -110,6 +111,29 @@ public class MatrixBoxTests
             "aria-label=\"Matrix. erster Pfeil: 2 nach rechts, 0,5 nach oben. zweiter Pfeil: 1 nach links, 1,5 nach oben.\"")));
         Assert.That(Regex.Matches(html, "<span class=\"number\"[^>]*>(.*?)</span>").Select(match => match.Groups[1].Value),
             Is.EqualTo(lang.Pick(new[] { "2", "0.5", "−1", "1.5" }, ["2", "0,5", "−1", "1,5"])), "column by column");
+    }
+
+    [Test]
+    public async Task AMatrixInSpaceHasThreeNumbersInEachOfItsThreeColumns([Values] Lang lang)
+    {
+        string html = await Show<MatrixBox3D>(lang, new() { [nameof(MatrixBox3D.Label)] = "B", [nameof(MatrixBox3D.Value)] = new Matrix3D(new(1, 2, 3), new(-4, 5, -6), new(0, -8, 9)) });
+
+        Assert.That(html, Does.Contain(lang.Pick(
+            "aria-label=\"B. a: 1 to the right, 2 up, 3 away from you. b: 4 to the left, 5 up, 6 towards you. c: 0 to the right, 8 down, 9 away from you.\"",
+            "aria-label=\"B. a: 1 nach rechts, 2 nach oben, 3 von dir weg. b: 4 nach links, 5 nach oben, 6 zu dir hin. c: 0 nach rechts, 8 nach unten, 9 von dir weg.\"")));
+        Assert.That(Regex.Matches(html, "<span class=\"number\"[^>]*>(.*?)</span>").Select(match => match.Groups[1].Value),
+            Is.EqualTo(new[] { "1", "2", "3", "−4", "5", "−6", "0", "−8", "9" }), "column by column");
+        Assert.That(html, Does.Contain("--count: 3; --rows: 3"));
+        Assert.That(Regex.Matches(html, @"--number: var\((.*?)\)").Select(match => match.Groups[1].Value), Is.EqualTo(new[] { "--first", "--second", "--chalk" }));
+    }
+
+    [Test]
+    public async Task ABoxInThePlaneKeepsNoRoomForAThirdNumber([Values] Lang lang)
+    {
+        string html = await Show<RowsColumnsDemo>(lang, []);
+
+        Assert.That(Regex.Matches(html, "class=\"columns\""), Has.Count.EqualTo(3));
+        Assert.That(html, Does.Not.Contain("--rows"));
     }
 
     [Test]

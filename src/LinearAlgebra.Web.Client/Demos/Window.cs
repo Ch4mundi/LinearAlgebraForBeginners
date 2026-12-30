@@ -19,7 +19,7 @@ public sealed record Window(int Distance, double Side, bool IsDividing)
 
     public const int Farthest = 10;
 
-    /// <summary>The sliders to the side goes so far in both directions, in steps of the same length.</summary>
+    /// <summary>The slider to the side goes so far in both directions, in steps of the same length.</summary>
     public const double FarthestAside = 0.5;
 
     /// <summary>The floor lies 1 below the eye. It begins right behind the pane, so nothing is ever divided by a number close to 0.</summary>

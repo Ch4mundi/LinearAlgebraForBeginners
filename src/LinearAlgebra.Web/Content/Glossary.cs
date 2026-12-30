@@ -153,6 +153,21 @@ public static class Glossary
             WordDe: "Goldener Schnitt",
             TextEn: "The number 1.618… In a line cut by it, the whole is 1.618… times as long as the longer part, and the longer part is 1.618… times as long as the shorter one.",
             TextDe: "Die Zahl 1,618… Ist eine Strecke so geteilt, dann ist die ganze 1,618…-mal so lang wie der längere Teil und dieser 1,618…-mal so lang wie der kürzere."),
+        new("space", "perspective",
+            WordEn: "Perspective",
+            WordDe: "Perspektive",
+            TextEn: "A way of drawing things as an eye sees them, as if you traced them on a window pane: what is twice as far away becomes half as large.",
+            TextDe: "Eine Art, Dinge so zu zeichnen, wie ein Auge sie sieht, als würde man sie auf einer Fensterscheibe nachzeichnen: Was doppelt so weit weg ist, wird halb so groß."),
+        new("space", "rgb",
+            WordEn: "RGB",
+            WordDe: "RGB",
+            TextEn: "Short for red, green and blue. Three numbers say how brightly the three tiny lights of a pixel shine, and together they make one colour.",
+            TextDe: "Kurz für Rot, Grün und Blau. Drei Zahlen sagen, wie hell die drei winzigen Lichter eines Pixels leuchten, und zusammen ergeben sie eine Farbe."),
+        new("space", "dimension",
+            WordEn: "Dimension",
+            WordDe: "Dimension",
+            TextEn: "How many numbers it takes to say where something is: 1 on a line, 2 in the plane and 3 in space. For calculating, there may be any number of them.",
+            TextDe: "Wie viele Zahlen man braucht, um zu sagen, wo etwas ist: 1 auf einer Geraden, 2 in der Ebene und 3 im Raum. Zum Rechnen dürfen es beliebig viele sein."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

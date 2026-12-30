@@ -5,6 +5,7 @@ using LinearAlgebra.Web.Client.Controls;
 using LinearAlgebra.Web.Client.Demos;
 using LinearAlgebra.Web.Client.Interop;
 using LinearAlgebra.Web.Client.Localization;
+using LinearAlgebra.Web.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
@@ -127,6 +128,22 @@ public class MatrixBoxTests
             Is.EqualTo(lang.Pick(new[] { "to the right", "up", "away from you" }, ["nach rechts", "nach oben", "von dir weg"])), "beside the rows, from top to bottom");
         Assert.That(html, Does.Contain("--count: 3; --rows: 3"));
         Assert.That(Regex.Matches(html, @"--number: var\((.*?)\)").Select(match => match.Groups[1].Value), Is.EqualTo(new[] { "--first", "--second", "--chalk" }));
+    }
+
+    // The only matrix of this kind in the text of chapter 10 is the same with rows and columns exchanged, so nobody would notice it there.
+    [Test]
+    public async Task AMatrixForSpaceInTheTextStandsInThreeColumns([Values] Lang lang)
+    {
+        string html = await Show<ThreeColumns>(lang, new()
+        {
+            [nameof(ThreeColumns.First)] = new Vector3D(1, 2, 3), [nameof(ThreeColumns.Second)] = new Vector3D(-4, 0.5, -6), [nameof(ThreeColumns.Third)] = new Vector3D(7, 8, 9),
+        });
+
+        Assert.That(html, Does.Contain(lang.Pick(
+            "aria-label=\"Matrix. First column: 1, 2 and 3. Second column: −4, 0.5 and −6. Third column: 7, 8 and 9.\"",
+            "aria-label=\"Matrix. Erste Spalte: 1, 2 und 3. Zweite Spalte: −4, 0,5 und −6. Dritte Spalte: 7, 8 und 9.\"")));
+        Assert.That(Regex.Matches(html, "<mtr>(.*?)</mtr>").Select(row => string.Join(" ", Regex.Matches(row.Value, "<mtd>(.*?)</mtd>").Select(number => Regex.Replace(number.Value, "<[^>]*>", "")))),
+            Is.EqualTo(lang.Pick(new[] { "1 −4 7", "2 0.5 8", "3 −6 9" }, ["1 −4 7", "2 0,5 8", "3 −6 9"])), "row by row");
     }
 
     [Test]

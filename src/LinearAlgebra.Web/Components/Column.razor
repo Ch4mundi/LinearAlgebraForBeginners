@@ -1,6 +1,7 @@
-@* An arrow in the text, as a small column: <Column Lang="Lang" X="3" Y="-2" />. A place is written with Write.Place, never like this. *@
+@* An arrow in the text, as a small column: <Column Lang="Lang" X="3" Y="-2" />, and in space <Column Lang="Lang" X="3" Y="2" Z="4" />. A place is written with
+   Write.Place, never like this. *@
 
-<math aria-label="@Write.Way(Lang, new Vector2D(X, Y))"><mrow><mo>(</mo><mtable class="matrix"><mtr><mtd>@Number(Lang, X)</mtd></mtr><mtr><mtd>@Number(Lang, Y)</mtd></mtr></mtable><mo>)</mo></mrow></math>
+<math aria-label="@Spoken"><mrow><mo>(</mo><mtable class="matrix"><mtr><mtd>@Number(Lang, X)</mtd></mtr><mtr><mtd>@Number(Lang, Y)</mtd></mtr>@if (Z is { } z) {<mtr><mtd>@Number(Lang, z)</mtd></mtr>}</mtable><mo>)</mo></mrow></math>
 
 @code {
     [Parameter, EditorRequired]
@@ -13,6 +14,12 @@
     /// <summary>How far up.</summary>
     [Parameter, EditorRequired]
     public double Y { get; set; }
+
+    /// <summary>How far forward, away from the viewer. Only for an arrow in space.</summary>
+    [Parameter]
+    public double? Z { get; set; }
+
+    private string Spoken => Z is { } z ? Write.Way(Lang, new Vector3D(X, Y, z)) : Write.Way(Lang, new Vector2D(X, Y));
 
     /// <summary>A number inside of a formula, with its minus sign.</summary>
     internal static MarkupString Number(Lang lang, double value) =>

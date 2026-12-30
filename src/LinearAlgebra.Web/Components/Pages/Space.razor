@@ -7,6 +7,505 @@
               "Kipp einen Würfel, zeichne einen anderen so auf eine Fensterscheibe, dass seine ferne Seite kleiner aussieht, und finde den Platz jeder Farbe, mit drei Experimenten im Browser.")" />
 
 <h1>@Lang.Pick("Into space", "In den Raum")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            Where is the lamp in your room? Stand in a corner and describe the way: go 3 steps to the right and 4 steps forward, and you are right below it. One number
+            is still missing: the lamp hangs 2 steps above the floor.
+        </p>
+        <p>
+            So an arrow in space has three numbers, always in the same order: to the right, up, forward. The way to the lamp is
+            <span class="keep"><Column Lang="Lang" X="3" Y="2" Z="4" />.</span> Forward means away from you, into the screen. In many books, the third number
+            counts towards the reader instead. Then it has the opposite sign.
+        </p>
+    </En>
+    <De>
+        <p>
+            Wo hängt die Lampe in deinem Zimmer? Stell dich in eine Ecke und beschreib den Weg: 3 Schritte nach rechts und 4 Schritte nach vorn, dann stehst du
+            genau darunter. Aber eine Zahl fehlt noch, denn die Lampe hängt 2 Schritte über dem Boden.
+        </p>
+        <p>
+            Ein Pfeil im Raum hat also drei Zahlen, immer in derselben Reihenfolge: nach rechts, nach oben, nach vorn. Der Weg zur Lampe ist
+            <span class="keep"><Column Lang="Lang" X="3" Y="2" Z="4" />.</span> Nach vorn heißt: von dir weg, in den Bildschirm hinein. In vielen Büchern zählt die
+            dritte Zahl stattdessen zum Leser hin. Dann hat sie das andere Vorzeichen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("One more row", "Eine Zeile mehr")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Nearly everything stays as you know it, with one more row:
+        </p>
+    </En>
+    <De>
+        <p>
+            Fast alles bleibt, wie du es kennst, nur mit einer Zeile mehr:
+        </p>
+    </De>
+</L>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>Adding: <span class="keep"><Column Lang="Lang" X="1" Y="2" Z="3" /> + <Column Lang="Lang" X="2" Y="0" Z="1" /> = <Column Lang="Lang" X="3" Y="2" Z="4" /></span></li>
+            <li>Stretching: <span class="keep">2 · <Column Lang="Lang" X="1" Y="2" Z="3" /> = <Column Lang="Lang" X="2" Y="4" Z="6" /></span></li>
+            <li>Dot product: <span class="keep"><Column Lang="Lang" X="1" Y="2" Z="3" /> · <Column Lang="Lang" X="2" Y="0" Z="1" /></span> = <span class="keep">1 · 2 + 2 · 0 + 3 · 1 = 5.</span> At a right angle, it is still 0.</li>
+        </En>
+        <De>
+            <li>Addieren: <span class="keep"><Column Lang="Lang" X="1" Y="2" Z="3" /> + <Column Lang="Lang" X="2" Y="0" Z="1" /> = <Column Lang="Lang" X="3" Y="2" Z="4" /></span></li>
+            <li>Strecken: <span class="keep">2 · <Column Lang="Lang" X="1" Y="2" Z="3" /> = <Column Lang="Lang" X="2" Y="4" Z="6" /></span></li>
+            <li>Skalarprodukt: <span class="keep"><Column Lang="Lang" X="1" Y="2" Z="3" /> · <Column Lang="Lang" X="2" Y="0" Z="1" /></span> = <span class="keep">1 · 2 + 2 · 0 + 3 · 1 = 5.</span> Im rechten Winkel ist es immer noch 0.</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            But two arrows no longer get you everywhere. If they do not lie on one line, their mixes only fill a flat sheet through 0, like a tabletop without an edge. To
+            leave it, you need a third arrow.
+        </p>
+        <p>
+            Now you can also picture the three equations from <span class="keep"><ChapterLink Lang="Lang" Slug="equations" />.</span> All places that fulfil
+            <span class="keep"><var>x</var> + <var>y</var> + <var>z</var> = 6</span> form a flat sheet, too. The second equation has its own, and the two meet in a
+            line. The third sheet crosses this line in a single place, <span class="keep">@Write.PlaceInSpace(Lang, new(1, 2, 3)):</span> the solution that you
+            calculated.
+        </p>
+    </En>
+    <De>
+        <p>
+            Aber zwei Pfeile bringen dich nicht mehr überall hin. Liegen sie nicht auf einer Geraden, füllen ihre Mischungen nur eine Ebene durch 0, wie eine
+            Tischplatte ohne Rand. Um sie zu verlassen, brauchst du einen dritten Pfeil.
+        </p>
+        <p>
+            Jetzt kannst du dir auch die drei Gleichungen aus <ChapterLink Lang="Lang" Slug="equations" /> vorstellen. Alle Orte, die
+            <span class="keep"><var>x</var> + <var>y</var> + <var>z</var> = 6</span> erfüllen, bilden ebenfalls eine Ebene. Die zweite Gleichung hat ihre
+            eigene, und die beiden treffen sich in einer Geraden. Die dritte Ebene schneidet diese Gerade an einem einzigen Ort,
+            <span class="keep">@Write.PlaceInSpace(Lang, new(1, 2, 3)):</span> der Lösung, die du ausgerechnet hast.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Three columns", "Drei Spalten")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            A matrix for space has three columns. They say where one step to the right, one step up and one step forward go. In the experiment, these are the arrows
+            <var>a</var>, <var>b</var> and <span class="keep"><var>c</var>,</span> stuck to a cube with an F on its front. “Forward” is called “away from you” there,
+            because one of the buttons tips the cube backwards.
+        </p>
+    </En>
+    <De>
+        <p>
+            Eine Matrix für den Raum hat drei Spalten. Sie sagen, wohin ein Schritt nach rechts, ein Schritt nach oben und ein Schritt nach vorn führen. Im
+            Experiment sind das die Pfeile <var>a</var>, <var>b</var> und <var>c</var> an einem Würfel mit einem F auf der Vorderseite. „Nach vorn“ heißt dort „von
+            dir weg“, denn einer der Knöpfe kippt den Würfel nach hinten.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><QuarterTurnsDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Turn your cube until it stands like the goal.</strong> There are three goals.</li>
+            <li><strong>Press “Begin again”, and then only one button, four times.</strong> Which arrow does not move?</li>
+            <li><strong>Press “Tip, spin”.</strong> Both cubes make the same two turns. Do they end up the same?</li>
+        </En>
+        <De>
+            <li><strong>Dreh deinen Würfel, bis er so steht wie das Ziel.</strong> Es gibt drei Ziele.</li>
+            <li><strong>Drück auf „Neu anfangen“ und dann viermal auf denselben Knopf.</strong> Welcher Pfeil bewegt sich nicht?</li>
+            <li><strong>Drück auf „Kippen, drehen“.</strong> Beide Würfel machen dieselben zwei Drehungen. Stehen sie am Ende gleich?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            One arrow stays where it is: the one around which the cube turns.
+        </p>
+        <p>
+            In the plane, it did not matter which of two turns came first. In space, it usually does: if you tip the cube first, the F ends up on top, and if you spin
+            it first, on the left. There is a determinant, too. In space, it says how many times as large every volume becomes.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ein Pfeil bleibt, wo er ist: der, um den sich der Würfel dreht.
+        </p>
+        <p>
+            In der Ebene war es egal, welche von zwei Drehungen zuerst kam. Im Raum kommt es meistens darauf an: Kippst du den Würfel zuerst, landet das F oben, und
+            drehst du ihn zuerst, landet es links. Auch eine Determinante gibt es. Im Raum sagt sie, <span class="keep">wievielmal</span> so groß jeder Rauminhalt
+            wird.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Onto a flat screen", "Auf einen flachen Bildschirm")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            A place on your screen has only two numbers. So what happens to the third one? The simplest idea is to leave it out.
+        </p>
+        <p>
+            Imagine that the screen is a window pane. Your eye is at 0, and the pane is 1 step in front of it. Behind it, a wire cube stands on a tiled floor. Two of
+            its corners have a dot: one on the near side, and one right behind it on the far side.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ein Ort auf deinem Bildschirm hat nur zwei Zahlen. Was passiert also mit der dritten? Am einfachsten wäre es, sie wegzulassen.
+        </p>
+        <p>
+            Stell dir vor, der Bildschirm ist eine Fensterscheibe. Dein Auge ist bei 0, und die Scheibe ist 1 Schritt davor. Dahinter steht ein Würfel aus Draht auf
+            einem Fliesenboden. Zwei seiner Ecken haben einen Punkt, eine auf der nahen Seite und eine genau dahinter, auf der fernen.
+        </p>
+    </De>
+</L>
 <Demo Lang="Lang"><WindowDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Push the slider “How far away?” from one end to the other.</strong> What changes in the picture?</li>
+            <li><strong>Look for the far side of the cube and for the tiles.</strong> Where have they gone?</li>
+            <li><strong>Now choose “divide by it”, and push both sliders.</strong> Where do the lines on the floor lead?</li>
+        </En>
+        <De>
+            <li><strong>Schieb den Regler „Wie weit weg?“ von einem Ende zum anderen.</strong> Was ändert sich am Bild?</li>
+            <li><strong>Such die ferne Seite des Würfels und die Fliesen.</strong> Wo sind sie geblieben?</li>
+            <li><strong>Wähl jetzt „durch sie teilen“ und schieb beide Regler.</strong> Wohin führen die Linien auf dem Boden?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            If you leave the third number out, you get a shadow as in <span class="keep"><ChapterLink Lang="Lang" Slug="shadows" />,</span> with light from far away.
+            The far side is as large as the near one and hides exactly behind it, and only a line is left of the whole floor. You never see a room like that.
+        </p>
+        <p>
+            Dividing gives you what your eye sees. One corner is at <span class="keep">@Write.PlaceInSpace(Lang, new(1, 1, 4)).</span> Divide all three numbers by 4, and
+            you get <span class="keep">@Write.PlaceInSpace(Lang, new(0.25, 0.25, 1)).</span> From your eye, both places lie in the same direction. And the third
+            number is now 1, so the new place is on the pane: that is where you see the corner. What is twice as far away looks half as large.
+        </p>
+        <p>
+            Try it at a real window: close one eye, keep your head still, and trace what you see on the glass, with a pen that wipes off. This way of drawing is called
+            <dfn id="perspective">perspective</dfn>.
+        </p>
+        <p>
+            The lamp close by, which <ChapterLink Lang="Lang" Slug="shadows" /> put off, follows the same rule. If your hand is 2 steps away from it and the wall 6,
+            the wall is 3 times as far away. So the shadow is 3 times as large.
+        </p>
+    </En>
+    <De>
+        <p>
+            Lässt du die dritte Zahl weg, bekommst du einen Schatten wie in <span class="keep"><ChapterLink Lang="Lang" Slug="shadows" />,</span> mit Licht von weit
+            her. Die ferne Seite des Würfels ist so groß wie die nahe und verschwindet genau dahinter, und vom ganzen Boden bleibt nur ein Strich. So siehst du ein
+            Zimmer nie.
+        </p>
+        <p>
+            Teilst du durch sie, bekommst du, was dein Auge sieht. Eine Ecke liegt bei <span class="keep">@Write.PlaceInSpace(Lang, new(1, 1, 4)).</span> Teilst du alle drei Zahlen
+            durch 4, bekommst du <span class="keep">@Write.PlaceInSpace(Lang, new(0.25, 0.25, 1)).</span> Von deinem Auge aus liegen beide Orte in derselben Richtung.
+            Und die dritte Zahl ist jetzt 1, also liegt der neue Ort auf der Scheibe: Dort siehst du die Ecke. Was doppelt so weit weg ist, sieht halb so groß aus.
+        </p>
+        <p>
+            Probier es an einem echten Fenster aus: Mach ein Auge zu, halt den Kopf still und zeichne auf der Scheibe nach, was du siehst, mit einem Stift, der sich
+            abwischen lässt. So zu zeichnen heißt <dfn id="perspective">Perspektive</dfn>.
+        </p>
+        <p>
+            Für die Lampe ganz in der Nähe, die in <ChapterLink Lang="Lang" Slug="shadows" /> noch warten musste, gilt dieselbe Regel. Ist deine Hand 2 Schritte von
+            ihr entfernt und die Wand 6, dann ist die Wand <span class="keep">3-mal</span> so weit weg. Also ist der Schatten <span class="keep">3-mal</span> so groß.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What no matrix can do", "Was keine Matrix kann")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            In <span class="keep"><ChapterLink Lang="Lang" Slug="moving" />,</span> every square of the grid became the same parallelogram. So lines that run side by
+            side still do so after the move. On the pane, the floor lines that lead away from you run towards one place, although on the floor they never meet. No
+            matrix can do that by itself.
+        </p>
+        <p>
+            In a photo of a sheet of paper that lies in front of you, the far edge is shorter as well. To straighten it, the Picture Lab in
+            <ChapterLink Lang="Lang" Slug="lab" /> needs two steps: first a matrix with three columns, then dividing by the third number. The eight equations from
+            <ChapterLink Lang="Lang" Slug="equations" /> will say which numbers belong in this matrix.
+        </p>
+    </En>
+    <De>
+        <p>
+            In <ChapterLink Lang="Lang" Slug="moving" /> wurde aus jedem Quadrat des Gitters dasselbe Parallelogramm. Linien, die nebeneinander herlaufen, tun das
+            also auch nach der Bewegung. Auf der Scheibe laufen die Linien, die auf dem Boden von dir wegführen, auf einen Ort zu, obwohl sie sich dort nie treffen.
+            Das kann keine Matrix allein.
+        </p>
+        <p>
+            Fotografierst du ein Blatt Papier, das vor dir liegt, ist seine ferne Kante ebenfalls kürzer. Um es zu entzerren, braucht das Bildlabor in
+            <ChapterLink Lang="Lang" Slug="lab" /> zwei Schritte: erst eine Matrix mit drei Spalten, dann das Teilen durch die dritte Zahl. Welche Zahlen in diese
+            Matrix gehören, werden die acht Gleichungen aus <ChapterLink Lang="Lang" Slug="equations" /> sagen.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Colours are three numbers, too", "Auch Farben sind drei Zahlen")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Every pixel of your screen has three tiny lights: a red, a green and a blue one. They are so close together that your eye mixes them into one colour. So a
+            colour is three numbers from 0 to 1, for how much red, green and blue there is. That is called <dfn id="rgb">RGB</dfn>.
+        </p>
+        <p>
+            Let red count to the right, green up and blue forward. Then every colour has its place, and together they fill a cube. This red is a light, not the
+            red arrow&nbsp;<span class="keep"><var>b</var>.</span>
+        </p>
+    </En>
+    <De>
+        <p>
+            Jedes Pixel deines Bildschirms hat drei winzige Lichter: ein rotes, ein grünes und ein blaues. Sie liegen so dicht beieinander, dass dein Auge sie zu
+            einer Farbe mischt. Eine Farbe besteht also aus drei Zahlen von 0 bis 1, für den Anteil an Rot, Grün und Blau. Das heißt <dfn id="rgb">RGB</dfn>.
+        </p>
+        <p>
+            Zähl Rot nach rechts, Grün nach oben und Blau nach vorn. Dann hat jede Farbe ihren Platz, und zusammen füllen sie einen Würfel. Dieses Rot ist ein Licht,
+            nicht der rote Pfeil&nbsp;<span class="keep"><var>b</var>.</span>
+        </p>
+    </De>
+</L>
 <Demo Lang="Lang"><ColourCubeDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Push all three sliders to 0, and then all three to 1.</strong> Which colours are in these two corners?</li>
+            <li><strong>Mix yellow.</strong> Which lights do you need?</li>
+            <li><strong>Choose “everything becomes grey”.</strong> Where do all the dots go? And how do the roof and the tree in the small picture look now?</li>
+        </En>
+        <De>
+            <li><strong>Schieb alle drei Regler auf 0 und dann alle drei auf 1.</strong> Welche Farben liegen in diesen beiden Ecken?</li>
+            <li><strong>Misch Gelb.</strong> Welche Lichter brauchst du dafür?</li>
+            <li><strong>Wähl „alles wird grau“.</strong> Wohin wandern alle Punkte? Und wie sehen Dach und Baum in dem kleinen Bild jetzt aus?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            A matrix takes all colours to new places at once. For grey, each of its nine numbers is ⅓. So pure red becomes a grey with ⅓ of each light, and so do pure
+            green and pure blue. In the end, the whole cube lies on one line from black to white.
+        </p>
+        <p>
+            Now the cube is flat, and as in <span class="keep"><ChapterLink Lang="Lang" Slug="way-back" />,</span> there is no way back. The brown roof and the green
+            tree have nearly the same grey, and nobody can calculate from it what they were.
+        </p>
+        <p>
+            Our grey is the plain average. Many programs give green more weight, because our eyes are most sensitive to it.
+        </p>
+    </En>
+    <De>
+        <p>
+            Eine Matrix bringt alle Farben auf einmal an neue Plätze. Für Grau ist jede ihrer neun Zahlen ⅓. Aus reinem Rot wird also ein Grau mit ⅓ von jedem Licht,
+            und genauso aus reinem Grün und reinem Blau. Am Ende liegt der ganze Würfel auf einer Linie von Schwarz nach Weiß.
+        </p>
+        <p>
+            Jetzt ist der Würfel flach, und wie in <ChapterLink Lang="Lang" Slug="way-back" /> gibt es keinen Weg zurück. Das braune Dach und der grüne Baum haben
+            fast dasselbe Grau, und niemand kann daraus ausrechnen, was sie waren.
+        </p>
+        <p>
+            Unser Grau ist der einfache Durchschnitt. Viele Programme geben Grün mehr Gewicht, weil unsere Augen dafür am empfindlichsten sind.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("More than three", "Mehr als drei")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Nobody can draw an arrow with four numbers. But you can calculate with it as before, with one row for each number. That also works for the list of a
+            hundred numbers in <span class="keep"><ChapterLink Lang="Lang" Slug="arrows" />.</span> How many numbers a place needs is called the
+            <dfn id="dimension">dimension</dfn>: 2 in the plane, and 3 in space.
+        </p>
+    </En>
+    <De>
+        <p>
+            Einen Pfeil mit vier Zahlen kann niemand zeichnen. Aber rechnen kannst du mit ihm wie bisher, mit einer Zeile für jede Zahl. Das klappt auch mit der Liste
+            aus hundert Zahlen in <span class="keep"><ChapterLink Lang="Lang" Slug="arrows" />.</span> Wie viele Zahlen ein Ort braucht, heißt
+            <dfn id="dimension">Dimension</dfn>: 2 in der Ebene, 3 im Raum.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Your eye is at 0, and the pane is 1 step away. Where on the pane do you see the place <span class="keep">@Write.PlaceInSpace(Lang, new(2, 1, 4))?</span></En>
+                <De>Dein Auge ist bei 0, und die Scheibe ist 1 Schritt entfernt. Wo auf der Scheibe siehst du den Ort <span class="keep">@Write.PlaceInSpace(Lang, new(2, 1, 4))?</span></De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        At <span class="keep">@Write.Place(Lang, new(0.5, 0.25)).</span> The third number is 4, so divide the other two by 4: 2 divided by 4 is 0.5,
+                        and 1 divided by 4 is 0.25.
+                    </En>
+                    <De>
+                        Bei <span class="keep">@Write.Place(Lang, new(0.5, 0.25)).</span> Die dritte Zahl ist 4, also teilst du die anderen beiden durch 4: 2 geteilt
+                        durch 4 ist 0,5, und 1 geteilt durch 4 ist 0,25.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Two trees are equally tall, but one of them looks only half as tall as the other. How many times as far away is it?</En>
+                <De>Zwei Bäume sind gleich hoch, aber einer sieht nur halb so hoch aus wie der andere. <span class="keep">Wievielmal</span> so weit weg ist er?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        Twice as far. Both heights are the same number, but for the farther tree, it is divided by a number twice as large. Then half as much comes
+                        out.
+                    </En>
+                    <De>
+                        Doppelt so weit. Beide Höhen sind dieselbe Zahl, aber beim ferneren Baum wird sie durch eine doppelt so große Zahl geteilt. Dann kommt halb so
+                        viel heraus.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>What does the matrix <ThreeColumns Lang="Lang" First="new(0, 0, 1)" Second="new(0, 1, 0)" Third="new(1, 0, 0)" /> do to a colour?</En>
+                <De>Was macht die Matrix <ThreeColumns Lang="Lang" First="new(0, 0, 1)" Second="new(0, 1, 0)" Third="new(1, 0, 0)" /> mit einer Farbe?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        It exchanges red and blue. The first column says that pure red becomes pure blue, and the third one that pure blue becomes pure red. Green
+                        stays green. In the experiment, this is “red and blue change places”.
+                    </En>
+                    <De>
+                        Sie vertauscht Rot und Blau. Die erste Spalte sagt, dass aus reinem Rot reines Blau wird, und die dritte, dass aus reinem Blau reines Rot
+                        wird. Grün bleibt Grün. Im Experiment heißt das „Rot und Blau tauschen“.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>A matrix with the columns <var>a</var>, <var>b</var> and <var>c</var> takes an arrow to a mix of its columns, as in the plane:</En>
+            <De>Eine Matrix mit den Spalten <var>a</var>, <var>b</var> und <var>c</var> macht aus einem Pfeil eine Mischung ihrer Spalten, wie in der Ebene:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><msub><mi>a</mi><mn>1</mn></msub></mtd><mtd><msub><mi>b</mi><mn>1</mn></msub></mtd><mtd><msub><mi>c</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>a</mi><mn>2</mn></msub></mtd><mtd><msub><mi>b</mi><mn>2</mn></msub></mtd><mtd><msub><mi>c</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd><msub><mi>a</mi><mn>3</mn></msub></mtd><mtd><msub><mi>b</mi><mn>3</mn></msub></mtd><mtd><msub><mi>c</mi><mn>3</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>·</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr><mtr><mtd><mi>z</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+    <math display="block">
+        <mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi><mo>·</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><mi>y</mi><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub><mo>+</mo><mi>z</mi><mo>·</mo><msub><mi>c</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><mi>x</mi><mo>·</mo><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><mi>y</mi><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub><mo>+</mo><mi>z</mi><mo>·</mo><msub><mi>c</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd><mi>x</mi><mo>·</mo><msub><mi>a</mi><mn>3</mn></msub><mo>+</mo><mi>y</mi><mo>·</mo><msub><mi>b</mi><mn>3</mn></msub><mo>+</mo><mi>z</mi><mo>·</mo><msub><mi>c</mi><mn>3</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>The dot product in space. Lengths and angles follow from it just as in <span class="keep"><ChapterLink Lang="Lang" Slug="shadows" />:</span></En>
+            <De>Das Skalarprodukt im Raum. Längen und Winkel folgen daraus genau wie in <span class="keep"><ChapterLink Lang="Lang" Slug="shadows" />:</span></De>
+        </L>
+    </p>
+    <math display="block">
+        <mi>a</mi><mo>·</mo><mi>b</mi>
+        <mo>=</mo>
+        <msub><mi>a</mi><mn>1</mn></msub><mo>·</mo><msub><mi>b</mi><mn>1</mn></msub>
+        <mo>+</mo>
+        <msub><mi>a</mi><mn>2</mn></msub><mo>·</mo><msub><mi>b</mi><mn>2</mn></msub>
+        <mo>+</mo>
+        <msub><mi>a</mi><mn>3</mn></msub><mo>·</mo><msub><mi>b</mi><mn>3</mn></msub>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                An eye at 0 looks forward through a pane that is 1 step away. A place in front of the eye has a <var>z</var> greater than 0, and appears here
+                on the pane:
+            </En>
+            <De>
+                Ein Auge bei 0 schaut nach vorn durch eine Scheibe, die 1 Schritt entfernt ist. Ein Ort vor dem Auge hat ein <var>z</var> größer als 0 und erscheint auf der
+                Scheibe hier:
+            </De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr><mtr><mtd><mi>z</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>→</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi><mo>/</mo><mi>z</mi></mtd></mtr><mtr><mtd><mi>y</mi><mo>/</mo><mi>z</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                In <span class="keep"><ChapterLink Lang="Lang" Slug="moving" />,</span> no matrix could push the whole plane, because 0 always stays where it is. The
+                third number gets around that. Give every place in the plane a third number that is always 1. Then a third column can push it, here by
+                <var>p</var> to the right and by <var>q</var> up:
+            </En>
+            <De>
+                In <ChapterLink Lang="Lang" Slug="moving" /> konnte keine Matrix die ganze Ebene verschieben, weil 0 immer an seinem Platz bleibt. Mit der dritten
+                Zahl geht es doch. Gib jedem Ort der Ebene eine dritte Zahl, die immer 1 ist. Dann kann eine dritte Spalte ihn verschieben, hier um <var>p</var> nach
+                rechts und um <var>q</var> nach oben:
+            </De>
+        </L>
+    </p>
+    <math display="block" class="long">
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd><mtd><mi>p</mi></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd><mtd><mi>q</mi></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>·</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>x</mi><mo>+</mo><mi>p</mi></mtd></mtr><mtr><mtd><mi>y</mi><mo>+</mo><mi>q</mi></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                That does not contradict <span class="keep"><ChapterLink Lang="Lang" Slug="moving" />:</span> the middle of the plane is now
+                <Column Lang="Lang" X="0" Y="0" Z="1" /> and no longer an arrow without a length, so it may move. The lab is going to use this, too.
+            </En>
+            <De>
+                Das widerspricht <ChapterLink Lang="Lang" Slug="moving" /> nicht: Die Mitte der Ebene ist jetzt <Column Lang="Lang" X="0" Y="0" Z="1" /> und kein
+                Pfeil ohne Länge mehr, also darf sie sich bewegen. Auch das benutzt später das Labor.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>An arrow in space has three numbers: to the right, up, forward. The rules stay the same, with one more row.</li>
+            <li>A matrix for space has three columns. For two turns in space, the order usually matters.</li>
+            <li>Leaving out the third number gives you a shadow. Dividing by it gives you what your eye sees, and no matrix can do that by itself.</li>
+            <li>A colour is three numbers, too, and a matrix changes all colours at once.</li>
+            <li>In space, the mixes of two arrows only fill a flat sheet. What if your goal lies beside it? That is what <ChapterLink Lang="Lang" Slug="best-line" /> is about.</li>
+        </En>
+        <De>
+            <li>Ein Pfeil im Raum hat drei Zahlen: nach rechts, nach oben, nach vorn. Die Regeln bleiben gleich, mit einer Zeile mehr.</li>
+            <li>Eine Matrix für den Raum hat drei Spalten. Bei zwei Drehungen im Raum kommt es meistens auf die Reihenfolge an.</li>
+            <li>Lässt du die dritte Zahl weg, bekommst du einen Schatten. Teilst du durch sie, bekommst du, was dein Auge sieht, und das kann keine Matrix allein.</li>
+            <li>Auch eine Farbe besteht aus drei Zahlen, und eine Matrix ändert alle Farben auf einmal.</li>
+            <li>Im Raum füllen die Mischungen zweier Pfeile nur eine Ebene. Was tun, wenn dein Ziel daneben liegt? Darum geht es in <ChapterLink Lang="Lang" Slug="best-line" />.</li>
+        </De>
+    </L>
+</ul>
+
 <ChapterPager Lang="Lang" Slug="space" />

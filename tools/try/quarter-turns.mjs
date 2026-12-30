@@ -1,4 +1,4 @@
-// "Tip the cube over" on the self-check page: three buttons turn a cube with an F by a quarter turn each.
+// "Tip the cube over", the first experiment of chapter 10: three buttons turn a cube with an F by a quarter turn each.
 //
 //   node tools/try/quarter-turns.mjs http://localhost:5495/LinearAlgebra
 //
@@ -21,7 +21,7 @@ const VIEWS = {
 const LINES = [[0.3, 0.2], [0.3, 0.5], [0.6, 0.82], [0.75, 0.82], [0.6, 0.48]];
 const GAPS = [[0.7, 0.2], [0.8, 0.5], [0.6, 0.65], [0.1, 0.82], [0.1, 0.48]];
 
-await tryPage('check', async page => {
+await tryPage('space', async page => {
     const { pick } = page;
     const demo = page.experiment('quarter-turns');
     const [tip, spin, roll] = [pick('Tip backwards', 'Nach hinten kippen'), pick('Spin', 'Drehen wie einen Kreisel'), pick('Roll to the side', 'Zur Seite rollen')];

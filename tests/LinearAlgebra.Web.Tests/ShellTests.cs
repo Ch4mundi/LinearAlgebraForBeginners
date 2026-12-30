@@ -583,7 +583,7 @@ public class ShellTests
 
     // Columns or rows: whoever exchanges them gets another move, and nothing else on the page would notice.
     [Test]
-    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row", "area", "way-back", "equations", "own-directions")] string slug, [Values] Lang lang)
+    public async Task TheMatricesInTheTextStandInColumns([Values("moving", "in-a-row", "area", "way-back", "equations", "own-directions", "space")] string slug, [Values] Lang lang)
     {
         string html = await ReadHtml(await Get($"/LinearAlgebra/{Chapters.All.Single(chapter => chapter.Slug == slug).Href(lang)}"));
 
@@ -591,8 +591,8 @@ public class ShellTests
         {
             string[] rows = Matches(match.Groups[2].Value, "<mtr>(.*?)</mtr>");
             string[][] numbers = [.. rows.Select(row => Matches(row, "<mtd>(.*?)</mtd>").Select(number => Regex.Replace(number, "<[^>]*>", "")).ToArray())];
-            string shown = $"{numbers[0][0]} {numbers[1][0]} | {numbers[0][1]} {numbers[1][1]}";
-            string spoken = Regex.Replace(match.Groups[1].Value, @"\p{L}+(?: \p{L}+)*:| (and|und)|\.(?!\d)", "").Trim();
+            string shown = string.Join(" | ", numbers[0].Select((_, column) => string.Join(" ", numbers.Select(row => row[column]))));
+            string spoken = Regex.Replace(match.Groups[1].Value, @"\p{L}+(?: \p{L}+)*:| (and|und)|[.,](?!\d)", "").Trim();
             Assert.That(Regex.Replace(spoken, @"\s+", " "), Is.EqualTo(shown.Replace(" | ", " ")), "A screen reader says the same.");
             return shown.Replace(',', '.');
         })];
@@ -607,6 +607,7 @@ public class ShellTests
             "2 1 | 1 2",
             "1.5 0.5 | −0.5 1", // goal 5 of chapter 4, which has no such line
         ]
+        : slug == "space" ? ["0 0 1 | 0 1 0 | 1 0 0"] // the third question: red and blue change places
         : slug == "way-back" ?
         [
             "0.5 −0.25 | 0.5 0.75", // read off in the experiment
@@ -636,6 +637,31 @@ public class ShellTests
             "0 1 | −1 0",
         ];
         Assert.That(matrices, Is.EqualTo(expected));
+    }
+
+    // In space, an arrow has three numbers in the text. What a screen reader says must be the same three, in the same order.
+    [Test]
+    public async Task TheArrowsInSpaceSayWhatTheyShow([Values] Lang lang)
+    {
+        string html = await ReadHtml(await Get($"/LinearAlgebra/{lang.Code()}/space"));
+
+        string[] arrows = [.. Regex.Matches(html, @"<math aria-label=""(?!Matrix)([^""]*)""(.*?)</math>", RegexOptions.Singleline).Select(match =>
+        {
+            string[] numbers = [.. Matches(match.Groups[2].Value, "<mtd>(.*?)</mtd>").Select(number => Regex.Replace(number, "<[^>]*>", ""))];
+            Assert.That(match.Groups[1].Value, Is.EqualTo(lang.Pick(
+                $"{numbers[0]} to the right, {numbers[1]} up, {numbers[2]} away from you",
+                $"{numbers[0]} nach rechts, {numbers[1]} nach oben, {numbers[2]} von dir weg")));
+            return string.Join(" ", numbers);
+        })];
+
+        Assert.That(arrows, Is.EqualTo(new[]
+        {
+            "3 2 4", // the way to the lamp
+            "1 2 3", "2 0 1", "3 2 4", // adding
+            "1 2 3", "2 4 6", // stretching
+            "1 2 3", "2 0 1", // the dot product
+            "0 0 1", // the middle of the plane, in the formulas
+        }));
     }
 
     // The reason for the rule in chapter 3 hangs on this picture: fold it along the dashed line, and everything changes places.

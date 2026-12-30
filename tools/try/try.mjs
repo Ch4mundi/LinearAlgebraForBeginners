@@ -1410,8 +1410,10 @@ function eyes() {
         },
         pressFarAway: async (name, button) => {
             const { space } = await spaceOf(name);
-            scrollTo({ top: 0, behavior: 'instant' });
-            if (space.getBoundingClientRect().top < 2 * innerHeight) {
+            const isAbove = space.getBoundingClientRect().top + scrollY < document.documentElement.scrollHeight / 2;
+            scrollTo({ top: isAbove ? document.documentElement.scrollHeight : 0, behavior: 'instant' });
+            const { top, bottom } = space.getBoundingClientRect();
+            if (isAbove ? bottom > -innerHeight : top < 2 * innerHeight) {
                 stop(`${name}: the picture is not far enough away`);
             }
             const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));

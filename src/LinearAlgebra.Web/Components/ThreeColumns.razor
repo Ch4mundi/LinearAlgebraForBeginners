@@ -1,0 +1,27 @@
+@* A matrix for space in the text, given by its three columns: <ThreeColumns Lang="Lang" First="new(0, 0, 1)" Second="new(0, 1, 0)" Third="new(1, 0, 0)" />.
+   For the plane, see TwoColumns.razor. *@
+
+<math aria-label="@Lang.Pick(
+    $"Matrix. First column: {All(First, "and")}. Second column: {All(Second, "and")}. Third column: {All(Third, "and")}.",
+    $"Matrix. Erste Spalte: {All(First, "und")}. Zweite Spalte: {All(Second, "und")}. Dritte Spalte: {All(Third, "und")}.")"><mrow><mo>(</mo><mtable class="matrix">@foreach (Func<Vector3D, double> number in s_rows) {<mtr><mtd>@Column.Number(Lang, number(First))</mtd><mtd>@Column.Number(Lang, number(Second))</mtd><mtd>@Column.Number(Lang, number(Third))</mtd></mtr>}</mtable><mo>)</mo></mrow></math>
+
+@code {
+    private static readonly Func<Vector3D, double>[] s_rows = [column => column.X, column => column.Y, column => column.Z];
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>Where "one step to the right" goes.</summary>
+    [Parameter, EditorRequired]
+    public Vector3D First { get; set; }
+
+    /// <summary>Where "one step up" goes.</summary>
+    [Parameter, EditorRequired]
+    public Vector3D Second { get; set; }
+
+    /// <summary>Where "one step forward" goes.</summary>
+    [Parameter, EditorRequired]
+    public Vector3D Third { get; set; }
+
+    private string All(Vector3D column, string and) => $"{Write.Number(Lang, column.X)}, {Write.Number(Lang, column.Y)} {and} {Write.Number(Lang, column.Z)}";
+}

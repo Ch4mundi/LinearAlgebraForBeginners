@@ -60,6 +60,7 @@ await tryPage('check', async page => {
             });
         };
         await page.expect(`${when}: the names beside the points of the arrows`, isThere, ['a', 'b', 'c']);
+        await page.expect(`${when}: the goal has no arrows`, (await demo.namesInSpace()).filter(({ text }) => text.length === 1).length, 3);
         const spots = ends.map(place);
         const zero = place([0, 0, 0]);
         const points = async () => {
@@ -68,7 +69,12 @@ await tryPage('check', async page => {
         };
         await page.expect(`${when}: the points of the arrows`, points, [true, true, true]);
     };
-    const gotIt = goal => page.expect(`goal ${goal} has a tick`, () => demo.isChosen(`${goal} ✓`), true);
+    /** What stands below the two cubes, from left to right. */
+    const captions = async () => (await demo.namesInSpace()).filter(({ text }) => text.length > 1).sort((one, other) => one.at[0] - other.at[0]).map(({ text }) => text);
+    const gotIt = async goal => {
+        await page.expect(`goal ${goal} has a tick`, () => demo.isChosen(`${goal} ✓`), true);
+        await page.expect(`below goal ${goal}`, captions, [pick('Your cube', 'Dein Würfel'), pick(`Goal ${goal} ✓`, `Ziel ${goal} ✓`)]);
+    };
     const view = async which => {
         await demo.press(pick(...which.names));
         await demo.expectDirection(`after "${pick(...which.names)}"`, which.from);
@@ -83,6 +89,7 @@ await tryPage('check', async page => {
     await page.expect('the first sentence', demo.sentence(), pick(
         'Turn your cube until it stands like the goal. There, the F is in front, and its upper end points down.',
         'Dreh deinen Würfel, bis er so steht wie das Ziel. Dort ist das F vorn, und sein oberes Ende zeigt nach unten.'));
+    await page.expect('below the cubes', captions, [pick('Your cube', 'Dein Würfel'), pick('Goal 1', 'Ziel 1')]);
     await page.expect('nothing to take back yet', [await demo.isOff(back), await demo.isOff(begin), await demo.isOff(own)], [true, true, true]);
 
     // Tipping backwards takes up to forward, and the front to the top.
@@ -151,8 +158,17 @@ await tryPage('check', async page => {
     await demo.pressTwice(roll);
     await expectF('after two quick presses', VIEWS.front, { side: HERE, up: DOWN, right: LEFT });
 
-    // In the middle of the way, the picture is there and nowhere else. "Back" goes back from there, and choosing a goal ends everything.
-    await demo.press(begin);
+    // The picture goes on from where it is, with the next turn and with "back". After 60 degrees, a name is as far from its beginning as from the middle.
+    const [[x, y], [right]] = await demo.pixelsOf([[0, 0, 0], [1, 0, 0]]);
+    for (const next of [tip, back]) {
+        await demo.press(begin);
+        await page.expect('the name of the first arrow at rest', async () => (await demo.namesInSpace()).some(({ text, at }) => text === 'a' && at[0] > right && Math.abs(at[1] - y) < 20), true);
+        await demo.pressOnItsWay(roll, next, 'a', right - x);
+        await page.expect('nothing moves any more', () => demo.isAtRest(), true);
+    }
+    await expectF('"back" after 60 degrees', VIEWS.front, { side: HERE, up: UP, right: RIGHT });
+
+    // The same with a real mouse, and a new goal ends everything.
     await demo.press(roll);
     await page.pause(250);
     await demo.press(back);
@@ -174,6 +190,7 @@ await tryPage('check', async page => {
     await page.expect('the sentence when both have turned', () => demo.sentence(), pick(
         'Left, first tipped, then spun: F on top, upper end to the right. Right, first spun, then tipped: F on the left, upper end away from you. So in space, the order matters.',
         'Links, erst gekippt, dann gedreht: F oben, oberes Ende nach rechts. Rechts, erst gedreht, dann gekippt: F links, oberes Ende von dir weg. Die Reihenfolge zählt.'));
+    await page.expect('below the two cubes', captions, [pick('tipped, spun', 'gekippt, gedreht'), pick('spun, tipped', 'gedreht, gekippt')]);
     await expectF('first tipped, then spun', VIEWS.slanted, { side: UP, up: RIGHT, right: HERE });
     await expectF('first spun, then tipped', VIEWS.slanted, { side: LEFT, up: AWAY, right: UP }, true);
     await page.expect('the matrix of the left cube', demo.numbersIn(pick('Left cube. a', 'Linker Würfel. a')), ['0', '0', '−1', '1', '0', '0', '0', '−1', '0']);
@@ -206,6 +223,21 @@ await tryPage('check', async page => {
     await expectArrows('with the keys', VIEWS.slanted, [HERE, RIGHT, DOWN]);
     await demo.keysInSpace('ArrowDown', 9);
     await demo.expectDirection('after the arrow keys', [0, 1, 0]);
+
+    // ---- For visitors who prefer less motion, everything is at its end at once ----
+
+    await page.preferLessMotion();
+    await demo.press(pick(...VIEWS.slanted.names));
+    await page.expect('the view is there without a movement', await demo.isAtRest(), true);
+    await demo.expectDirection('without a movement', VIEWS.slanted.from);
+    await demo.press(begin);
+    await demo.press(roll);
+    await page.expect('a turn has ended without a movement', await demo.isAtRest(), true);
+    await expectF('a turn without a movement', VIEWS.slanted, { side: HERE, up: LEFT, right: UP });
+    await demo.press(pairs[0]);
+    await page.expect('both orders have ended without a movement', await demo.isAtRest(), true);
+    await expectF('both orders without a movement', VIEWS.slanted, { side: LEFT, up: AWAY, right: UP }, true);
+    await page.preferLessMotion(false);
 
     // In the middle of a turn, the visitor leaves.
     await demo.press(pairs[0]);

@@ -80,6 +80,12 @@ await tryPage('check', async page => {
         await page.expect(`${pick(...view.names)}: the F, where no lines are`, beside.map(colour => colour !== '' && colour !== CHALK), beside.map(() => true));
     }
 
+    // What is in front hides what is behind it: the yellow and the red arrow begin in the middle of the cube, and from the front its side lies before them.
+    const onSide = seenFrom(VIEWS[1]);
+    const [overYellow, overRed, overNothing] = await demo.coloursAt([[0.3, 0, -0.4], [0, 0.37, -0.4], [0.3, -0.25, -0.4]].map(onSide));
+    await page.expect('the side of the cube before the arrows in it', [overYellow, overRed], [overNothing, overNothing]);
+    await page.expect('the arrows outside of the cube', (await demo.coloursAt([[1, 0, 0], [0, 1, 0]].map(onSide))).map(colour => colour !== '' && colour !== overNothing), [true, true]);
+
     // Dragging a quarter of the way round: what is in front goes with the hand, so its left side appears.
     await demo.press(pick('From the front', 'Von vorn'));
     await demo.expectDirection('before dragging', [0, 0, -1]);

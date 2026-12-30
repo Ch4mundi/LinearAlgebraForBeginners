@@ -215,6 +215,12 @@ class Page {
         await this.ask('pause', milliseconds);
     }
 
+    /** Whether the visitor prefers less motion, from now on until another page is opened. */
+    async preferLessMotion(isPreferred = true) {
+        const features = [{ name: 'prefers-color-scheme', value: this.#window.scheme }, { name: 'prefers-reduced-motion', value: isPreferred ? 'reduce' : 'no-preference' }];
+        await this.#send('Emulation.setEmulatedMedia', { features });
+    }
+
     /** Clicks, or taps with a finger, and waits until the page has heard of it: a phone makes a click out of a tap only a little later. */
     async click([x, y], what, event = 'click', count = 1) {
         const before = await this.ask('heard', event);
@@ -640,6 +646,18 @@ class Experiment {
     /** All names on the canvas: { text, colour: "first", at: [x, y], reach: [half its width, half its height] }, in pixels. */
     namesInSpace() {
         return this.#ask('namesInSpace');
+    }
+
+    /**
+     * Starts a movement with one button and presses another one while the picture is on its way, as soon as a name has come "distance" pixels far. Then the
+     * picture has to go on from there: says something if one of the next two pictures is closer to the beginning than to the place where the name was.
+     */
+    async pressOnItsWay(first, second, name, distance) {
+        const { began, was, next } = await this.#ask('pressOnItsWay', first, second, name, distance);
+        const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (next.length === 0 || next.some(at => far(at, was) > far(at, began))) {
+            this.#page.report(`${this.#name}: "${second}" in the middle of "${first}" makes the picture jump: ${name} went from ${listed([began])} to ${listed([was])}, and then it was at ${listed(next)}`);
+        }
     }
 
     /** What a screen reader says about the picture. */
@@ -1220,6 +1238,32 @@ function eyes() {
             const style = getComputedStyle(space);
             const colours = ['first', 'second', 'result', 'chalk', 'chalk-soft'].map(colour => [style.getPropertyValue(`--${colour}`).trim().toLowerCase(), colour]);
             return (written.get(space.querySelector('.names')) ?? []).map(({ colour, ...one }) => ({ ...one, colour: new Map(colours).get(colour) }));
+        },
+        pressOnItsWay: async (name, first, second, label, distance) => {
+            const { space, id, module } = await spaceOf(name);
+            module.picture(id); // draws what is new
+            const texts = () => written.get(space.querySelector('.names'));
+            const place = () => texts().find(({ text }) => text === label)?.at ?? stop(`${name}: the name "${label}" cannot be read`);
+            const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+            const [began, start] = [place(), performance.now()];
+            find(name, 'button', first).click();
+            while (Math.hypot(place()[0] - began[0], place()[1] - began[1]) < distance) {
+                await frame();
+                if (performance.now() - start > 3000) {
+                    stop(`${name}: "${first}" does not move the name "${label}" by ${distance} pixels`);
+                }
+            }
+            const was = place();
+            find(name, 'button', second).click();
+            const next = [];
+            for (let i = 0, seen = texts(); i < 10 && next.length < 2; i++) {
+                await frame();
+                if (texts() !== seen) { // another picture
+                    seen = texts();
+                    next.push(place());
+                }
+            }
+            return { began, was, next };
         },
         description: async name => clean((await spaceOf(name)).canvas.ariaLabel),
         rememberSpaces: () => {

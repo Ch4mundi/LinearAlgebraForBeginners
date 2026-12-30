@@ -211,6 +211,9 @@ await tryPage('check', async page => {
     await expectF('the own cube has waited', VIEWS.slanted, { side: UP, up: AWAY, right: RIGHT });
     await expectF('its goal is there again', VIEWS.slanted, { side: HERE, up: DOWN, right: LEFT }, true);
 
+    // The left cube is the first one, as the sentence says.
+    await page.expect('which cube turns first', await demo.whichMovesFirst(pairs[0]), 'left');
+
     // Another pair in the middle, and then back to the own cube in the middle of that: nothing goes on behind the visitor's back.
     await demo.press(pairs[1]);
     await page.pause(300);

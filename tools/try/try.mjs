@@ -680,6 +680,19 @@ class Experiment {
         await this.#page.settle();
     }
 
+    /** Presses a view button, and says by how many degrees the picture turns until it is there. */
+    degreesOfGlide(button) {
+        return this.#ask('degreesOfGlide', button);
+    }
+
+    /**
+     * Presses a button that moves two pictures one after the other, and says which of them is the first: "left" or "right". Before that, both have to look the
+     * same, already in the very first picture. Looks at the names of their arrows.
+     */
+    whichMovesFirst(button) {
+        return this.#ask('whichMovesFirst', button);
+    }
+
     /** All names, as they would stand on a canvas with this width. */
     namesInWidth(width) {
         return this.#ask('namesInWidth', width);
@@ -1281,6 +1294,40 @@ function eyes() {
             find(name, 'button', button).click();
             await wait(900);
             space.scrollIntoView({ block: 'start', behavior: 'instant' });
+        },
+        degreesOfGlide: async (name, button) => {
+            const { id, module } = await spaceOf(name);
+            const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+            let [before, degrees, quiet] = [module.direction(id), 0, 0];
+            find(name, 'button', button).click();
+            while (quiet < 10) { // frames without a movement
+                await frame();
+                const now = module.direction(id);
+                const step = Math.acos(Math.min(1, now.reduce((sum, value, i) => sum + value * before[i], 0))) * 180 / Math.PI;
+                quiet = step < 0.001 ? quiet + 1 : 0;
+                [before, degrees] = [now, degrees + step];
+            }
+            return degrees;
+        },
+        whichMovesFirst: async (name, button) => {
+            const { space, canvas } = await spaceOf(name);
+            const arrows = () => (written.get(space.querySelector('.names')) ?? []).filter(({ text }) => text.length === 1);
+            const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+            find(name, 'button', button).click();
+            await frame();
+            const before = arrows(); // first those of the left picture, then those of the right one
+            const half = before.length / 2;
+            const ways = before.slice(half).map(({ at }, i) => [at[0] - before[i].at[0], at[1] - before[i].at[1]]);
+            if (ways.length === 0 || ways.some(way => Math.hypot(way[0] - ways[0][0], way[1] - ways[0][1]) > 25)) {
+                return 'they do not begin in the same position';
+            }
+            for (const start = performance.now(); performance.now() - start < 3000; await frame()) {
+                const moved = arrows().find(({ at }, i) => before[i] && Math.hypot(at[0] - before[i].at[0], at[1] - before[i].at[1]) > 25);
+                if (moved) {
+                    return moved.at[0] < canvas.clientWidth / 2 ? 'left' : 'right';
+                }
+            }
+            return 'none';
         },
         namesInWidth: async (name, width) => {
             const { space, id, module } = await spaceOf(name);

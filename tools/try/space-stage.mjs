@@ -86,6 +86,38 @@ await tryPage('check', async page => {
     await page.expect('the side of the cube before the arrows in it', [overYellow, overRed], [overNothing, overNothing]);
     await page.expect('the arrows outside of the cube', (await demo.coloursAt([[1, 0, 0], [0, 1, 0]].map(onSide))).map(colour => colour !== '' && colour !== overNothing), [true, true]);
 
+    // The side that one looks at straight on is equally bright from everywhere, because the lamp comes along.
+    const sides = [];
+    for (const [view, spot] of [[VIEWS[1], [0.3, -0.25, -0.4]], [VIEWS[2], [-0.4, -0.25, 0.3]], [VIEWS[3], [0.25, 0.4, -0.3]]]) {
+        await demo.press(pick(...view.names));
+        await demo.expectDirection('before looking at one side', view.from);
+        sides.push(...await demo.coloursAt([seenFrom(view)(spot)]));
+    }
+    await page.expect('the sides of the cube, each seen straight on', sides, sides.map(() => overNothing));
+
+    // The sheet lies below everything from -1 to 1. It is too pale to be read here, but its edges are not. A line may be a pixel beside its place.
+    const isSomethingAt = async spot => (await demo.coloursAt([-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => [spot[0] + x, spot[1] + y])))).some(colour => colour !== '');
+    const fromAbove = seenFrom(VIEWS[3]);
+    for (const edge of [[1, -1, 0.7], [-1, -1, -0.7], [0.7, -1, 1], [0.7, -1, -1]]) {
+        await page.expect(`the edge of the sheet at ${edge}`, await isSomethingAt(fromAbove(edge)), true);
+    }
+
+    // From the front: the sign for the right angle lies to the left of the dashed line and above the sheet, and not on another side of its corner.
+    await demo.press(pick(...VIEWS[1].names));
+    await demo.expectDirection('before looking at the right angle', VIEWS[1].from);
+    const corner = onSide([1, -1, -0.5]);
+    await page.expect('the sign for the right angle', [await isSomethingAt([corner[0] - 14, corner[1] - 14]), await isSomethingAt([corner[0] + 14, corner[1] - 14])], [true, false]);
+    const [top, bottom] = [onSide([1, 1.1, -0.5]), onSide([1, 0.3, -0.5])].map(([, y]) => Math.round(y));
+    const alongIt = await demo.coloursAt(Array.from({ length: bottom - top }, (_, i) => [corner[0], top + i]));
+    const changes = alongIt.filter((colour, i) => i > 0 && (colour === '') !== (alongIt[i - 1] === '')).length;
+    await page.expect(`the line below P has gaps: ${changes} times from line to gap or back`, changes >= 4, true);
+
+    // The view glides the shorter way round.
+    await demo.press(pick(...VIEWS[0].names));
+    await demo.expectDirection('before the glide', VIEWS[0].from);
+    const degrees = await demo.degreesOfGlide(pick(...VIEWS[2].names));
+    await page.expect(`from slanted to the left is not far, and the picture turned by ${Math.round(degrees)} degrees`, degrees > 40 && degrees < 90, true);
+
     // Dragging a quarter of the way round: what is in front goes with the hand, so its left side appears.
     await demo.press(pick('From the front', 'Von vorn'));
     await demo.expectDirection('before dragging', [0, 0, -1]);

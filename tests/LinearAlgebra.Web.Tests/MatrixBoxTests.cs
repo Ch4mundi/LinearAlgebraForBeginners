@@ -123,6 +123,8 @@ public class MatrixBoxTests
             "aria-label=\"B. a: 1 nach rechts, 2 nach oben, 3 von dir weg. b: 4 nach links, 5 nach oben, 6 zu dir hin. c: 0 nach rechts, 8 nach unten, 9 von dir weg.\"")));
         Assert.That(Regex.Matches(html, "<span class=\"number\"[^>]*>(.*?)</span>").Select(match => match.Groups[1].Value),
             Is.EqualTo(new[] { "1", "2", "3", "−4", "5", "−6", "0", "−8", "9" }), "column by column");
+        Assert.That(Regex.Matches(Regex.Match(html, "<div class=\"rows\".*?</div>", RegexOptions.Singleline).Value, "<span[^>]*>(.*?)</span>").Select(match => match.Groups[1].Value),
+            Is.EqualTo(lang.Pick(new[] { "to the right", "up", "away from you" }, ["nach rechts", "nach oben", "von dir weg"])), "beside the rows, from top to bottom");
         Assert.That(html, Does.Contain("--count: 3; --rows: 3"));
         Assert.That(Regex.Matches(html, @"--number: var\((.*?)\)").Select(match => match.Groups[1].Value), Is.EqualTo(new[] { "--first", "--second", "--chalk" }));
     }

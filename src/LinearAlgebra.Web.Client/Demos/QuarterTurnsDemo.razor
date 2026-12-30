@@ -158,6 +158,8 @@
         Set(_turns.Compare(pair));
         (TurningWay one, TurningWay other) = (TurningWay.Of(pair.First, pair.Second), TurningWay.Of(pair.Second, pair.First));
         _isShowing = true;
+        Draw(_space, Matrix3D.Resting); // or the end would be seen for a moment, before anything has turned
+        Draw(_space?.Beside, Matrix3D.Resting);
         _motion?.Run(SecondsPerTurn * (one.Length + other.Length), share =>
         {
             if (share == 1)

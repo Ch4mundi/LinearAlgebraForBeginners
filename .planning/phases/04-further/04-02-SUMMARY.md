@@ -184,6 +184,18 @@ Before the next faults were planted, two more things got a check, because nothin
 
 Where only one of the two is named, the other one was mostly not run: the unit tests cannot see JavaScript and pixels. A wrong word in a sentence is only found where a test compares the whole sentence.
 
+### Independent check afterwards
+
+A second look in a fresh copy, with a separate model of the cube: all 24 positions for all three goals in five windows, and buttons pressed at random during movements. 8,393 comparisons of matrices, sentences, buttons, heights and pictures, and no difference. It also found what no test had noticed:
+
+- **The end was seen for one frame before both orders began.** "Tip, spin" drew the result first and then started the movement. Now both cubes are at rest in the first picture. No experiment of chapters 1 to 9 does this
+- **The words below the two cubes lay on each other** in German at 320 px. They move apart and get smaller where there is too little room
+- **`DrawDots` with an empty list left the last dots where they were.** Nothing uses that yet, but chapters 10 and 11 might
+
+The browser tests ask the app to draw before they read pixels, so they could not notice an old picture on the screen. `isUpToDate` takes a photograph of the screen instead. The pictures were right.
+
+Of 10 other planted faults, seven were found by no test: the right cube turning first, "up" and "away from you" exchanged beside the matrix, the sign for a right angle on the wrong side, the sheet in another place, a dashed line without gaps, a view that glides the long way round, and a lamp that stays behind. There is a check for each of them now. New in `try.mjs`: `isUpToDate`, `pressFarAway`, `namesInWidth`, `degreesOfGlide`, `whichMovesFirst`.
+
 ## Issues Encountered
 - None that are still open
 

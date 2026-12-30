@@ -55,8 +55,16 @@ export async function stopChrome() {
         chrome.kill('SIGKILL');
         await chromeHasStopped;
     }
-    // Helper processes may still be writing for a moment.
-    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    // Helper processes may still be writing for a moment. "maxRetries" does not help if they do so in a folder further inside. What cannot be deleted at all
+    // stays in the folder for temporary files: that says nothing about the page, so no test may fail because of it.
+    for (let i = 0; i < 20; i++) {
+        try {
+            rmSync(profile, { recursive: true, force: true });
+            return;
+        } catch {
+            await sleep(200);
+        }
+    }
 }
 
 /**

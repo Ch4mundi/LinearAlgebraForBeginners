@@ -196,6 +196,8 @@ The browser tests ask the app to draw before they read pixels, so they could not
 
 Of 10 other planted faults, seven were found by no test: the right cube turning first, "up" and "away from you" exchanged beside the matrix, the sign for a right angle on the wrong side, the sheet in another place, a dashed line without gaps, a view that glides the long way round, and a lamp that stays behind. There is a check for each of them now. New in `try.mjs`: `isUpToDate`, `pressFarAway`, `namesInWidth`, `degreesOfGlide`, `whichMovesFirst`.
 
+In one of the complete runs, a test failed after it had passed: Chrome was still writing into its temporary folder while the folder was being deleted. `stopChrome` tries again now, and a folder that is left over fails no test. After that, `all.mjs` passed on the final version: 66 tests in 311 s.
+
 ## Issues Encountered
 - None that are still open
 

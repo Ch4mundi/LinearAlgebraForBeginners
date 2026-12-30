@@ -153,8 +153,17 @@ await tryPage('best-line', async page => {
     await fit.keys(point(2), 'ArrowUp');
     const tenths = { left: 1.6, right: 1.6, heights: [1.5, 0.5, 2.5, 3.5, 0] };
     await expectLine('a point in the middle lifts it', tenths, true, bestSentence(tenths));
-    // Back to the line of the visitor, in the middle of which they press a key: nothing jumps, and nothing goes on.
     await expectWay('back to the measured points', await fit.courseOfDrawing('choice', withSquares), tenths, line(1, 3));
+
+    // Another choice in the middle of a movement: it goes on from where the line is, and not from where the line was going to.
+    await fit.keys(leftEnd, 'ArrowUp', 5);
+    await fit.press(show);
+    const lefts = (await fit.courseOfDrawing('choice', points)).map(({ lines: [{ corners: [[x1, y1], [x2, y2]] }] }) => y1 - x1 * (y2 - y1) / (x2 - x1));
+    await page.expect(`another choice in the middle of the way: the left end goes on from there, ${lefts.map(left => left.toFixed(2)).join(' ')}`,
+        [lefts[0] > 1.2, lefts.slice(1).every((left, i) => Math.abs(left - lefts[i]) < 0.7), Math.abs(lefts.at(-1) - 1) < 0.02], [true, true, true]);
+    await fit.choose(withSquares);
+
+    // A key in the middle of a movement: nothing jumps, and nothing goes on.
     await fit.keys(leftEnd, 'ArrowUp', 5);
     await fit.press(show);
     await page.pause(300);
@@ -231,17 +240,18 @@ await tryPage('best-line', async page => {
         const covered = all.filter((one, i) => all.some((other, j) => i !== j && [0, 1].every(k => Math.abs(one.at[k] - other.at[k]) < one.reach[k] + other.reach[k]))
             || dots.some(spot => [0, 1].every(k => Math.abs(one.at[k] - spot[k]) < one.reach[k] + 3)));
         await page.expect(`${when}: names that lie on another one or on a dot`, covered.map(({ text }) => text), []);
-        // Points on both arrows and on the way, and one on each leg of the sign for a right angle. It is 14 pixels long.
+        // Points on both arrows and on the way, and one on each leg of the sign for a right angle. It is 14 pixels long. Everywhere else, no sign may be
+        // left, neither at this mix nor at the best one.
         const ofA = A.map(value => growth * value);
         const between = (from, to, share) => from.map((value, i) => value + share * (to[i] - value));
-        const [toGoal, alongB] = [flat(unit(way)), flat(unit(B))];
-        const sign = [[14, 7], [7, 14]].map(([far, aside]) => place(end).map((value, i) => value + far * toGoal[i] + aside * alongB[i]));
+        const signAt = (mix, toGoal) => [[14, 7], [7, 14]].map(([far, aside]) => place(mix).map((value, i) => value + far * flat(unit(toGoal))[i] + aside * flat(unit(B))[i]));
+        const signs = [...signAt(end, way), ...(isBest ? [] : signAt([1, 3, 5], [0.5, -1, 0.5]))];
         const spots = [
             ...(growth > 0 ? [0.3, 0.45, 0.6].map(share => ['first', place(between([0, 0, 0], ofA, share))]) : []),
             ...(start > 0 ? [0.3, 0.45, 0.6].map(share => ['second', place(between(ofA, end, share))]) : []),
             ['result', place(end)], ...[0.5, 0.7].map(share => ['result', place(between(end, PLANT, share))]),
             ['chalk', place(PLANT)],
-            ...sign.map(spot => ['chalk', spot]),
+            ...signs.map(spot => ['chalk', spot]),
         ];
         // Lines are thin, and seen from the edge of the sheet, its own edges lie on the arrows. So it is enough if the colour is close to the place.
         const near = [-2, -1, 0, 1, 2].flatMap(right => [-2, -1, 0, 1, 2].map(down => [right, down])).filter(aside => Math.hypot(...aside) <= 2);
@@ -249,7 +259,7 @@ await tryPage('best-line', async page => {
             const seen = (await foot.coloursAt(spots.flatMap(([, [x, y]]) => near.map(([right, down]) => [x + right, y + down])))).map(nameOf);
             return spots.map(([colour], i) => `${colour} ${seen.slice(near.length * i, near.length * (i + 1)).includes(colour) ? 'is there' : 'is missing'}`);
         };
-        const wanted = spots.map(([colour], i) => `${colour} ${i < spots.length - 2 || isBest ? 'is there' : 'is missing'}`);
+        const wanted = spots.map(([colour], i) => `${colour} ${i < spots.length - signs.length || isBest ? 'is there' : 'is missing'}`);
         await page.expect(`${when}: both arrows, the mix, the way to the goal, the goal and the sign for a right angle at ${JSON.stringify(spots.map(([, spot]) => spot.map(Math.round)))}`, areThere, wanted);
         await page.expect(`${when}: what a screen reader says about the right angle`, (await foot.description()).includes(pick('at a right angle to the sheet', 'im rechten Winkel zur Ebene')), isBest);
         await page.expect(`${when}: what a screen reader says about the mix`, (await foot.description()).includes(pick(`the mix at (${end.map(number).join(', ')}), on a flat sheet`, `zur Mischung bei (${end.map(number).join(' | ')}), auf einer Ebene`)), true);
@@ -267,14 +277,24 @@ await tryPage('best-line', async page => {
     }
 
     // The sliders one after the other, as the text says. Whatever belongs to the best place comes and goes with it, more than once.
+    // Asked only once and before anything else, because every other question about space draws the picture anew.
     await foot.slide(m, 2);
+    await page.expect('the picture on the screen is the newest one', await foot.isUpToDate(), true);
     await expectBoth(VIEWS.slanted, 2, 1);
-    await page.expect('the picture on the screen is the newest one', () => foot.isUpToDate(), true);
     await foot.slide(n, 1.5);
     await expectBoth(VIEWS.slanted, 2, 1.5);
     await foot.slide(m, 0);
     await foot.slide(n, 0);
     await expectBoth(VIEWS.slanted, 0, 0);
+    // Without the arrows, the sheet lies free. It has edges around all that the sliders can reach, and only between them it has a colour.
+    const { place: inSpace } = await look(VIEWS.slanted);
+    const mixAt = ([growth, start]) => inSpace([0, 1, 2].map(week => growth * week + start));
+    const edges = [[1.5, 0], [0, 1.3], [3, 1], [1.5, 2]];
+    const around = [-2, -1, 0, 1, 2].flatMap(right => [-2, -1, 0, 1, 2].map(down => [right, down]));
+    const atEdges = await foot.coloursAt(edges.map(mixAt).flatMap(([x, y]) => around.map(([right, down]) => [x + right, y + down])));
+    await page.expect('the four edges of the sheet', edges.map((_, i) => atEdges.slice(around.length * i, around.length * (i + 1)).some(colour => colour !== '')), [true, true, true, true]);
+    const [background, ...onScreen] = await foot.coloursOnScreen([[3.4, 1], [1.5, 2.5], [0.6, 1.5], [1.5, 1.2], [2.6, 0.7]].map(mixAt));
+    await page.expect(`beside the sheet, and three times on it: ${[background, ...onScreen]}`, onScreen.map(colour => colour === background), [true, false, false, false]);
     await foot.slide(m, 3);
     await expectBoth(VIEWS.slanted, 3, 0);
     await page.expect('what stands beside the sliders', [await foot.slider(m), await foot.slider(n)], ['3', '0']);
@@ -294,8 +314,9 @@ await tryPage('best-line', async page => {
     await expectBoth(VIEWS.along, 2.5, 1);
     await page.ask('focus', 'foot', 'slider', m);
     await page.key('ArrowLeft');
+    await page.settle();
+    await page.expect('the picture along the sheet on the screen', await foot.isUpToDate(), true);
     await expectBoth(VIEWS.along, 2, 1);
-    await page.expect('the picture along the sheet on the screen', () => foot.isUpToDate(), true);
     const seen = await look(VIEWS.along);
     const [atMix, atGoal] = [await foot.middleOfColour('#2fcbf0', seen.place([1, 3, 5]), 6), await foot.middleOfColour('#f6f8fd', seen.place(PLANT), 6)];
     const far = Math.hypot(atMix[0] - atGoal[0], atMix[1] - atGoal[1]) / seen.step;

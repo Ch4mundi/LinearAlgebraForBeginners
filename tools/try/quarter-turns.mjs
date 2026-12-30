@@ -176,10 +176,11 @@ await tryPage('space', async page => {
     await page.expect('the name on the screen', above.filter(colour => colour === CHALK).length > 5, true);
 
     // The picture goes on from where it is, with the next turn and with "back". After 60 degrees, a name is as far from its beginning as from the middle.
-    const [[x, y], [right]] = await demo.pixelsOf([[0, 0, 0], [1, 0, 0]]);
+    // Whether it lies beyond the point of its arrow or beside it depends on the way there: names stay where they are until another place is clearly better.
+    const [[x], [right]] = await demo.pixelsOf([[0, 0, 0], [1, 0, 0]]);
     for (const next of [tip, back]) {
         await demo.press(begin);
-        await page.expect('the name of the first arrow at rest', async () => (await demo.namesInSpace()).some(({ text, at }) => text === 'a' && at[0] > right && Math.abs(at[1] - y) < 20), true);
+        await expectArrows('at rest before the next turn', VIEWS.front, [RIGHT, UP, AWAY]);
         await demo.pressOnItsWay(roll, next, 'a', right - x);
         await page.expect('nothing moves any more', () => demo.isAtRest(), true);
     }

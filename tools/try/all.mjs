@@ -46,6 +46,11 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     });
 }
 
+// Neighbours need the same things, for example four windows in which everything is drawn in space. So the tests do not begin one after the other, but far
+// apart: number 0, 29, 58 and so on, and from the beginning again. 29 is a prime number, so none is left out unless their number is a multiple of it.
+const APART = tests.length % 29 === 0 ? 1 : 29;
+const order = tests.map((_, i) => i * APART % tests.length);
+
 const results = tests.map(() => Promise.withResolvers());
 let next = 0;
 for (let i = 0; i < atOnce; i++) {
@@ -70,10 +75,10 @@ function inEveryWindow(slug) {
     return WINDOWS.map(({ language, width }) => ({ name: `${slug}, ${language}, ${width} px`, script: `${slug}.mjs`, details: [base, language, String(width)] }));
 }
 
-/** Takes one test after the other, until none is left. */
+/** Takes one test after the other in this order, until none is left. */
 async function work() {
     while (next < tests.length) {
-        const i = next++;
+        const i = order[next++];
         results[i].resolve(await run(tests[i]));
     }
 }

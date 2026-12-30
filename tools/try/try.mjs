@@ -27,7 +27,7 @@
 import { sleep, startChrome, stopChrome, watchForErrors } from '../probe/chrome.mjs';
 
 const OPEN_LIMIT = 30_000;
-const PATIENCE = 8_000; // for movements. A busy computer may need several times as long as they last
+const PATIENCE = 15_000; // for movements. A busy computer may need several times as long as they last, and nobody waits longer than necessary
 const IMPATIENCE = 4_000; // once something is wrong, much of what follows is wrong as well. But no movement lasts longer
 const CLOSE_ENOUGH = 0.03; // of a square
 
@@ -723,7 +723,10 @@ class Experiment {
         }
     }
 
-    /** Photographs the screen, and says whether it shows the newest picture. All other questions draw it anew before they look, so they do not notice an old one. */
+    /**
+     * Photographs the screen, and says whether it shows the newest picture. All other questions draw it anew before they look, so they do not notice an old one.
+     * This one does the same after its photograph. So ask it directly after something has changed, before all others, and only once: the second answer is always yes.
+     */
     async isUpToDate() {
         const box = await this.#ask('boxOfSpace');
         const seen = await this.#page.photograph(box);

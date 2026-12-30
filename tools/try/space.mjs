@@ -206,6 +206,7 @@ await tryPage('space', async page => {
 
     // Each slider moves the ring along its own axis, and a word says what everybody can see.
     await cube.slide(howGreen, 1);
+    await page.expect('the picture on the screen is the newest one', await cube.isUpToDate(), true);
     await expectMove('more green', moves.nothing, [1, 1, 0], VIEWS.slanted);
     await page.expect('red and green are yellow', cube.sentence(), pick('Your colour is at (1, 1, 0). That is yellow.', 'Deine Farbe liegt bei (1 | 1 | 0). Das ist Gelb.'));
     await cube.slide(howBlue, 0.85);
@@ -230,15 +231,15 @@ await tryPage('space', async page => {
         '(0.2, 1, 0.85) becomes (0.85, 1, 0.2). The cube looks as before, but only colours with as much red as blue are still in their place.',
         'Aus (0,2 | 1 | 0,85) wird (0,85 | 1 | 0,2). Der Würfel sieht aus wie vorher, aber nur Farben mit gleich viel Rot und Blau sind noch an ihrem Platz.'));
     await expectSide('exchanged', VIEWS.front, (red, green) => [red, green, 0]);
-    await page.expect('the picture on the screen is the newest one', () => cube.isUpToDate(), true);
 
     // Half of every number: everything fits into one corner, and the rest is empty.
     await cube.choose(moves.halved.name);
+    await page.pause(1_600); // longer than the movement
+    await page.expect('the picture on the screen with half of everything', await cube.isUpToDate(), true);
     await expectMove('halved', moves.halved, mixed, VIEWS.front);
     await page.expect('half of 0.85', async () => (await cube.sentence()).startsWith(pick('(0.2, 1, 0.85) becomes (0.1, 0.5, 0.425).', 'Aus (0,2 | 1 | 0,85) wird (0,1 | 0,5 | 0,425).')), true);
     where = await expectSide('halved', VIEWS.front, (red, green) => [red, green, 0], 0.5);
     await page.expect('where the bright colours were', await cube.coloursAt([[1, 1, 0], [0.75, 0.75, 0], [1, 0.5, 0], [0.5, 1, 0]].map(where)), ['', '', '', '']);
-    await page.expect('the picture on the screen with half of everything', () => cube.isUpToDate(), true);
     // From this side, the ring crosses other dots, and on the screen it lies in front of them.
     await lookFrom(VIEWS.slanted);
     const [{ at: middle }] = await cube.ringsInSpace();

@@ -212,6 +212,23 @@ public class QuarterTurnsTests
         AssertClose(way.At(1.5), Matrix3D.Turn(Spin, 45) * Matrix3D.Turn(Tip, 90));
     }
 
+    // The last picture of a movement may come exactly when it ends, and rounding may leave a hair before or beyond it.
+    [Test]
+    public void AtItsEndAWayIsWhereItsLastTurnEnds()
+    {
+        TurningWay two = TurningWay.Of(Tip, Spin);
+        TurningWay rest = TurningWay.Of(Roll).After(0.6).Then(Matrix3D.Turn(Roll, 90), Tip);
+        TurningWay back = TurningWay.Of(Roll).After(0.3).Back(Matrix3D.Resting, Roll);
+
+        foreach ((TurningWay way, Matrix3D end) in ((TurningWay, Matrix3D)[])[(two, Matrix3D.Turn(Spin, 90) * Matrix3D.Turn(Tip, 90)),
+            (rest, Matrix3D.Turn(Tip, 90) * Matrix3D.Turn(Roll, 90)), (back, Matrix3D.Resting)])
+        {
+            AssertClose(way.At(Math.BitDecrement(way.Length)), end);
+            AssertClose(way.At(way.Length), end);
+            AssertClose(way.At(Math.BitIncrement(way.Length)), end);
+        }
+    }
+
     [Test]
     public void ANewTurnBeginsWhereTheLastOneEndsAndThePictureDoesNotJump()
     {

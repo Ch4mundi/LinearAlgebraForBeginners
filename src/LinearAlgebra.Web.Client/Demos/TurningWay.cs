@@ -43,11 +43,13 @@ public sealed record TurningWay(IReadOnlyList<TurningWay.Leg> Legs)
     }
 
     /// <summary>Where the picture is after a part of this way.</summary>
-    /// <param name="distance">In quarter turns, less than <see cref="Length"/>.</param>
+    /// <param name="distance">
+    /// In quarter turns. At the end of the way, and beyond it, the picture is where the last turn ends: the last frame of a movement may come exactly then.
+    /// </param>
     public Matrix3D At(double distance)
     {
-        Leg leg = After(distance).Legs[0];
-        return Matrix3D.Turn(leg.Turn, 90 * leg.From) * leg.Before;
+        (Leg leg, double share) = After(distance).Legs is [Leg next, ..] ? (next, next.From) : (Legs[^1], Legs[^1].To);
+        return Matrix3D.Turn(leg.Turn, 90 * share) * leg.Before;
     }
 
     /// <summary>What is left after a part of this way.</summary>

@@ -331,6 +331,7 @@ public class ShellTests
         Assert.That(demos, Has.All.Contain("data-ready=\"false\"").And.All.Contain(" disabled"), "nothing works before WebAssembly has started");
         Assert.That(demos, Has.All.Match($"aria-label=\"Experiment: {(isGerman ? "[A-ZÄÖÜ]" : "[a-z]")}"));
         Assert.That(Matches(html, "(<noscript>)"), Has.Length.GreaterThanOrEqualTo(demos.Length));
+        Assert.That(Matches(html, "(<p class=\"reading\" role=\"status\")"), Has.Length.EqualTo(demos.Length), "a screen reader hears the new sentence");
 
         string main = Matches(html, "(?s)<main[^>]*>(.*)</main>").Single();
         string questions = Matches(main, "(?s)<ol class=\"questions\">(.*?)</ol>").Single();

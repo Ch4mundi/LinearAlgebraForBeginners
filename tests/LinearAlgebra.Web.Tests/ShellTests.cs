@@ -664,6 +664,16 @@ public class ShellTests
         }));
     }
 
+    // The colour cube shows a colour and a picture twice. The browser test looks at the colours, and here it is about the words above them.
+    [Test]
+    public async Task BeforeStandsAboveTheOldColoursAndAfterAboveTheNewOnes([Values] Lang lang)
+    {
+        string html = await ReadHtml(await Get($"/LinearAlgebra/{lang.Code()}/space"));
+
+        Assert.That(Regex.Matches(html, @"<figcaption[^>]*>([^<]*)</figcaption>\s*<div class=""mixed (\w+)""[^>]*></div>\s*<svg class=""(\w+)""").Select(match => string.Join(" ", match.Groups.Values.Skip(1).Select(group => group.Value))),
+            Is.EqualTo(lang.Pick(new[] { "Before before before", "After after after" }, ["Vorher before before", "Nachher after after"])));
+    }
+
     // The reason for the rule in chapter 3 hangs on this picture: fold it along the dashed line, and everything changes places.
     [TestCase(Lang.En, "0.8")]
     [TestCase(Lang.De, "0,8")]

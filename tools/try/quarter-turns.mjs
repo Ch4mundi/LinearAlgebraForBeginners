@@ -164,6 +164,17 @@ await tryPage('space', async page => {
     await demo.pressTwice(roll);
     await expectF('after two quick presses', VIEWS.front, { side: HERE, up: DOWN, right: LEFT });
 
+    // An arrow that points at the viewer has its name on the cube. On the screen, it lies in front of it.
+    await demo.press(begin);
+    await demo.pressTwice(tip);
+    await expectArrows('tipped twice, from the front', VIEWS.front, [RIGHT, DOWN, HERE]);
+    await page.expect('both turns have ended', () => demo.isAtRest(), true);
+    const { at, reach } = (await demo.namesInSpace()).find(({ text }) => text === 'c');
+    const letter = Array.from({ length: 400 }, (_, i) => [at[0] + (i % 20 / 10 - 1) * reach[0], at[1] + (Math.floor(i / 20) / 10 - 1) * reach[1]]);
+    const [below, above] = [await demo.coloursAt(letter), await demo.coloursOnScreen(letter)];
+    await page.expect('below the name there is only the cube', below.some(colour => colour === '' || colour === CHALK), false);
+    await page.expect('the name on the screen', above.filter(colour => colour === CHALK).length > 5, true);
+
     // The picture goes on from where it is, with the next turn and with "back". After 60 degrees, a name is as far from its beginning as from the middle.
     const [[x, y], [right]] = await demo.pixelsOf([[0, 0, 0], [1, 0, 0]]);
     for (const next of [tip, back]) {

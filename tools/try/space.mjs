@@ -106,8 +106,8 @@ await tryPage('space', async page => {
     const perStep = 1 / (await pane.pixelsPerStep());
     for (const [i, corner] of corners.entries()) {
         const own = [corner[0] / corner[2], corner[1] / corner[2]];
-        await page.expect(`the camera sees the corner ${corner} at ${seen[i]?.map(value => value.toFixed(3))}, and we draw it at ${own}`, seen[i] !== undefined && distance(seen[i], own) <= perStep, true);
-        await page.expect(`there is something of the cube at the corner ${corner}`, await pane.has(i < 4 ? 'chalk' : 'chalk-soft', seen[i], 1), true);
+        await page.expect(`the camera sees the corner ${corner} at ${seen[i]?.map(value => value.toFixed(3)) ?? 'no place at all'}, and we draw it at ${own}`, Boolean(seen[i]) && distance(seen[i], own) <= perStep, true);
+        await page.expect(`there is something of the cube at the corner ${corner}`, Boolean(seen[i]) && await pane.has(i < 4 ? 'chalk' : 'chalk-soft', seen[i], 1), true);
     }
 
     // Whatever is pressed in the middle of a movement: nothing jumps, and nothing goes on afterwards.
@@ -229,6 +229,16 @@ await tryPage('space', async page => {
     where = await expectSide('halved', VIEWS.front, (red, green) => [red, green, 0], 0.5);
     await page.expect('where the bright colours were', await cube.coloursAt([[1, 1, 0], [0.75, 0.75, 0], [1, 0.5, 0], [0.5, 1, 0]].map(where)), ['', '', '', '']);
     await page.expect('the picture on the screen with half of everything', () => cube.isUpToDate(), true);
+    // From this side, the ring crosses other dots, and on the screen it lies in front of them.
+    await lookFrom(VIEWS.slanted);
+    const [{ at: middle }] = await cube.ringsInSpace();
+    const around = Array.from({ length: 90 }, (_, i) => [middle[0] + 12 * Math.cos(i * Math.PI / 45), middle[1] + 12 * Math.sin(i * Math.PI / 45)]);
+    const below = await cube.coloursAt(around);
+    const crossed = around.filter((_, i) => below[i] !== '');
+    const isChalk = colour => fromHex(colour).every((value, i) => Math.abs(value - fromHex('#f6f8fd')[i]) < 0.15);
+    await page.expect(`the ring crosses other dots at ${crossed.length} of 90 places`, crossed.length > 5, true);
+    await page.expect('where it is hidden by them', (await cube.coloursOnScreen(crossed)).filter(colour => !isChalk(colour)), []);
+    await lookFrom(VIEWS.front);
 
     // Grey: all dots lie on one line, seen from the front and from above. What lies beside it is empty.
     await cube.choose(moves.grey.name);
@@ -260,11 +270,15 @@ await tryPage('space', async page => {
     await cube.slide(howBlue, 0.25);
     await expectMove('a slider in the middle of the way', moves.exchanged, [1, 0.5, 0.25], VIEWS.slanted);
     await page.expect('nothing goes on after that', await cube.isAtRest(), true);
-    await cube.choose(moves.grey.name);
-    await page.pause(350);
-    const onward = await cube.courseOfRing(moves.nothing.name, '.mixed.after');
+    // From exchanged towards nothing, and after a small part of the way towards grey. Whoever begins at the end of the first way instead makes a great jump.
+    await cube.choose(moves.nothing.name);
+    await page.pause(200);
+    const onward = await cube.courseOfRing(moves.grey.name, '.mixed.after');
     where = await look(VIEWS.slanted);
-    await page.expect('another choice in the middle of the way goes on from there', distance(onward[0].at, onward[1].at) < distance(where([1, 0.5, 0.25]), where([0.25, 0.5, 1])) / 4 && onward[0].colour !== onward.at(-1).colour, true);
+    const jumps = onward.slice(1).map(({ at }, i) => distance(at, onward[i].at) / distance(where([1, 0.5, 0.25]), where([0.25, 0.5, 1])));
+    await page.expect(`another choice in the middle of the way goes on from there, in ${onward.length} pictures by at most ${Math.max(...jumps).toFixed(2)} of the first way`, onward.length > 8 && jumps.every(jump => jump < 0.2), true);
+    await expectMove('grey after all', moves.grey, [1, 0.5, 0.25], VIEWS.slanted);
+    await cube.choose(moves.nothing.name);
     await expectMove('nothing again', moves.nothing, [1, 0.5, 0.25], VIEWS.slanted);
 
     // Only with the keyboard, and without a movement.
@@ -275,6 +289,21 @@ await tryPage('space', async page => {
     await page.preferLessMotion();
     await page.expect('the ring is there without a movement', (await cube.courseOfRing(moves.grey.name, '.mixed.after')).length, 2);
     await expectMove('without a movement', moves.grey, [1, 0.5, 0.25], VIEWS.slanted);
+    // The names keep away from the ring, wherever it is: here at black and near the end of each axis, seen from every side.
+    await cube.choose(moves.nothing.name);
+    const touched = [];
+    for (const colour of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
+        for (const [i, slider] of [howRed, howGreen, howBlue].entries()) {
+            await cube.slide(slider, colour[i]);
+        }
+        for (const view of Object.values(VIEWS)) {
+            await lookFrom(view);
+            const [ring] = await cube.ringsInSpace();
+            touched.push(...(await cube.namesInSpace()).filter(({ at, reach }) => Math.hypot(...[0, 1].map(i => Math.max(0, Math.abs(at[i] - ring.at[i]) - reach[i]))) < 13)
+                .map(({ text }) => `"${text}" with the ring at ${colour}, ${pick(...view.names)}`));
+        }
+    }
+    await page.expect('the names that lie on the ring', touched, []);
     await page.preferLessMotion(false);
 
     // In the middle of a movement, the visitor leaves.

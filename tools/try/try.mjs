@@ -714,6 +714,11 @@ class Experiment {
         return seen === await this.#page.photograph(box);
     }
 
+    /** The same as "coloursAt", but of what stands on the screen: with the names and rings, which lie on a canvas of their own above the picture. */
+    async coloursOnScreen(pixels) {
+        return this.#ask('coloursOfPhotograph', await this.#page.photograph(await this.#ask('boxOfSpace')), pixels);
+    }
+
     /** Presses a button while the picture is far away from the window, waits until nothing moves any more, and scrolls back. */
     async pressFarAway(button) {
         await this.#ask('pressFarAway', button);
@@ -1407,6 +1412,18 @@ function eyes() {
         boxOfSpace: async name => {
             const { left, top, width, height } = (await spaceOf(name)).space.getBoundingClientRect();
             return [left + scrollX, top + scrollY, width, height];
+        },
+        coloursOfPhotograph: async (name, photograph, pixels) => {
+            const { space, canvas } = await spaceOf(name);
+            const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(photograph), letter => letter.charCodeAt(0))]));
+            const pen = new OffscreenCanvas(picture.width, picture.height).getContext('2d');
+            pen.drawImage(picture, 0, 0);
+            const [whole, part] = [space, canvas].map(element => element.getBoundingClientRect());
+            const ratio = picture.width / whole.width;
+            return pixels.map(([x, y]) => {
+                const [red, green, blue] = pen.getImageData(Math.floor((part.left - whole.left + x) * ratio), Math.floor((part.top - whole.top + y) * ratio), 1, 1).data;
+                return `#${[red, green, blue].map(value => value.toString(16).padStart(2, '0')).join('')}`;
+            });
         },
         pressFarAway: async (name, button) => {
             const { space } = await spaceOf(name);

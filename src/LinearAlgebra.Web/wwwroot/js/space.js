@@ -1,4 +1,4 @@
-// Space: arrows, lines, dots, a cube with a letter F, sheets that one can see through, right angles and names, drawn with three.js. C# calculates everything
+// Space: arrows, lines, dots, rings, a cube with a letter F, sheets that one can see through, right angles and names, drawn with three.js. C# calculates everything
 // (Interop/Space.cs) and counts to the right, up, and forward, away from the viewer.
 //
 // Beside the picture there can be a second one, for example of a goal. Both are on the same canvas and are always seen from the same direction.
@@ -20,6 +20,8 @@ const EDGE_LINE = 1.5; // of a cube
 const DOT_RADIUS = 5;
 const OWN_DOT_RADIUS = 6; // of dots with colours of their own
 const RIGHT_ANGLE = 14;
+const RING_RADIUS = 12; // around a dot
+const RING_LINE = 2.5;
 
 const NAME_SIZE = 17;
 const NAME_BORDER = 6;
@@ -79,6 +81,11 @@ export function updateDot(id, isBeside, name, x, y, z, colour, label, hasDot) {
 /** Dots with colours of their own. "points" are right, up, forward, right, ..., and "colours" red, green and blue from 0 to 1 for each of them. */
 export function updateDots(id, isBeside, name, points, colours) {
     spaces.get(id)?.set(isBeside, name, Dots, { points: points.slice(), colours: colours.slice() });
+}
+
+/** A ring around a place, for one of many dots. It lies in front of everything, as the names do: otherwise other dots would hide it. */
+export function updateRing(id, isBeside, name, x, y, z, colour) {
+    spaces.get(id)?.set(isBeside, name, Ring, { points: [x, y, z], colour });
 }
 
 /** A cube around 0, with edges of the length "size" at rest and a letter F on its front, where a matrix takes it. "columns" are its nine numbers. */
@@ -166,7 +173,7 @@ class Space extends Stage {
     #captions = ['', ''];
     #room;
     #pane;
-    #names = document.createElement('canvas'); // lies above the picture, because names are never hidden
+    #names = document.createElement('canvas'); // lies above the picture, because names and rings are never hidden
     #pen = this.#names.getContext('2d');
     #colours = new Map(); // CSS variable -> value. Reading it from the page is slow
     #listeners = new AbortController();
@@ -390,12 +397,14 @@ class Space extends Stage {
             const ways = items.flatMap(item => item.ways().map(way => way.map(place)));
             const tips = items.flatMap(item => item.tips().map(place));
             const strokes = items.flatMap(item => item.strokes(this.#towardsViewer(part)).map(way => way.map(place)));
+            const rings = items.filter(item => item.ring()).map(item => ({ middle: place(item.ring()), colour: item.colour }));
+            rings.forEach(({ middle, colour }) => this.#drawRing(middle, colour));
             const names = []; // where they are
             for (const item of items.filter(item => item.name()?.label)) {
                 const { label, at, from } = item.name();
                 const [point, start] = [at, from].map(place);
                 const half = [pen.measureText(label).width / 2, NAME_SIZE * 0.42];
-                const middle = this.#placeOfName(item, point, start, half, { ways, tips, strokes, names });
+                const middle = this.#placeOfName(item, point, start, half, { ways, tips, strokes, rings, names });
                 names.push({ middle, half });
                 this.#write(label, [middle[0] - half[0], middle[1]], item.colour);
             }
@@ -431,8 +440,8 @@ class Space extends Stage {
         return this.camera.position.clone().sub(this.middle).transformDirection(newestMatrix(group).clone().invert());
     }
 
-    /** Beyond the point of an arrow if there is room, otherwise around it. What is worst comes first: a name on a name, on a point, on a line, on the F. */
-    #placeOfName(item, [x, y], [startX, startY], half, { ways, tips, strokes, names }) {
+    /** Beyond the point of an arrow if there is room, otherwise around it. What is worst comes first: a name on a name, on a point or a ring, on a line, on the F. */
+    #placeOfName(item, [x, y], [startX, startY], half, { ways, tips, strokes, rings, names }) {
         const length = Math.hypot(x - startX, y - startY);
         const [right, down] = length > 4 ? [(x - startX) / length, (y - startY) / length] : [Math.SQRT1_2, Math.SQRT1_2]; // an arrow seen from its end
         let [best, least, bestWay] = [[x, y], Infinity, ''];
@@ -445,6 +454,7 @@ class Space extends Stage {
                 const burden = (isOutside ? 1000 : 0)
                     + 300 * names.filter(name => [0, 1].every(k => Math.abs(name.middle[k] - middle[k]) < name.half[k] + half[k] + CLEAR)).length
                     + 100 * tips.filter(tip => crosses([tip, tip], middle, half, TIP)).length
+                    + 100 * rings.filter(ring => crosses([ring.middle, ring.middle], middle, half, RING_RADIUS + CLEAR)).length
                     + 30 * ways.filter(way => crosses(way, middle, half, CLEAR)).length
                     + 10 * strokes.filter(way => crosses(way, middle, half, 1)).length
                     + 2 * i + 0.05 * j
@@ -465,6 +475,17 @@ class Space extends Stage {
         this.#pen.strokeText(text, x, y);
         this.#pen.fillStyle = this.#css(colour);
         this.#pen.fillText(text, x, y);
+    }
+
+    /** With a dark edge as well, for a ring around a white dot among white ones. */
+    #drawRing([x, y], colour) {
+        this.#pen.beginPath();
+        this.#pen.arc(x, y, RING_RADIUS, 0, 2 * Math.PI);
+        for (const [thickness, variable] of [[RING_LINE + 3, '--board'], [RING_LINE, colour]]) {
+            this.#pen.lineWidth = thickness;
+            this.#pen.strokeStyle = this.#css(variable);
+            this.#pen.stroke();
+        }
     }
 
     /** The value of a CSS variable. */
@@ -609,6 +630,11 @@ class Item {
     }
 
     name() {
+        return null;
+    }
+
+    /** The place around which there is a ring. */
+    ring() {
         return null;
     }
 
@@ -764,6 +790,17 @@ class Dot extends Item {
 
     places() {
         return this.data.hasDot ? this.points : [];
+    }
+}
+
+/** Not drawn by three.js, but on the canvas of the names. */
+class Ring extends Item {
+    ring() {
+        return this.points[0];
+    }
+
+    places() {
+        return [];
     }
 }
 

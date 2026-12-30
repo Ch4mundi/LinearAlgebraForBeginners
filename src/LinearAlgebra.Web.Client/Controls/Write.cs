@@ -41,6 +41,13 @@ public static class Write
         return $"({Number(lang, place.X, decimals)}{between}{Number(lang, place.Y, decimals)})";
     }
 
+    /// <summary>A place in space with its three numbers: (2, 3, 1), in German (2 | 3 | 1). A second "Place" would make "new(2, 3)" ambiguous everywhere.</summary>
+    public static string PlaceInSpace(Lang lang, Vector3D place, int decimals = 2)
+    {
+        string between = lang.Pick($",{Space}", $"{Space}|{Joiner}{Space}");
+        return $"({Number(lang, place.X, decimals)}{between}{Number(lang, place.Y, decimals)}{between}{Number(lang, place.Z, decimals)})";
+    }
+
     /// <summary>The same, but the place where the two axes cross is called 0, as in the text of the chapters.</summary>
     public static string PlaceOrZero(Lang lang, Vector2D place) => Round(place.X, 2) == 0 && Round(place.Y, 2) == 0 ? "0" : Place(lang, place);
 

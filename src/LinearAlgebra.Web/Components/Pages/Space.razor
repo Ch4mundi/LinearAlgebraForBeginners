@@ -1,0 +1,12 @@
+@page "/{LangCode:regex(^(en|de)$)}/space"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("Into space", "In den Raum")"
+          Description="@Lang.Pick(
+              "Tip a cube over, draw another one on a window pane so that its far side looks smaller, and find the place of every colour, with three experiments in your browser.",
+              "Kipp einen Würfel, zeichne einen anderen so auf eine Fensterscheibe, dass seine ferne Seite kleiner aussieht, und finde den Platz jeder Farbe, mit drei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("Into space", "In den Raum")</h1>
+<Demo Lang="Lang"><WindowDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<Demo Lang="Lang"><ColourCubeDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<ChapterPager Lang="Lang" Slug="space" />

@@ -1,0 +1,37 @@
+/* The mixed colour and the small picture, before and after. */
+.both {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-m);
+    max-width: 22rem;
+    forced-color-adjust: none; /* the colours are what this is about */
+}
+
+figure {
+    display: grid;
+    gap: var(--space-s);
+    margin: 0;
+}
+
+figcaption {
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+/* With a frame, because a colour can be the same as that of the board. */
+.mixed {
+    height: 2.75rem;
+    border: 1px solid var(--chalk-soft);
+    border-radius: 4px;
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+path {
+    stroke: none;
+    shape-rendering: crispEdges; /* no pale seams between two pixels */
+}

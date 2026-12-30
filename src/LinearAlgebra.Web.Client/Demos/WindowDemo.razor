@@ -1,0 +1,113 @@
+@* "Draw it on the window pane": a cube of wire on a floor of tiles. The visitor either leaves out the third number of every place or divides by it, and moves the
+   cube farther away. Every place is calculated by our own rule, and not by the camera of three.js. The rules are in Window.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="window" data-ready="@(_isReady ? "true" : "false")" disabled="@(!_isReady)"
+          aria-label="@Lang.Pick("Experiment: draw it on the window pane", "Experiment: Auf die Fensterscheibe zeichnen")">
+    <div id="@PlaneId" class="plane pinned"></div>
+    <div class="controls">
+        <fieldset class="choice">
+            <legend>@Lang.Pick("What happens to the third number?", "Was passiert mit der dritten Zahl?")</legend>
+            @foreach (bool isDividing in (bool[])[false, true])
+            {
+                <label>
+                    <input type="radio" name="window-rule" checked="@(_window.IsDividing == isDividing)" @onchange="() => Choose(isDividing)" />
+                    @(isDividing ? Lang.Pick("divide by it", "durch sie teilen") : Lang.Pick("leave it out", "weglassen"))
+                </label>
+            }
+        </fieldset>
+        <Slider Lang="Lang" Label="@Lang.Pick("How far away?", "Wie weit weg?")" Min="Window.Nearest" Max="Window.Farthest"
+                Value="_window.Distance" ValueChanged="distance => Set(_window with { Distance = (int)Math.Round(distance) })" />
+        <Slider Lang="Lang" Label="@Lang.Pick("How far to the side?", "Wie weit zur Seite?")" Min="-Window.FarthestAside" Max="Window.FarthestAside" Step="Window.FarthestAside" Format="0.0"
+                Value="_window.Side" ValueChanged="side => Set(_window with { Side = side })" />
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @foreach (string sentence in _window.Sentences(Lang))
+            {
+                <span class="line">@sentence @(" ")</span>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string PlaneId = "window-plane";
+    private const double Seconds = 1;
+
+    private Window _window = Window.Beginning;
+    private double _shown = Window.Beginning.Share; // how much is divided in the picture, also on the way from one rule to the other
+    private Plane? _plane;
+    private Motion? _motion;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _plane = await Plane.CreateAsync(Navigation, PlaneId, new PlaneOptions(Lang, Window.Pane, Lang.Pick(
+            "A cube made of wire on a floor of square tiles, drawn on a window pane. Below the experiment you can read where two of its corners land.",
+            "Ein Würfel aus Draht auf einem Boden aus quadratischen Fliesen, auf eine Fensterscheibe gezeichnet. Unter dem Experiment liest du, wo zwei seiner Ecken landen."),
+            LinesApart: 1));
+        Draw(_window.Share);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _plane?.Dispose();
+    }
+
+    // Without a movement: a movement that has not ended yet is over.
+    private void Set(Window window)
+    {
+        _motion?.Stop();
+        _window = window;
+        Draw(window.Share);
+    }
+
+    // From wherever the picture is now to the other rule. Every picture between them is a real one, see Window.At.
+    private void Choose(bool isDividing)
+    {
+        _window = _window with { IsDividing = isDividing };
+        (double from, double to) = (_shown, _window.Share);
+        _motion?.Run(Seconds, share => Draw(share == 1 ? to : from + share * (to - from)));
+    }
+
+    private void Draw(double shown)
+    {
+        _shown = shown;
+        if (_plane is null)
+        {
+            return;
+        }
+
+        // What is far away comes first, and the near side of the cube and both dots lie on top of everything.
+        Path("floor away", Window.FloorAway, Colour.ChalkSoft, thickness: 1.25);
+        Path("floor across", Window.FloorAcross, Colour.ChalkSoft, thickness: 1.25);
+        Path("far side", _window.FarSide, Colour.ChalkSoft);
+        foreach ((int i, (Vector3D near, Vector3D far)) in _window.EdgesBetween.Index())
+        {
+            Path($"edge {i}", [near, far], Colour.ChalkSoft);
+        }
+
+        Path("near side", _window.NearSide, Colour.Chalk, thickness: 3);
+        _plane.DrawLabel("far corner", Window.At(_window.FarCorner, shown), "", Colour.ChalkSoft);
+        _plane.DrawLabel("near corner", Window.At(_window.NearCorner, shown), "", Colour.Chalk);
+    }
+
+    private void Path(string name, IReadOnlyList<Vector3D> places, Colour colour, double thickness = 2) =>
+        _plane?.DrawPath(name, places.Select(place => Window.At(place, _shown)).ToArray(), colour, thickness: thickness);
+}

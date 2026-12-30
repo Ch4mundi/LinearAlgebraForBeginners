@@ -1,0 +1,137 @@
+@* "Every colour has its place": three sliders mix a colour, and a ring shows where it lies among 125 dots, each in the colour of its place. A matrix takes all of
+   them to other places at once, and with them the colours of a small picture. The rules are in ColourCube.cs.
+
+   There is one state. Whoever changes it calls Set, and everything else follows from there. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="colour-cube" data-ready="@(_isReady ? "true" : "false")" disabled="@(_space is not { IsSupported: true })"
+          aria-label="@Lang.Pick("Experiment: every colour has its place", "Experiment: Jede Farbe hat ihren Platz")">
+    <div id="@SpaceId" class="space pinned"></div>
+    <ViewButtons Lang="Lang" Look="view => _space?.LookFrom(view)" />
+    <div class="controls">
+        <div>
+            <Slider Lang="Lang" Label="@Lang.Pick("How much red?", "Wie viel Rot?")" Min="0" Max="1" Step="ColourCube.Step" Format="0.00"
+                    Value="_cube.Mixed.X" ValueChanged="red => Set(_cube.Mix(red: red))" />
+            <Slider Lang="Lang" Label="@Lang.Pick("How much green?", "Wie viel Grün?")" Min="0" Max="1" Step="ColourCube.Step" Format="0.00"
+                    Value="_cube.Mixed.Y" ValueChanged="green => Set(_cube.Mix(green: green))" />
+            <Slider Lang="Lang" Label="@Lang.Pick("How much blue?", "Wie viel Blau?")" Min="0" Max="1" Step="ColourCube.Step" Format="0.00"
+                    Value="_cube.Mixed.Z" ValueChanged="blue => Set(_cube.Mix(blue: blue))" />
+        </div>
+        <fieldset class="choice">
+            <legend>@Lang.Pick("What happens to all colours?", "Was passiert mit allen Farben?")</legend>
+            @foreach (ColourMove move in Enum.GetValues<ColourMove>())
+            {
+                <label>
+                    <input type="radio" name="colour-cube-move" checked="@(_cube.Move == move)" @onchange="() => Choose(move)" />
+                    @ColourCube.Name(Lang, move)
+                </label>
+            }
+        </fieldset>
+        <div class="both">
+            @foreach (bool isAfter in (bool[])[false, true])
+            {
+                Matrix3D matrix = isAfter ? _shown : Matrix3D.Resting;
+                <figure>
+                    <figcaption>@(isAfter ? Lang.Pick("After", "Nachher") : Lang.Pick("Before", "Vorher"))</figcaption>
+                    <div class="mixed @(isAfter ? "after" : "before")" style="background: @ColourCube.Css(matrix * _cube.Mixed)"></div>
+                    <svg class="@(isAfter ? "after" : "before")" viewBox="0 0 @Pixels.OldSize @Pixels.OldSize" role="img" aria-label="@(isAfter
+                        ? Lang.Pick("The same small picture with the new colours.", "Dasselbe kleine Bild mit den neuen Farben.")
+                        : Lang.Pick("The small picture from chapter 7: a house and a tree.", "Das kleine Bild aus Kapitel 7: ein Haus und ein Baum."))">
+                        @foreach ((char letter, string path) in s_picture)
+                        {
+                            <path @key="letter" fill="@ColourCube.Css(matrix * ColourCube.Picture[letter])" d="@path" />
+                        }
+                    </svg>
+                </figure>
+            }
+        </div>
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 3; --lines-narrow: 6">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (_space is { IsSupported: false })
+            {
+                <NoSpace Lang="Lang" />
+            }
+            else
+            {
+                @foreach (string sentence in _cube.Sentences(Lang))
+                {
+                    <span class="line">@sentence @(" ")</span>
+                }
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string SpaceId = "colour-cube-space";
+    private const double Seconds = 1.2;
+    private const double AxisLength = 1.15; // a little longer than the edges of the cube, so that the names stand outside
+
+    private static readonly (char Letter, string Path)[] s_picture = [.. ColourCube.Picture.Keys.Select(letter =>
+        (letter, Pixels.Path(Pixels.Squares(Pixels.OldSize, Pixels.OldSize).Where(square => Pixels.Old[square.Row][square.Column] == letter))))];
+
+    private ColourCube _cube = ColourCube.Beginning;
+    private Matrix3D _shown = Matrix3D.Resting; // the matrix in the picture, also on the way from one to another
+    private Space? _space;
+    private Motion? _motion;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _motion = await Motion.CreateAsync(Navigation);
+        _space = await Space.CreateAsync(Navigation, SpaceId, new SpaceOptions(Lang, Room.Box(Vector3D.Zero, new(AxisLength, AxisLength, AxisLength)), _cube.Description(Lang)));
+        _space.DrawLine("red", Vector3D.Zero, new(AxisLength, 0, 0), Colour.ChalkSoft, Lang.Pick("red", "Rot"));
+        _space.DrawLine("green", Vector3D.Zero, new(0, AxisLength, 0), Colour.ChalkSoft, Lang.Pick("green", "Grün"));
+        _space.DrawLine("blue", Vector3D.Zero, new(0, 0, AxisLength), Colour.ChalkSoft, Lang.Pick("blue", "Blau"));
+        Set(_cube);
+        _isReady = true;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _motion?.Dispose();
+        _space?.Dispose();
+    }
+
+    // Without a movement: a movement that has not ended yet is over.
+    private void Set(ColourCube cube)
+    {
+        _motion?.Stop();
+        _cube = cube;
+        Draw(cube.Matrix);
+        _space?.Describe(cube.Description(Lang));
+    }
+
+    // From wherever the dots are now, straight to their new places.
+    private void Choose(ColourMove move)
+    {
+        _cube = _cube with { Move = move };
+        (Matrix3D from, Matrix3D to) = (_shown, _cube.Matrix);
+        _space?.Describe(_cube.Description(Lang));
+        _motion?.Run(Seconds, share =>
+        {
+            Draw(share == 1 ? to : ColourCube.Between(from, to, share));
+            StateHasChanged(); // for the colours beside it. A movement does not do that by itself
+        });
+    }
+
+    // Wherever a dot is, it has the colour of its place.
+    private void Draw(Matrix3D shown)
+    {
+        _shown = shown;
+        Vector3D[] places = [.. ColourCube.Dots.Select(dot => shown * dot)];
+        _space?.DrawDots("dots", places, places);
+        _space?.DrawRing("mixed", shown * _cube.Mixed, Colour.Chalk);
+    }
+}

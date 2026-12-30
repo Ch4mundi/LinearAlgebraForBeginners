@@ -49,10 +49,10 @@ public enum View
 }
 
 /// <summary>
-/// Space: arrows, lines, dots, a cube with a letter F, sheets that one can see through, and right angles. The visitor turns it with the mouse, a
+/// Space: arrows, lines, dots, rings, a cube with a letter F, sheets that one can see through, and right angles. The visitor turns it with the mouse, a
 /// finger or the arrow keys. It appears in <c>&lt;div id="..." class="space"&gt;&lt;/div&gt;</c> in an experiment, with a <c>ViewButtons</c> for the
 /// views. Everything has a name, and drawing something with the same name again replaces it. What is in front hides what is behind it, except
-/// for names: they always stand in front of everything.
+/// for names and rings: they always stand in front of everything.
 /// </summary>
 /// <remarks>
 /// Create it in OnAfterRenderAsync and dispose it together with the component: browsers allow only about 16 such pictures at a time. It is
@@ -206,6 +206,13 @@ public partial class SpacePicture
         UpdateDots(_id, _isBeside, name, AsDoubles(places), AsDoubles(colours));
     }
 
+    /// <summary>Draws a ring around a place, for one of many dots. It is always in front, so other dots do not hide it.</summary>
+    /// <param name="name">For replacing or removing it later.</param>
+    /// <param name="place">Its middle.</param>
+    /// <param name="colour">Its colour.</param>
+    public void DrawRing(string name, Vector3D place, Colour colour) =>
+        UpdateRing(_id, _isBeside, name, place.X, place.Y, place.Z, colour.CssVariable());
+
     /// <summary>Draws a cube around 0 with a letter F on its front, where a matrix takes it.</summary>
     /// <param name="name">For replacing or removing it later.</param>
     /// <param name="matrix">The movement. At rest, the front looks at the viewer.</param>
@@ -251,6 +258,9 @@ public partial class SpacePicture
     [JSImport("updateDots", "space")]
     private static partial void UpdateDots(string id, bool isBeside, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> points,
         [JSMarshalAs<JSType.MemoryView>] Span<double> colours);
+
+    [JSImport("updateRing", "space")]
+    private static partial void UpdateRing(string id, bool isBeside, string name, double x, double y, double z, string colour);
 
     [JSImport("updateCube", "space")]
     private static partial void UpdateCube(string id, bool isBeside, string name, [JSMarshalAs<JSType.MemoryView>] Span<double> columns, double size);

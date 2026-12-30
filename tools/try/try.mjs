@@ -451,6 +451,11 @@ class Experiment {
         return this.#ask('squares', picture);
     }
 
+    /** The colour with which an element of the experiment is filled: "#ff8000". */
+    squareOf(selector) {
+        return this.#ask('squareOf', selector);
+    }
+
     /** What stands in any other element of the experiment. */
     text(selector) {
         return this.#ask('text', selector);
@@ -529,6 +534,31 @@ class Experiment {
     /** The names on the board that can hardly be read, because a ring, another name or one of these arrows lies on them. Each arrow is a pair of places. */
     crossedOut(...arrows) {
         return this.#ask('crossedOut', arrows);
+    }
+
+    /** All dots on the board as they are drawn now: { place: [0.5, 0.5], colour: "chalk" }. */
+    dots() {
+        return this.#ask('dots');
+    }
+
+    /** How long one step on the plane is on the screen. */
+    pixelsPerStep() {
+        return this.#ask('pixelsPerStep');
+    }
+
+    /** Remembers what is drawn on the board now, for changedPixels. */
+    rememberDrawing() {
+        return this.#ask('rememberDrawing');
+    }
+
+    /** How many pixels look different now. Tiny differences do not count: the browser may change its way of drawing lines at any time. */
+    changedPixels() {
+        return this.#ask('changedPixels');
+    }
+
+    /** Makes a choice, and says where the dot of this colour is in every frame until it stands still. The first place is that before the choice. */
+    courseOfDot(colour, choice) {
+        return this.#ask('courseOfDot', colour, choice);
     }
 
     /** Whether there is this colour so many pixels to the right of a place and below it, and exactly there. For what is drawn around a dot. */
@@ -651,6 +681,16 @@ class Experiment {
     /** All names on the canvas: { text, colour: "first", at: [x, y], reach: [half its width, half its height] }, in pixels. */
     namesInSpace() {
         return this.#ask('namesInSpace');
+    }
+
+    /** All rings on the canvas: { colour: "chalk", at: [x, y] }, in pixels. */
+    ringsInSpace() {
+        return this.#ask('ringsInSpace');
+    }
+
+    /** Makes a choice, and says where the only ring is in every frame until it stands still, and which colour a part of the page has: [{ at: [x, y], colour: "#ff8000" }, ...]. */
+    courseOfRing(choice, selector) {
+        return this.#ask('courseOfRing', choice, selector);
     }
 
     /**
@@ -785,6 +825,7 @@ function eyes() {
     const { clearRect, fillText } = CanvasRenderingContext2D.prototype;
     CanvasRenderingContext2D.prototype.clearRect = function (...box) {
         written.set(this.canvas, []);
+        rounds.set(this.canvas, []);
         clearRect.apply(this, box);
     };
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
@@ -792,6 +833,34 @@ function eyes() {
         written.get(this.canvas)?.push({ text: clean(text), colour: this.fillStyle, at: [x + width / 2, y + (down - up) / 2], reach: [width / 2, (up + down) / 2] });
         fillText.call(this, text, x, y);
     };
+
+    // The same for circles: dots are filled, and rings have only an outline.
+    const rounds = new Map(); // canvas -> circles, each with its colour, its middle and its radius
+    const { beginPath, arc, fill, stroke } = CanvasRenderingContext2D.prototype;
+    let circle = null; // the path that is drawn at the moment, if it is one
+    CanvasRenderingContext2D.prototype.beginPath = function () {
+        circle = null;
+        beginPath.call(this);
+    };
+    CanvasRenderingContext2D.prototype.arc = function (x, y, radius, from, to, ...more) {
+        circle = to - from > 6.28 ? { at: [x, y], radius } : null;
+        arc.call(this, x, y, radius, from, to, ...more);
+    };
+    CanvasRenderingContext2D.prototype.fill = function (...how) {
+        circle && rounds.get(this.canvas)?.push({ ...circle, isFilled: true, colour: this.fillStyle });
+        fill.apply(this, how);
+    };
+    CanvasRenderingContext2D.prototype.stroke = function (...how) {
+        circle && rounds.get(this.canvas)?.push({ ...circle, isFilled: false, colour: this.strokeStyle });
+        stroke.apply(this, how);
+    };
+    let remembered = []; // what a board looked like
+    const pixelsOfPlane = name => {
+        const canvas = demoOf(name).querySelector('.plane canvas');
+        return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    };
+    /** What a colour on a canvas is called in app.css. */
+    const nameOfColour = (element, value) => ['first', 'second', 'result', 'chalk', 'chalk-soft', 'board'].find(colour => getComputedStyle(element).getPropertyValue(`--${colour}`).trim().toLowerCase() === value);
 
     const observer = new ResizeObserver(entries => {
         for (const { target } of entries) {
@@ -935,6 +1004,30 @@ function eyes() {
             }
         }
         return sum[2] === 0 ? null : [sum[0] / sum[2], sum[1] / sum[2]];
+    };
+
+    /** "rgb(255, 128, 0)" is "#ff8000". */
+    const hex = colour => `#${colour.match(/\d+/g).slice(0, 3).map(channel => Number(channel).toString(16).padStart(2, '0')).join('')}`;
+    /** The rings on the canvas of the names, without the dark edge around each. */
+    const ringsOf = space => (rounds.get(space.querySelector('.names')) ?? []).filter(({ isFilled }) => !isFilled)
+        .map(({ at, colour }) => ({ at, colour: nameOfColour(space, colour) })).filter(({ colour }) => colour !== 'board');
+    /** Starts something and looks once per frame until nothing has changed for ten frames. Returns everything that was seen, from before the beginning on. */
+    const watchCourse = async (look, start) => {
+        const seen = [look()];
+        start();
+        for (let quiet = 0; quiet < 10;) {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            const now = look();
+            const isSame = JSON.stringify(now) === JSON.stringify(seen.at(-1));
+            quiet = isSame ? quiet + 1 : 0;
+            if (!isSame) {
+                seen.push(now);
+            }
+            if (seen.length > 600) {
+                stop('a movement does not end');
+            }
+        }
+        return seen;
     };
 
     const shares = (first, last, count) => Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
@@ -1103,7 +1196,6 @@ function eyes() {
         squares: (name, picture) => {
             const svg = demoOf(name).querySelector(`svg${picture}`) ?? stop(`${name}: there is no picture "${picture}"`);
             const paths = [...svg.querySelectorAll('path')].filter(path => path.getAttribute('d')).reverse().map(path => ({ path, style: getComputedStyle(path) })); // the uppermost one first
-            const hex = colour => `#${colour.match(/\d+/g).slice(0, 3).map(channel => Number(channel).toString(16).padStart(2, '0')).join('')}`;
             const lookOf = middle => {
                 for (const { path, style } of paths) {
                     if (style.fill !== 'none' && path.isPointInFill(middle)) {
@@ -1118,6 +1210,7 @@ function eyes() {
             const { width, height } = svg.viewBox.baseVal;
             return Array.from({ length: height }, (_, row) => Array.from({ length: width }, (_, column) => lookOf(new DOMPoint(column + 0.5, row + 0.5))));
         },
+        squareOf: (name, selector) => hex(getComputedStyle(demoOf(name).querySelector(selector) ?? stop(`${name}: there is no ${selector}`)).backgroundColor),
         isOff: (name, button) => find(name, 'button', button).matches(':disabled'), // also if the whole experiment is switched off
         areOff: name => [...demoOf(name).querySelectorAll('button, input')].every(control => control.matches(':disabled')),
         whereIs: (name, choice) => {
@@ -1127,6 +1220,28 @@ function eyes() {
         text: (name, selector) => clean((demoOf(name).querySelector(selector) ?? stop(`${name}: there is no ${selector}`)).innerText),
 
         has: async (name, colour, place, reach) => (await look(name, colour)).has(place, reach),
+        dots: async name => {
+            const { plane, scale, area: { xMin, yMax } } = await layout(name);
+            return (rounds.get(plane.querySelector('canvas')) ?? []).filter(({ isFilled }) => isFilled)
+                .map(({ at: [x, y], colour }) => ({ place: [xMin + x / scale, yMax - y / scale], colour: nameOfColour(plane, colour) }));
+        },
+        pixelsPerStep: async name => (await layout(name)).scale,
+        rememberDrawing: name => {
+            remembered = pixelsOfPlane(name);
+        },
+        changedPixels: name => {
+            const now = pixelsOfPlane(name);
+            return now.length !== remembered.length ? now.length / 4 : now.filter((value, i) => Math.abs(value - remembered[i]) > 40).length;
+        },
+        courseOfDot: async (name, colour, choice) => {
+            const { plane, scale, area: { xMin, yMax } } = await layout(name);
+            const canvas = plane.querySelector('canvas');
+            const place = () => {
+                const [x, y] = rounds.get(canvas).findLast(dot => dot.isFilled && nameOfColour(plane, dot.colour) === colour).at;
+                return [xMin + x / scale, yMax - y / scale];
+            };
+            return watchCourse(place, () => find(name, 'choice', choice).click());
+        },
         hasBeside: async (name, colour, place, aside) => (await look(name, colour)).has(place, 0, aside),
         hasArrow: async (name, colour, from, to) => {
             const { has, scale } = await look(name, colour);
@@ -1257,15 +1372,15 @@ function eyes() {
         },
         middleOfColour: async (name, ...details) => middleOfColour(await spaceOf(name), ...details),
         /** Looks through a window pane with the corners -1 and 1 at dots with these colours, and says where on the pane they are seen. The picture is there only for that. */
-        seenThroughPane: async (places, colours) => {
+        seenThroughPane: async (places, colours, size = 200) => {
             const module = await import(new URL('js/space.js', document.baseURI));
             const id = 'pane-of-the-test';
             const element = Object.assign(document.createElement('div'), { id });
-            element.style.cssText = 'position: fixed; inset: 0 auto auto 0; width: 200px; height: 200px';
+            element.style.cssText = `position: fixed; inset: 0 auto auto 0; width: ${size}px; height: ${size}px`;
             document.querySelector('.space').append(element); // for its colours and the size of its canvas
             module.create(id, '', '', '', [0, 0, 0, 0, 0, 0, 1], [-1, -1, 1, 1], [0, 0, -1]);
             module.updateDots(id, false, 'dots', places.flat(), colours.flatMap(colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16) / 255)));
-            const seen = colours.map(colour => middleOfColour({ id, module, canvas: element.querySelector('canvas') }, colour, [100, 100], 200)?.map((value, i) => (i === 0 ? 1 : -1) * (value - 100) / 100));
+            const seen = colours.map(colour => middleOfColour({ id, module, canvas: element.querySelector('canvas') }, colour, [size / 2, size / 2], size)?.map((value, i) => (i === 0 ? 1 : -1) * (value / (size / 2) - 1)));
             module.updateDots(id, false, 'dots', [], []);
             const left = module.picture(id).data.filter((value, i) => i % 4 === 3 && value > 0).length;
             module.dispose(id);
@@ -1278,6 +1393,16 @@ function eyes() {
             const style = getComputedStyle(space);
             const colours = ['first', 'second', 'result', 'chalk', 'chalk-soft'].map(colour => [style.getPropertyValue(`--${colour}`).trim().toLowerCase(), colour]);
             return (written.get(space.querySelector('.names')) ?? []).map(({ colour, ...one }) => ({ ...one, colour: new Map(colours).get(colour) }));
+        },
+        ringsInSpace: async name => {
+            const { space, id, module } = await spaceOf(name);
+            module.picture(id); // draws what is new
+            return ringsOf(space);
+        },
+        courseOfRing: async (name, choice, selector) => {
+            const { space } = await spaceOf(name);
+            const part = demoOf(name).querySelector(selector);
+            return watchCourse(() => ({ at: ringsOf(space)[0].at, colour: hex(getComputedStyle(part).backgroundColor) }), () => find(name, 'choice', choice).click());
         },
         boxOfSpace: async name => {
             const { left, top, width, height } = (await spaceOf(name)).space.getBoundingClientRect();

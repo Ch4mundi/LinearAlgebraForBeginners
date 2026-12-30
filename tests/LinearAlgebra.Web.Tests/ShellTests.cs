@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using LinearAlgebra.Core;
 using LinearAlgebra.Web.Client;
+using LinearAlgebra.Web.Client.Demos;
 using LinearAlgebra.Web.Client.Localization;
 using LinearAlgebra.Web.Content;
 using Microsoft.AspNetCore.Components;
@@ -662,6 +663,26 @@ public class ShellTests
             "1 2 3", "2 0 1", // the dot product
             "0 0 1", // the middle of the plane, in the formulas
         }));
+    }
+
+    // A wrong number in the middle of a sentence would be noticed by nobody but a visitor who calculates.
+    [Test]
+    public async Task ThePlacesInTheTextOfChapter10AreRight([Values] Lang lang)
+    {
+        string html = await ReadHtml(await Get($"/LinearAlgebra/{lang.Code()}/space"));
+        string text = Regex.Replace(Regex.Replace(html, @"<fieldset class=""experiment.*?<p class=""reading"".*?</fieldset>|<[^>]*>", "", RegexOptions.Singleline), "[\u2060\u00A0 ]", "");
+        double[][] places = [.. Regex.Matches(text, lang.Pick(@"\(([\d.]+(?:,[\d.]+)+)\)", @"\(([\d,]+(?:\|[\d,]+)+)\)")).Select(match =>
+            match.Groups[1].Value.Split(lang.Pick(',', '|')).Select(number => double.Parse(number.Replace(',', '.'), CultureInfo.InvariantCulture)).ToArray())];
+
+        Assert.That(places.Select(place => place.Length), Is.EqualTo(new[] { 3, 3, 3, 3, 2 }), "the solution, a corner, the same corner on the pane, and the first question with its answer");
+        foreach (Equation equation in (Equation[])[ThreeUnknowns.First, ThreeUnknowns.Second, ThreeUnknowns.Thirds[0]])
+        {
+            Assert.That(equation.OfX * places[0][0] + equation.OfY * places[0][1] + equation.OfZ * places[0][2], Is.EqualTo(equation.Right), "the solution of chapter 8");
+        }
+
+        Assert.That(text, Does.Contain("x+y+z=6"), "the first equation of chapter 8");
+        Assert.That(places[2], Is.EqualTo(places[1].Select(number => number / places[1][2])), "all three numbers divided by the third one");
+        Assert.That(places[4], Is.EqualTo(new[] { places[3][0] / places[3][2], places[3][1] / places[3][2] }), "the answer to the first question");
     }
 
     // The colour cube shows a colour and a picture twice. The browser test looks at the colours, and here it is about the words above them.

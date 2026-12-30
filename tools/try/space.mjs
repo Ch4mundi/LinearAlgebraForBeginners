@@ -41,6 +41,12 @@ await tryPage('space', async page => {
         await page.expect(`${when}: the near dot on the screen`, await pane.hasBeside('chalk', near, [3, -3]), true); // beyond the corner, where the wire does not go
     };
     const square = (middle, half) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([right, up]) => [middle + right * half, up * half]);
+    /** The four edges that lead away, with the cube as close as possible: from a half to a quarter of the numbers of each corner. */
+    const expectEdgesBetween = async side => {
+        for (const [x, y] of [[side + 1, 1], [side - 1, 1], [side - 1, -1], [side + 1, -1]]) {
+            await pane.expectLine('chalk-soft', [x / 2, y / 2], [x / 4, y / 4]);
+        }
+    };
 
     // The third number is left out: near and far are equally large, and the floor is a line.
     await page.expect('at first the third number is left out', await pane.isChosen(leaveOut), true);
@@ -76,6 +82,7 @@ await tryPage('space', async page => {
     await expectDots('divided', [0.5, 0.5], [0.25, 0.25]);
     await pane.expectShape('chalk', square(0, 0.5));
     await pane.expectShape('chalk-soft', square(0, 0.25));
+    await expectEdgesBetween(0);
 
     // Lines on the floor that never meet all run towards the middle of the picture, and the far edge of a tile is shorter than its near edge.
     for (const x of [-3, -2, 2, 3]) {
@@ -99,6 +106,7 @@ await tryPage('space', async page => {
 
     // The camera of three.js knows nothing about our rule. Both have to agree about all eight corners, to a pixel of our picture.
     await pane.slide(howFar, 3);
+    await expectEdgesBetween(0.5);
     const [[first], [second]] = [[await pane.dots()], [await pane.dots()]];
     await page.expect('the dots stay where they are', first, second);
     const corners = [2, 4].flatMap(z => [[1.5, 1, z], [-0.5, 1, z], [-0.5, -1, z], [1.5, -1, z]]);
@@ -215,6 +223,8 @@ await tryPage('space', async page => {
     await page.expect('the field beside it begins and ends with it', [course2[0].colour, course2.at(-1).colour], [toHex(mixed), toHex([0.85, 1, 0.2])]);
     const greatest = Math.max(...course2.slice(1).map(({ at }, i) => distance(at, course2[i].at)));
     await page.expect(`the ring moves in ${course2.length} pictures by at most ${greatest.toFixed(1)} pixels`, course2.length > 8 && greatest < distance(where(mixed), where([0.85, 1, 0.2])) / 4, true);
+    const reds = course2.map(({ colour }) => fromHex(colour)[0]);
+    await page.expect(`the field beside it changes with it, and not only at the end: ${reds.map(red => red.toFixed(2)).join(' ')}`, reds.slice(1).every((red, i) => red >= reds[i] && red - reds[i] < 0.65 / 4), true);
     await expectMove('exchanged', moves.exchanged, mixed, VIEWS.slanted);
     await page.expect('the sentence', cube.sentence(), pick(
         '(0.2, 1, 0.85) becomes (0.85, 1, 0.2). The cube looks as before, but only colours with as much red as blue are still in their place.',
@@ -232,12 +242,20 @@ await tryPage('space', async page => {
     // From this side, the ring crosses other dots, and on the screen it lies in front of them.
     await lookFrom(VIEWS.slanted);
     const [{ at: middle }] = await cube.ringsInSpace();
-    const around = Array.from({ length: 90 }, (_, i) => [middle[0] + 12 * Math.cos(i * Math.PI / 45), middle[1] + 12 * Math.sin(i * Math.PI / 45)]);
-    const below = await cube.coloursAt(around);
-    const crossed = around.filter((_, i) => below[i] !== '');
+    const circle = radius => Array.from({ length: 90 }, (_, i) => [middle[0] + radius * Math.cos(i * Math.PI / 45), middle[1] + radius * Math.sin(i * Math.PI / 45)]);
+    const overDots = async places => {
+        const below = await cube.coloursAt(places);
+        return places.filter((_, i) => below[i] !== '');
+    };
+    const crossed = await overDots(circle(12));
     const isChalk = colour => fromHex(colour).every((value, i) => Math.abs(value - fromHex('#f6f8fd')[i]) < 0.15);
     await page.expect(`the ring crosses other dots at ${crossed.length} of 90 places`, crossed.length > 5, true);
     await page.expect('where it is hidden by them', (await cube.coloursOnScreen(crossed)).filter(colour => !isChalk(colour)), []);
+    // Its dark edge keeps a white ring apart from white dots. Pixels at the border of two colours are mixed, so not every place has to be right.
+    const edge = await overDots(circle(14));
+    const [board, ...onEdge] = await cube.coloursOnScreen([[3, 3], ...edge]);
+    const dark = onEdge.filter(colour => fromHex(colour).every((value, i) => Math.abs(value - fromHex(board)[i]) < 0.15)).length;
+    await page.expect(`the ring has a dark edge at ${dark} of ${edge.length} places over other dots`, edge.length > 5 && dark > 0.7 * edge.length, true);
     await lookFrom(VIEWS.front);
 
     // Grey: all dots lie on one line, seen from the front and from above. What lies beside it is empty.

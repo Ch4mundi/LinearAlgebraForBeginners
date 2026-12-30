@@ -157,6 +157,17 @@ One more fault stopped the whole app and says nothing about the tests, so it is 
 
 The faults that the plan asks for are in bold.
 
+### Independent check afterwards
+
+A second look in a fresh copy, with a separate model of both new experiments: every position of the pane at 1280 px and half of them in three more windows, the colours at up to 119 positions of the sliders with their four matrices, and buttons pressed at random during movements. 18,964 comparisons of sentences, colours, spoken texts, heights and pictures in five windows, and no difference. Nothing in the chapter had to be changed.
+
+Of 9 other planted faults, four were found by no test. There is a check for each of them now:
+
+- **The edges between the near and the far side stay behind** when the cube moves to the side
+- **The colours beside the cube change only at the end** of a movement
+- **The ring has no dark edge**, so it can hardly be seen among white dots
+- **The solution in the text has its numbers in another order.** `ThePlacesInTheTextOfChapter10AreRight` puts it into the three equations of chapter 8, and calculates the other places in the text again
+
 ## Issues Encountered
 - None that are still open
 

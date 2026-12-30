@@ -59,6 +59,8 @@ public class ColourTests
                 Assert.That(Contrast(colours[name], colours["paper"]), Is.GreaterThanOrEqualTo(4.5), $"{name} on paper");
             }
 
+            Assert.That(Contrast(colours["chalk"], colours["cube"]), Is.GreaterThanOrEqualTo(4.5), "the F on the cube in space");
+            Assert.That(Contrast(colours["chalk-soft"], colours["cube"]), Is.GreaterThanOrEqualTo(3), "the edges of the cube");
             Assert.That(Contrast(colours["board-grid-moved"], colours["board"]), Is.GreaterThanOrEqualTo(3), "the lines of the moved grid");
         });
     }

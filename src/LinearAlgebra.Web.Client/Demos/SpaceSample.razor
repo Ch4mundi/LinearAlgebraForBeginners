@@ -1,0 +1,67 @@
+@* One of everything that can be drawn in space. The self-check runs it: every place is known by hand, so a test can look whether it is drawn there,
+   and an installer sees whether this device can draw it at all. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<fieldset class="experiment beside" data-demo="space-sample" data-ready="@(_isReady ? "true" : "false")" disabled="@(_space is not { IsSupported: true })"
+          aria-label="@Lang.Pick("Experiment: look at space", "Experiment: Den Raum ansehen")">
+    <div id="@SpaceId" class="space pinned"></div>
+    <div class="controls">
+        <ViewButtons Lang="Lang" Look="view => _space?.LookFrom(view)" />
+    </div>
+    <p class="reading" role="status" style="--lines: 2; --lines-middle: 2; --lines-narrow: 5">
+        <DemoLoading Lang="Lang" IsReady="_isReady">
+            @if (_space is { IsSupported: false })
+            {
+                <NoSpace Lang="Lang" />
+            }
+            else
+            {
+                <L Lang="Lang">
+                    <En>Yellow leads to the right, red up, and white forward, away from you. The arrow keys turn the picture as well, after a click on it.</En>
+                    <De>Gelb führt nach rechts, Rot nach oben und Weiß nach vorn, von dir weg. Nach einem Klick ins Bild drehen es auch die Pfeiltasten.</De>
+                </L>
+            }
+        </DemoLoading>
+    </p>
+</fieldset>
+
+@code {
+    private const string SpaceId = "space-sample";
+
+    private Space? _space;
+    private bool _isReady;
+
+    [Parameter, EditorRequired]
+    public Lang Lang { get; set; }
+
+    /// <summary>Called when everything has been drawn.</summary>
+    [Parameter]
+    public EventCallback<Space> Ready { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _space = await Space.CreateAsync(Navigation, SpaceId, new SpaceOptions(Lang, Room.Ball(2), Lang.Pick(
+            "Three arrows from the middle of a small cube: to the right, up and forward. Below them lies a sheet that one can see through.",
+            "Drei Pfeile aus der Mitte eines kleinen Würfels: nach rechts, nach oben und nach vorn. Unter ihnen liegt eine durchsichtige Fläche.")));
+        _space.DrawSheet("sheet", new(-1, -1, -1), new(2, 0, 0), new(0, 0, 2), Colour.Result);
+        _space.DrawCube("cube", Matrix3D.Resting, size: 0.8);
+        _space.DrawArrow("a", Vector3D.Zero, new(2, 0, 0), Colour.First, "a");
+        _space.DrawArrow("b", Vector3D.Zero, new(0, 2, 0), Colour.Second, "b");
+        _space.DrawArrow("c", Vector3D.Zero, new(0, 0, 2), Colour.Chalk, "c");
+        _space.DrawDot("P", new(1, 1.4, -0.5), Colour.Result, "P");
+        _space.DrawLine("down", new(1, 1.4, -0.5), new(1, -1, -0.5), Colour.ChalkSoft, isFaint: true);
+        _space.DrawRightAngle("angle", new(1, -1, -0.5), new(0, 1, 0), new(-1, 0, 0));
+        _space.DrawDots("dots", [new(-1.5, 0.5, 0), new(-1.2, 1, 0.5), new(-0.9, 1.5, 1)], [new(1, 0.5, 0), new(0, 0.8, 0.2), new(0.7, 0.4, 1)]);
+        _isReady = true;
+        StateHasChanged();
+        await Ready.InvokeAsync(_space);
+    }
+
+    public void Dispose() => _space?.Dispose();
+}

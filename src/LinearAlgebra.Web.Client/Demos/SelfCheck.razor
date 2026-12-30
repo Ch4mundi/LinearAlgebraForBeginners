@@ -57,6 +57,17 @@
     <div class="board demo">
         <TwoArrows Lang="Lang" Ready="_drawn.SetResult" />
     </div>
+
+    <h2>@Lang.Pick("Space to try", "Der Raum zum Ausprobieren")</h2>
+    <p>
+        <L Lang="Lang">
+            <En>Turn the picture with the mouse or a finger. The small letter F has to stay readable from the front and must never look mirrored.</En>
+            <De>Dreh das Bild mit der Maus oder einem Finger. Das kleine F muss von vorn lesbar sein und darf nie gespiegelt aussehen.</De>
+        </L>
+    </p>
+    <div class="board demo">
+        <SpaceSample Lang="Lang" Ready="_drawnInSpace.SetResult" />
+    </div>
 </div>
 
 @code {
@@ -71,6 +82,7 @@
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
     private readonly TaskCompletionSource<(Plane Plane, Matrix2D Matrix)> _drawn = new();
+    private readonly TaskCompletionSource<Space> _drawnInSpace = new();
     private readonly CancellationTokenSource _stop = new();
     private Check[] _checks = [];
 
@@ -91,6 +103,7 @@
         new("numbers", Lang.Pick("Writes and reads numbers the English way", "Schreibt und liest Zahlen auf deutsche Art"), CheckNumbers),
         new("plane", Lang.Pick("Draws the plane", "Zeichnet die Ebene"), CheckPlane),
         new("grid", Lang.Pick("The matrix takes the grid to the right places", "Die Matrix bringt das Gitter an die richtigen Stellen"), CheckGrid),
+        new("space", Lang.Pick("Draws in space", "Zeichnet im Raum"), CheckSpace),
         new("way-back", Lang.Pick("Finds the way back", "Findet den Weg zurück"), CheckWayBack),
         new("speed", Lang.Pick("Calculates fast enough", "Rechnet schnell genug"), CheckSpeed),
         new("version", Lang.Pick("App version", "Version der App"), CheckVersion),
@@ -158,6 +171,15 @@
         return (lines.Length > 0 && gaps.Length > 0 && found == lines.Length && empty == gaps.Length, Lang.Pick(
             $"{found} of {lines.Length} places have a line, and {empty} of {gaps.Length} gaps are empty.",
             $"{found} von {lines.Length} Stellen haben eine Linie, und {empty} von {gaps.Length} Lücken sind leer."));
+    }
+
+    // Without WebGL, everything except for a few experiments still works. But whoever installs the app wants to know.
+    private async Task<(bool, string)> CheckSpace()
+    {
+        Space space = await _drawnInSpace.Task.WaitAsync(Patience, _stop.Token);
+        return space.IsSupported
+            ? (space.IsDrawn(), Lang.Pick("Three arrows, a cube and more, below on this page.", "Drei Pfeile, ein Würfel und mehr, unten auf dieser Seite."))
+            : (false, Space.NoWebGl(Lang));
     }
 
     private Task<(bool, string)> CheckWayBack()

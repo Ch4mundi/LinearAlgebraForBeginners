@@ -18,7 +18,11 @@
 //
 // Without being asked, tryPage also reports: errors in scripts, missing files, requests to other servers, a page that scrolls
 // sideways, an experiment that changes its height, and on a phone a plane (or another picture) that does not stay in view
-// while its controls are used and its sentence is read, or a plane that keeps a finger from scrolling.
+// while its controls are used and its sentence is read, or a plane that keeps a finger from scrolling, or a picture in space that is
+// tilted by it. And a page that loads three.js without a picture in space, or more than once.
+//
+// Places in space have three numbers: to the right, up, and forward, away from the viewer. A test that asks the app where they are on the
+// canvas cannot find out that the app looks at them the wrong way round. At least one test of every experiment should know it by itself.
 
 import { sleep, startChrome, stopChrome, watchForErrors } from '../probe/chrome.mjs';
 
@@ -51,7 +55,7 @@ export async function tryPage(slug, test) {
         await send('Page.addScriptToEvaluateOnNewDocument', { source: `globalThis.visitor = (${eyes})();` });
         for (const window of windows) {
             const start = Date.now();
-            const page = new Page(send, window);
+            const page = new Page(send, window, watched.requests);
             try {
                 await page.open(`${base.replace(/\/$/, '')}/${window.language}/${slug}`);
                 await page.lookAround();
@@ -79,10 +83,13 @@ class Page {
     problems = [];
     #send;
     #window;
+    #requests;
+    #url;
 
-    constructor(send, window) {
+    constructor(send, window, requests) {
         this.#send = send;
         this.#window = window;
+        this.#requests = requests;
     }
 
     get language() {
@@ -131,6 +138,8 @@ class Page {
         await this.#send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: this.isPhone ? 2 : 1, mobile: this.isPhone });
         await this.#send('Emulation.setTouchEmulationEnabled', { enabled: this.isPhone, maxTouchPoints: 5 });
         await this.#send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+        this.#requests.clear();
+        this.#url = url;
         const { errorText } = await this.#send('Page.navigate', { url });
         if (errorText) {
             throw new Error(`${url} cannot be opened (${errorText})`);
@@ -139,6 +148,13 @@ class Page {
             throw new Error(`the experiments of ${url} were not ready after ${OPEN_LIMIT / 1000} seconds`);
         }
         await this.settle();
+    }
+
+    /** Opens the page once more, in a browser that cannot draw in space. */
+    async openWithoutWebGl() {
+        const { identifier } = await this.#send('Page.addScriptToEvaluateOnNewDocument', { source: `(${blind})();` });
+        await this.open(this.#url);
+        await this.#send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     }
 
     /** Before the test: what has to be right for every experiment. */
@@ -156,6 +172,16 @@ class Page {
             for (const name of await this.ask('planes')) {
                 await this.#scrollBesideTheRings(name);
             }
+            for (const name of await this.ask('spaces')) {
+                const before = await this.ask('direction', name);
+                await this.#scrollBesideTheRings(name);
+                await this.expect(`${name}: from where the picture is seen after a finger has scrolled over it`, await this.ask('direction', name), before);
+            }
+        }
+        const isInSpace = (await this.ask('spaces')).length > 0;
+        const loaded = [...this.#requests.values()].filter(url => /\/three\.bundle[^/]*\.js$/.test(url)).length;
+        if (loaded !== (isInSpace ? 1 : 0)) {
+            this.report(`a page ${isInSpace ? 'with' : 'without'} a picture in space loads three.js ${loaded} times`);
         }
     }
 
@@ -250,7 +276,7 @@ class Page {
         await this.touch('touchEnd');
         const hasScrolled = place => Math.abs(place - before) > 20;
         if (!hasScrolled(await this.wait(() => this.ask('scrolled'), hasScrolled))) {
-            this.report(`${name}: a finger on the plane beside the rings does not scroll the page`);
+            this.report(`${name}: a finger on the picture, beside its rings, does not scroll the page`);
         }
         await this.ask('stand');
     }
@@ -548,6 +574,79 @@ class Experiment {
         await this.#expectOnBoard(() => this.hasStreets(first, second), `the streets on the plane are not those of the arrows ${first.join(' | ')} and ${second.join(' | ')}`);
     }
 
+    // ---- What the visitor does and sees in space. Places have three numbers. "isBeside" means the second picture on the same canvas ----
+
+    /** Drags the picture so many pixels to the right and down, by mouse or by finger. */
+    async turn([right, down]) {
+        const page = this.#page;
+        const { from, scrolled } = await this.#ask('gripOfSpace', [right, down]);
+        const to = [from[0] + right, from[1] + down];
+        await (page.isPhone ? page.touch('touchStart', from) : page.mouse('mouseMoved', from).then(() => page.mouse('mousePressed', from)));
+        for (let i = 1; i <= 8; i++) {
+            const point = between(from, to, i / 8);
+            await (page.isPhone ? page.touch('touchMove', point) : page.mouse('mouseMoved', point, true));
+        }
+        await (page.isPhone ? page.touch('touchEnd') : page.mouse('mouseReleased', to));
+        await page.settle();
+        if (Math.abs(await page.ask('scrolled') - scrolled) > 1) {
+            page.report(`${this.#name}: turning the picture scrolls the page`);
+        }
+    }
+
+    /** Presses a key while the picture has the focus. */
+    async keysInSpace(key, times = 1) {
+        await this.#ask('focusSpace');
+        for (let i = 0; i < times; i++) {
+            await this.#page.key(key);
+        }
+        await this.#page.settle();
+    }
+
+    /** From where the picture is seen, for example [0, 0, -1] from the front. */
+    direction() {
+        return this.#ask('direction');
+    }
+
+    /** Waits until the picture is seen exactly from there, because on the last bit of its way it is still a few pixels off. */
+    async expectDirection(when, direction) {
+        const wanted = direction.map(value => value / Math.hypot(...direction));
+        const isThere = ([x, y, z]) => Math.hypot(x - wanted[0], y - wanted[1], z - wanted[2]) < 0.001;
+        const seen = await this.#page.wait(() => this.direction(), isThere);
+        if (!isThere(seen)) {
+            this.#page.report(`${this.#name}: ${when}, the picture is seen from ${listed([seen])} instead of ${listed([wanted])}`);
+        }
+    }
+
+    /** The width and the height of the canvas in pixels. */
+    sizeOfSpace() {
+        return this.#ask('sizeOfSpace');
+    }
+
+    /** Where the app says that these places are on the canvas, in pixels from its upper left corner. */
+    pixelsOf(places, isBeside = false) {
+        return this.#ask('pixelsOf', places, isBeside);
+    }
+
+    /** What the picture shows at these pixels: "#46659f", or "" where nothing has been drawn. Names lie on another canvas and are not in the way. */
+    coloursAt(pixels) {
+        return this.#ask('coloursAt', pixels);
+    }
+
+    /** Where the middle of all points of this colour is that are closer than "reach" to a pixel, or null if there are none. For dots. */
+    middleOfColour(colour, pixel, reach = 14) {
+        return this.#ask('middleOfColour', colour, pixel, reach);
+    }
+
+    /** All names on the canvas: { text, colour: "first", at: [x, y], reach: [half its width, half its height] }, in pixels. */
+    namesInSpace() {
+        return this.#ask('namesInSpace');
+    }
+
+    /** What a screen reader says about the picture. */
+    description() {
+        return this.#ask('description');
+    }
+
     /**
      * Looks at every frame while something moves. "ways" are pairs of places, and the result says on which of them the colour has been
      * seen, in this order: [0, 1] if a dot went first along the first way and then along the second. Looks until all have been seen, or
@@ -593,6 +692,14 @@ function isSame(actual, expected) {
         return names.length === Object.keys(actual).length && names.every(name => isSame(actual[name], expected[name]));
     }
     return actual === expected;
+}
+
+/** Runs inside the page, from its beginning: as if the browser could not draw in space. */
+function blind() {
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
+        return kind.startsWith('webgl') ? null : getContext.call(this, kind, ...options);
+    };
 }
 
 /** Runs inside the page, from its beginning. Whatever is thrown here ends the test of this window, so it says what a visitor would say. */
@@ -750,6 +857,30 @@ function eyes() {
             onCanvas: place => toPixels(place, { scale, left: left - box.left, top: top - box.top }),
         };
     };
+    /** A picture in space, and the same module that has drawn it. */
+    const spaceOf = async name => {
+        const space = demoOf(name).querySelector('.space') ?? stop(`${name}: there is no picture in space`);
+        return { space, id: space.id, canvas: space.querySelector('canvas:not(.names)'), module: await import(new URL('js/space.js', document.baseURI)) };
+    };
+    const contexts = []; // of pictures that should be given back
+
+    const middleOfColour = ({ id, canvas, module }, colour, [x, y], reach) => {
+        const { width, height, data } = module.picture(id);
+        const ratio = width / canvas.clientWidth;
+        const channels = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
+        const sum = [0, 0, 0];
+        for (let row = 0; row < height; row++) {
+            for (let column = 0; column < width; column++) {
+                const first = 4 * (row * width + column);
+                const place = [(column + 0.5) / ratio, (height - row - 0.5) / ratio];
+                if (Math.hypot(place[0] - x, place[1] - y) < reach && data[first + 3] > 128 && channels.every((channel, i) => Math.abs(data[first + i] - channel) < NEARLY)) {
+                    [place[0], place[1], 1].forEach((value, i) => sum[i] += value);
+                }
+            }
+        }
+        return sum[2] === 0 ? null : [sum[0] / sum[2], sum[1] / sum[2]];
+    };
+
     const shares = (first, last, count) => Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
 
     return {
@@ -776,15 +907,16 @@ function eyes() {
         scrolled: () => scrollY,
         /** The experiments that have a plane. Not every one needs one. */
         planes: () => [...document.querySelectorAll('[data-demo]:has(.plane)')].map(demo => demo.dataset.demo),
+        spaces: () => [...document.querySelectorAll('[data-demo]:has(.space canvas)')].map(demo => demo.dataset.demo),
         sideways: () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 
         /** The experiments that have a plane or another picture. */
-        pictures: () => [...document.querySelectorAll('[data-demo]:has(.plane, svg)')].map(demo => demo.dataset.demo),
+        pictures: () => [...document.querySelectorAll('[data-demo]:has(.plane, .space canvas, svg)')].map(demo => demo.dataset.demo),
 
         /** Goes through all controls as with the Tab key, and then to the sentence, and looks whether the plane can be seen completely beside each of them. */
         hiddenPictures: name => {
             const demo = demoOf(name);
-            const canvas = demo.querySelector('.plane canvas')
+            const canvas = demo.querySelector(':is(.plane, .space) canvas')
                 ?? [...demo.querySelectorAll('svg')].reduce((one, other) => other.clientHeight > one.clientHeight ? other : one); // the largest one
             return [...demo.querySelectorAll('button, input, .reading')].flatMap(control => {
                 control.scrollIntoView({ block: 'nearest' });
@@ -798,7 +930,7 @@ function eyes() {
 
         /** Two points on the plane, one above the other, for a finger that touches no ring. */
         besideTheRings: async name => {
-            const { plane } = await layout(name);
+            const plane = demoOf(name).querySelector('.plane, .space');
             plane.scrollIntoView({ block: 'center' });
             const { left, top, right, bottom } = plane.getBoundingClientRect();
             const rings = [...plane.querySelectorAll('.plane-handle')].map(middleOf);
@@ -832,7 +964,9 @@ function eyes() {
         },
 
         isAtRest: async name => {
-            const drawn = demo => demo.querySelector('.plane canvas')?.toDataURL() ?? [...demo.querySelectorAll('svg path')].map(path => path.getAttribute('d')).join();
+            const space = demoOf(name).querySelector('.space canvas') && await spaceOf(name);
+            const drawn = demo => space ? `${space.module.picture(space.id).data.reduce((sum, value) => (31 * sum + value) % 1000003, 7)}${space.space.querySelector('.names').toDataURL()}`
+                : demo.querySelector('.plane canvas')?.toDataURL() ?? [...demo.querySelectorAll('svg path')].map(path => path.getAttribute('d')).join();
             const picture = () => [drawn(demoOf(name)), ...kinds.ring(demoOf(name)).map(([, ring]) => ring.style.transform)].join();
             const first = picture();
             for (let frames = 0; frames < 30; frames++) {
@@ -928,7 +1062,8 @@ function eyes() {
             const { width, height } = svg.viewBox.baseVal;
             return Array.from({ length: height }, (_, row) => Array.from({ length: width }, (_, column) => lookOf(new DOMPoint(column + 0.5, row + 0.5))));
         },
-        isOff: (name, button) => find(name, 'button', button).disabled,
+        isOff: (name, button) => find(name, 'button', button).matches(':disabled'), // also if the whole experiment is switched off
+        areOff: name => [...demoOf(name).querySelectorAll('button, input')].every(control => control.matches(':disabled')),
         whereIs: (name, choice) => {
             const [board, circle] = [demoOf(name), find(name, 'choice', choice)].map(element => element.getBoundingClientRect());
             return [circle.left - board.left, circle.top - board.top].map(Math.round);
@@ -1029,6 +1164,71 @@ function eyes() {
                 angles.filter(angle => shows([place[0] + pixels / scale * Math.cos(angle), place[1] + pixels / scale * Math.sin(angle)], 0.4)));
             return filled.length >= 10; // much of it may lie below the points of arrows
         },
+        // ---- Space ----
+
+        /** Where to take hold of the picture, so that there is room for the way in the window. */
+        gripOfSpace: async (name, way) => {
+            const { space, canvas } = await spaceOf(name);
+            space.scrollIntoView({ block: 'nearest' });
+            const { left, top, width, height } = canvas.getBoundingClientRect();
+            const from = [[left, width, way[0]], [top, height, way[1]]].map(([first, size, distance]) => first + size / 2 - distance / 2);
+            return { from: mustBeFree(from, canvas, 'the picture'), scrolled: scrollY };
+        },
+        focusSpace: async name => (await spaceOf(name)).canvas.focus(),
+        direction: async name => {
+            const { id, module } = await spaceOf(name);
+            return module.direction(id);
+        },
+        sizeOfSpace: async name => {
+            const { clientWidth, clientHeight } = (await spaceOf(name)).canvas;
+            return [clientWidth, clientHeight];
+        },
+        pixelsOf: async (name, places, isBeside) => {
+            const { id, module } = await spaceOf(name);
+            const all = module.whereIs(id, isBeside, places.flat());
+            return places.map((_, i) => [all[2 * i], all[2 * i + 1]]);
+        },
+        coloursAt: async (name, pixels) => {
+            const { id, canvas, module } = await spaceOf(name);
+            const { width, height, data } = module.picture(id);
+            const ratio = width / canvas.clientWidth;
+            return pixels.map(([x, y]) => {
+                const [column, row] = [Math.floor(x * ratio), height - 1 - Math.floor(y * ratio)];
+                const first = 4 * (row * width + column);
+                return column < 0 || column >= width || row < 0 || row >= height || data[first + 3] < 128 ? ''
+                    : `#${[0, 1, 2].map(i => data[first + i].toString(16).padStart(2, '0')).join('')}`;
+            });
+        },
+        middleOfColour: async (name, ...details) => middleOfColour(await spaceOf(name), ...details),
+        /** Looks through a window pane with the corners -1 and 1 at dots with these colours, and says where on the pane they are seen. The picture is there only for that. */
+        seenThroughPane: async (places, colours) => {
+            const module = await import(new URL('js/space.js', document.baseURI));
+            const id = 'pane-of-the-test';
+            const element = Object.assign(document.createElement('div'), { id });
+            element.style.cssText = 'position: fixed; inset: 0 auto auto 0; width: 200px; height: 200px';
+            document.querySelector('.space').append(element); // for its colours and the size of its canvas
+            module.create(id, '', '', '', [0, 0, 0, 0, 0, 0, 1], [-1, -1, 1, 1], [0, 0, -1]);
+            module.updateDots(id, false, 'dots', places.flat(), colours.flatMap(colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16) / 255)));
+            const seen = colours.map(colour => middleOfColour({ id, module, canvas: element.querySelector('canvas') }, colour, [100, 100], 200)?.map((value, i) => (i === 0 ? 1 : -1) * (value - 100) / 100));
+            module.dispose(id);
+            element.remove();
+            return seen;
+        },
+        namesInSpace: async name => {
+            const { space, id, module } = await spaceOf(name);
+            module.picture(id); // draws what is new
+            const style = getComputedStyle(space);
+            const colours = ['first', 'second', 'result', 'chalk', 'chalk-soft'].map(colour => [style.getPropertyValue(`--${colour}`).trim().toLowerCase(), colour]);
+            return (written.get(space.querySelector('.names')) ?? []).map(({ colour, ...one }) => ({ ...one, colour: new Map(colours).get(colour) }));
+        },
+        description: async name => clean((await spaceOf(name)).canvas.ariaLabel),
+        rememberSpaces: () => {
+            document.querySelectorAll('.space canvas:not(.names)').forEach(canvas => contexts.push(canvas.getContext('webgl2')));
+            return contexts.length;
+        },
+        /** How many of them are still in use. */
+        keptSpaces: () => contexts.filter(context => !context.isContextLost()).length,
+
         follow: (name, colour, ways) => {
             const seen = followed = [];
             const watch = async () => {

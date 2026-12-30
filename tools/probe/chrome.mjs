@@ -86,14 +86,19 @@ export async function watchForErrors(send, origin) {
         found.push(`script error: ${exception?.description ?? text}`);
     });
     send.on('Runtime.consoleAPICalled', ({ type, args }) => {
+        const text = args.map(arg => arg.value ?? arg.description).join(' ');
         if (type === 'error' || type === 'assert') {
-            found.push(`console error: ${args.map(arg => arg.value ?? arg.description).join(' ')}`);
+            found.push(`console error: ${text}`);
+        } else if (type === 'warning' && isAboutWebGl(text)) {
+            found.push(`browser warning: ${text}`);
         }
     });
     send.on('Log.entryAdded', ({ entry }) => {
         // Failed requests are reported above, with more detail.
         if (entry.level === 'error' && entry.source !== 'network') {
             found.push(`browser error: ${entry.text}`);
+        } else if (entry.level === 'warning' && isAboutWebGl(entry.text)) {
+            found.push(`browser warning: ${entry.text}`);
         }
     });
     for (const domain of ['Network', 'Runtime', 'Log', 'Page']) {
@@ -102,6 +107,11 @@ export async function watchForErrors(send, origin) {
     // While the screen is dark, Chrome takes the page for hidden, and nothing on it moves any more. This makes it count as visible.
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     return { found, requests };
+}
+
+/** For example "Too many active WebGL contexts", if a page does not give its pictures in space back. Only the tests read pixels, and they may be slow. */
+function isAboutWebGl(text) {
+    return /WebGL/i.test(text) && !text.includes('ReadPixels');
 }
 
 export function sleep(milliseconds) {

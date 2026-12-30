@@ -228,9 +228,9 @@ public class ShellTests
         string html = await ReadHtml(response);
 
         Assert.That(Matches(html, "data-result=\"([^\"]*)\""), Is.EqualTo(new[] { "running" }));
-        Assert.That(Matches(html, "data-check=\"([^\"]*)\""), Is.EqualTo(new[] { "numbers", "plane", "grid", "way-back", "speed", "version" }));
+        Assert.That(Matches(html, "data-check=\"([^\"]*)\""), Is.EqualTo(new[] { "numbers", "plane", "grid", "space", "way-back", "speed", "version" }));
         Assert.That(Matches(html, "data-state=\"([^\"]*)\""), Has.All.EqualTo("waiting"));
-        Assert.That(Matches(html, "data-ready=\"([^\"]*)\""), Is.EqualTo(new[] { "false" }));
+        Assert.That(Matches(html, "data-ready=\"([^\"]*)\""), Is.Not.Empty.And.All.EqualTo("false"));
     }
 
     [TestCaseSource(nameof(VisitorPages))]

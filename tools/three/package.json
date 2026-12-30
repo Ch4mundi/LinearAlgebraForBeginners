@@ -1,0 +1,13 @@
+{
+  "name": "linear-algebra-three-bundle",
+  "description": "Builds src/LinearAlgebra.Web/wwwroot/js/three.bundle.js. See README.md.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild entry.js --bundle --minify --format=esm --outfile=../../src/LinearAlgebra.Web/wwwroot/js/three.bundle.js && cp node_modules/three/LICENSE ../../src/LinearAlgebra.Web/wwwroot/js/three.LICENSE.txt"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

@@ -33,6 +33,7 @@
     --board-grid-moved: #7d9bd0;
     --chalk: #f6f8fd;
     --chalk-soft: #b7c5e0;
+    --cube: #46659f; /* the cube in space. The white F on it needs this much contrast */
 
     /* The first two keep their meaning in all chapters: the first and the second unit arrow, and with them the first and the second
        column of every matrix. The third is what comes out, and chalk is the arrow of the visitor. Any two of the four can also be told
@@ -653,7 +654,7 @@ button:disabled {
 /* The plane (js/plane.js). It has its height before anything is drawn. An experiment that shows a square part can set --shape,
    and --shape-narrow if the names above the highest places need more room on a phone.
    Only inside an experiment: the picture on the start page has planes of its own. */
-.experiment .plane {
+.experiment :is(.plane, .space) {
     position: relative;
     width: 100%;
     max-height: min(30rem, 75svh);
@@ -664,17 +665,46 @@ button:disabled {
 }
 
 @media (max-width: 45rem) {
-    .experiment .plane {
+    .experiment :is(.plane, .space) {
         aspect-ratio: var(--shape-narrow, var(--shape, 4 / 3));
     }
 }
 
-.plane canvas {
+:is(.plane, .space) canvas {
     position: absolute;
     inset: 0;
     display: block;
     width: 100%;
     height: 100%;
+}
+
+/* Space (js/space.js) takes the same place on the page as a plane. Its names stand on a canvas of their own in front of the picture. */
+.space canvas {
+    cursor: grab;
+}
+
+.space canvas:active {
+    cursor: grabbing;
+}
+
+.space .names {
+    pointer-events: none;
+}
+
+/* The frame around a canvas with the focus lies inside, or the edge of the window would cut it off on a phone. */
+.space canvas:focus-visible {
+    outline-offset: -3px;
+}
+
+/* Without WebGL */
+.space > p {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    margin: 0;
+    padding: var(--space-m);
+    border: 1px dashed var(--chalk-soft);
+    text-align: center;
 }
 
 /* A plane that lies on a photo, only for its rings and lines. Everywhere else the visitor reaches the photo. */
@@ -770,7 +800,7 @@ button:disabled {
    while they pass below it, so the visitor always sees what a control does. Not in a very low window, such as that of a phone on its
    side: there would be no room left for the controls. Anything else that is pinned takes care of its height itself: half of the window. */
 @media (max-width: 45rem) and (min-height: 30rem) {
-    .experiment .plane.pinned {
+    .experiment :is(.plane, .space).pinned {
         max-height: 50svh;
     }
 

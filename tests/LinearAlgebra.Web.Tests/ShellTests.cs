@@ -642,20 +642,27 @@ public class ShellTests
 
     // In space, an arrow has three numbers in the text. What a screen reader says must be the same three, in the same order.
     [Test]
-    public async Task TheArrowsInSpaceSayWhatTheyShow([Values] Lang lang)
+    public async Task TheArrowsInSpaceSayWhatTheyShow([Values("space", "best-line")] string slug, [Values] Lang lang)
     {
-        string html = await ReadHtml(await Get($"/LinearAlgebra/{lang.Code()}/space"));
+        string html = await ReadHtml(await Get($"/LinearAlgebra/{lang.Code()}/{slug}"));
 
         string[] arrows = [.. Regex.Matches(html, @"<math aria-label=""(?!Matrix)([^""]*)""(.*?)</math>", RegexOptions.Singleline).Select(match =>
         {
             string[] numbers = [.. Matches(match.Groups[2].Value, "<mtd>(.*?)</mtd>").Select(number => Regex.Replace(number, "<[^>]*>", ""))];
+            string up = numbers[1].StartsWith('−') ? lang.Pick("down", "nach unten") : lang.Pick("up", "nach oben");
             Assert.That(match.Groups[1].Value, Is.EqualTo(lang.Pick(
-                $"{numbers[0]} to the right, {numbers[1]} up, {numbers[2]} away from you",
-                $"{numbers[0]} nach rechts, {numbers[1]} nach oben, {numbers[2]} von dir weg")));
-            return string.Join(" ", numbers);
+                $"{numbers[0]} to the right, {numbers[1].TrimStart('−')} {up}, {numbers[2]} away from you",
+                $"{numbers[0]} nach rechts, {numbers[1].TrimStart('−')} {up}, {numbers[2]} von dir weg")));
+            return string.Join(" ", numbers).Replace(',', '.');
         })];
 
-        Assert.That(arrows, Is.EqualTo(new[]
+        Assert.That(arrows, Is.EqualTo(slug == "best-line" ?
+        [
+            "0 1 2", "1 1 1", "1.5 2 5.5", // the three measurements in columns
+            "0.5 −1 0.5", // the three mistakes of the best line
+            "0 1 0", // the goal of the first question
+        ]
+        : new[]
         {
             "3 2 4", // the way to the lamp
             "1 2 3", "2 0 1", "3 2 4", // adding
@@ -683,6 +690,76 @@ public class ShellTests
         Assert.That(text, Does.Contain("x+y+z=6"), "the first equation of chapter 8");
         Assert.That(places[2], Is.EqualTo(places[1].Select(number => number / places[1][2])), "all three numbers divided by the third one");
         Assert.That(places[4], Is.EqualTo(new[] { places[3][0] / places[3][2], places[3][1] / places[3][2] }), "the answer to the first question");
+    }
+
+    // Every number of the plant and of the first question, calculated once more.
+    [Test]
+    public async Task TheNumbersInTheTextOfChapter11AreRight([Values] Lang lang)
+    {
+        string html = await ReadHtml(await Get($"/LinearAlgebra/{lang.Code()}/best-line"));
+        string text = Regex.Replace(Regex.Replace(html, @"<fieldset class=""experiment.*?<p class=""reading"".*?</fieldset>|<[^>]*>", "", RegexOptions.Singleline), "[\u2060\u00A0\\s]", "");
+        BestLine best = BestLine.Through([new(0, Foot.Goal.X), new(1, Foot.Goal.Y), new(2, Foot.Goal.Z)])!;
+        var foot = new Foot(Math.Round(best.Slope, 9), Math.Round(best.AtZero, 9));
+        string Number(double value) => lang.Format(value).Replace('-', '−');
+        string Place(params double[] numbers) => $"({string.Join(lang.Pick(",", "|"), numbers.Select(Number))})";
+        string Both(double ofM, double ofN, double right) => $"{Number(ofM)}m+{Number(ofN)}n={Number(right)}";
+        void Says(string what) => Assert.That(text, Does.Contain(what));
+
+        // The three measurements, and what the first two say about the third one.
+        Says($"{Place(0, Foot.Goal.X)},{Place(1, Foot.Goal.Y)}{lang.Pick("and", "und")}{Place(2, Foot.Goal.Z)}");
+        Says($"{Place(Foot.Goal.X, Foot.Goal.Y, Foot.Goal.Z)}.");
+        foreach ((double weeks, double height) in ((double, double)[])[(Foot.A.X, Foot.Goal.X), (Foot.A.Y, Foot.Goal.Y), (Foot.A.Z, Foot.Goal.Z)])
+        {
+            Says($"{Number(weeks)}·m+1·n={Number(height)}");
+        }
+
+        (double n, double m) = (Foot.Goal.X, Foot.Goal.Y - Foot.Goal.X);
+        Says(lang.Pick($"n={Number(n)},andthenthesecondonesaysm={Number(m)}.", $"n={Number(n)}unddannausderzweitenm={Number(m)}."));
+        Says(lang.Pick($"thethirdonegives{Number(2 * m + n)}andnot{Number(Foot.Goal.Z)}.", $"ergibtdiedritteaber{Number(2 * m + n)}undnicht{Number(Foot.Goal.Z)}."));
+        Vector3D first = new Foot(1, 1).End;
+        Says(lang.Pick($"{Number(first.X)},{Number(first.Y)}and{Number(first.Z)},sothislineistheplace{Place(first.X, first.Y, first.Z)}.", $"{Number(first.X)},{Number(first.Y)}und{Number(first.Z)},alsoistdieseGeradederOrt{Place(first.X, first.Y, first.Z)}."));
+
+        // The best line: its mistakes, and the two equations that lead to it.
+        Assert.That((foot.M, foot.N, foot.IsFoot), Is.EqualTo((2, 1, true)));
+        Says($"{Number(foot.Way.X * foot.Way.X)}+{Number(foot.Way.Y * foot.Way.Y)}+{Number(foot.Way.Z * foot.Way.Z)}={Number(foot.Sum)}");
+        (double aa, double ab, double bb, double ac, double bc) = (Foot.A.Dot(Foot.A), Foot.A.Dot(Foot.B), Foot.B.Dot(Foot.B), Foot.A.Dot(Foot.Goal), Foot.B.Dot(Foot.Goal));
+        Says($"a·a={Number(aa)}{lang.Pick("and", "und")}a·b={Number(ab)},");
+        Says($"b·a={Number(ab)}{lang.Pick("and", "und")}b·b={Number(bb)},");
+        Says($"0·{Number(Foot.Goal.X)}+1·{Number(Foot.Goal.Y)}+2·{Number(Foot.Goal.Z)}={Number(ac)}.");
+        Says($"{Number(Foot.Goal.X)}+{Number(Foot.Goal.Y)}+{Number(Foot.Goal.Z)}={Number(bc)}.");
+        Says(Both(aa, ab, ac));
+        Says(Both(ab, bb, bc));
+        Says(lang.Pick($"{Number(aa - ab)}m={Number(ac - bc)},som={Number(foot.M)},andthenn={Number(foot.N)}.", $"{Number(aa - ab)}m={Number(ac - bc)},alsoistm={Number(foot.M)}unddamitn={Number(foot.N)}."));
+        Says(lang.Pick($"about{Number(foot.M)}cmaweek", $"etwa{Number(foot.M)}cmproWoche"));
+
+        // The first question has the same arrows and another goal.
+        var goal = new Vector3D(0, 1, 0);
+        Says($"{Place(0, goal.X)},{Place(1, goal.Y)}{lang.Pick("and", "und")}{Place(2, goal.Z)}");
+        BestLine level = BestLine.Through([new(0, goal.X), new(1, goal.Y), new(2, goal.Z)])!;
+        Assert.That((level.Slope, 3 * level.AtZero), Is.EqualTo((0d, 1d)).Within(1e-9), "level, at a height of ⅓");
+        Says($"{Both(aa, ab, Foot.A.Dot(goal))}{lang.Pick("and", "und")}{Both(ab, bb, Foot.B.Dot(goal))}.");
+        Says(lang.Pick("m=0andn=⅓.", "m=0undn=⅓."));
+
+        // The matrices of the formulas, row by row: A, its transpose, and the two equations with their right side.
+        string formulas = Matches(html, "(?s)<details.*?</details>")[^1];
+        string[] matrices = [.. Matches(formulas, "(?s)<mtable[^>]*>(.*?)</mtable>").Select(matrix =>
+            string.Join(" | ", Matches(matrix, "(?s)<mtr>(.*?)</mtr>").Select(row => string.Join(" ", Matches(row, "(?s)<mtd>(.*?)</mtd>").Select(number => Regex.Replace(number, "<[^>]*>", ""))))))];
+        string unknowns = "m | n";
+        Assert.That(matrices, Is.EqualTo(new[]
+        {
+            $"{Foot.A.X} {Foot.B.X} | {Foot.A.Y} {Foot.B.Y} | {Foot.A.Z} {Foot.B.Z}", $"{Foot.A.X} {Foot.A.Y} {Foot.A.Z} | {Foot.B.X} {Foot.B.Y} {Foot.B.Z}",
+            unknowns, "0 | 0", unknowns, $"{aa} {ab} | {ab} {bb}", unknowns, $"{ac} | {bc}",
+        }));
+    }
+
+    // The price of the rule: the text names a line that is level after the last point has been dragged to 0.
+    [Test]
+    public void OnePointFarAwayMakesTheLineLevel()
+    {
+        LineFit fit = LineFit.Beginning.Choose(LineFitMode.Points);
+
+        Assert.That(fit.Picture.Slope, Is.GreaterThan(0));
+        Assert.That(fit.DragPoint(LineFit.Measured.Count - 1, 0).Picture.Slope, Is.Zero);
     }
 
     // The colour cube shows a colour and a picture twice. The browser test looks at the colours, and here it is about the words above them.

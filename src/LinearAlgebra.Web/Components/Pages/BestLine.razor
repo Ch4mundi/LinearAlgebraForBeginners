@@ -1,0 +1,464 @@
+@page "/{LangCode:regex(^(en|de)$)}/best-line"
+@inherits LocalizedPage
+
+<PageHead Lang="Lang" Title="@Lang.Pick("The best line", "Die beste Gerade")"
+          Description="@Lang.Pick(
+              "Lay a line through five points that do not lie on one, first by eye and then by a rule. Then see in space why a right angle finds the best line, with two experiments in your browser.",
+              "Leg eine Gerade durch fünf Punkte, die gar nicht auf einer liegen, erst nach Augenmaß und dann nach einer Regel. Sieh dann im Raum, warum ein rechter Winkel die beste findet, mit zwei Experimenten im Browser.")" />
+
+<h1>@Lang.Pick("The best line", "Die beste Gerade")</h1>
+<L Lang="Lang">
+    <En>
+        <p>
+            A plant stands on the window sill, and once a week you measure how tall it is: 1.5&nbsp;cm at the beginning, 2&nbsp;cm after one week and 5.5&nbsp;cm after two.
+            How fast does it grow?
+        </p>
+        <p>
+            If it grew by the same amount every week, the places <span class="keep">@Write.Place(Lang, new(0, 1.5)),</span> <span class="keep">@Write.Place(Lang, new(1, 2))</span> and
+            <span class="keep">@Write.Place(Lang, new(2, 5.5))</span> would lie on one line. They do not, and that is normal: no plant grows evenly, and no measurement
+            is exact.
+        </p>
+        <p>
+            So no line goes through all three places, and you have to take one that misses some of them. But which one? You are going to meet the question from the end of
+            <ChapterLink Lang="Lang" Slug="space" /> again: what if your goal lies beside the sheet?
+        </p>
+    </En>
+    <De>
+        <p>
+            Auf der Fensterbank steht eine Pflanze, und einmal pro Woche misst du, wie groß sie ist: am Anfang 1,5&nbsp;cm, nach einer Woche 2&nbsp;cm und nach zwei Wochen
+            5,5&nbsp;cm. Wie schnell wächst sie?
+        </p>
+        <p>
+            Würde sie jede Woche gleich viel wachsen, lägen die Orte <span class="keep">@Write.Place(Lang, new(0, 1.5)),</span> <span class="keep">@Write.Place(Lang, new(1, 2))</span> und
+            <span class="keep">@Write.Place(Lang, new(2, 5.5))</span> auf einer Geraden. Das tun sie nicht, und das ist normal: Keine Pflanze wächst ganz gleichmäßig, und keine
+            Messung ist ganz genau.
+        </p>
+        <p>
+            Durch alle drei Orte geht also keine Gerade, und du musst eine nehmen, die manche davon verfehlt. Aber welche? Dabei triffst du die Frage vom Ende von
+            <ChapterLink Lang="Lang" Slug="space" /> wieder: Was tun, wenn dein Ziel neben der Ebene liegt?
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What does “best” mean?", "Was heißt hier „beste“?")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Here are five other points. First lay the line by eye, as well as you can. After that, the experiment shows how far the line misses each point, straight up or
+            down. We call that a mistake, but nobody has done anything wrong. It is only a distance.
+        </p>
+    </En>
+    <De>
+        <p>
+            Hier sind fünf andere Punkte. Leg die Gerade zuerst nach Augenmaß, so gut du kannst. Danach zeigt dir das Experiment, wie weit die Gerade jeden Punkt verfehlt,
+            senkrecht nach oben oder unten. Das nennen wir einen Fehler, aber niemand hat etwas falsch gemacht. Es ist nur ein Abstand.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><FitDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Drag both ends of the line until you are happy with it.</strong> There is no right or wrong yet.</li>
+            <li><strong>Choose “the line, with squares”.</strong> Every mistake becomes the side of a square. How small can you make their sum?</li>
+            <li><strong>Press “Show the best line”.</strong> Is it far away from the one you laid by eye?</li>
+            <li><strong>Choose “the points”, and drag the last one down to 0.</strong> What does the best line do?</li>
+        </En>
+        <De>
+            <li><strong>Zieh an beiden Enden der Geraden, bis du mit ihr zufrieden bist.</strong> Richtig oder falsch gibt es noch nicht.</li>
+            <li><strong>Wähl „die Gerade, mit Quadraten“.</strong> Jeder Fehler wird zur Seite eines Quadrats. Wie klein bekommst du ihre Summe?</li>
+            <li><strong>Drück auf „Beste Gerade anzeigen“.</strong> Liegt sie weit weg von der, die du nach Augenmaß gelegt hast?</li>
+            <li><strong>Wähl „die Punkte“ und zieh den letzten nach unten auf 0.</strong> Was macht die beste Gerade?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            So this is the rule: the best line is the one with the smallest sum of all squares. This is called the method of <dfn id="least-squares">least squares</dfn>. It is not a law of
+            nature. Somebody has to choose what “best” means, and this choice has good reasons:
+        </p>
+        <ul>
+            <li>No mistake can hide another one. A mistake of 1 above the line and one of −1 below it would add up to&nbsp;0, as if nothing were wrong. Their squares add up to&nbsp;2.</li>
+            <li>Large mistakes count for much more than small ones: a mistake of 1 adds 1 to the sum, but a mistake of 2 adds&nbsp;4.</li>
+            <li>There is exactly one best line, unless all points stand above each other. And you can calculate it, as you will see.</li>
+        </ul>
+        <p>
+            The choice has its price: a single point far away pulls the whole line towards it. With the last point at&nbsp;0, the rising line becomes a level one, although the
+            other four points are still where they were.
+        </p>
+    </En>
+    <De>
+        <p>
+            Das ist also die Regel: Die beste Gerade ist die mit der kleinsten Summe aller Quadrate. Sie heißt <dfn id="least-squares">Methode der kleinsten Quadrate</dfn> und ist kein
+            Naturgesetz. Jemand muss entscheiden, was „beste“ heißt, und für diese Entscheidung gibt es gute Gründe:
+        </p>
+        <ul>
+            <li>Kein Fehler kann einen anderen verstecken. Ein Fehler von 1 über der Geraden und einer von −1 darunter ergäben zusammen&nbsp;0, als wäre alles in Ordnung. Ihre Quadrate ergeben zusammen&nbsp;2.</li>
+            <li>Große Fehler zählen viel mehr als kleine: Ein Fehler von 1 macht die Summe um 1 größer, ein Fehler von 2 schon um&nbsp;4.</li>
+            <li>Es gibt genau eine beste Gerade, außer wenn alle Punkte übereinander stehen. Und du kannst sie ausrechnen, wie du gleich siehst.</li>
+        </ul>
+        <p>
+            Die Entscheidung hat ihren Preis: Ein einziger Punkt weit weg zieht die ganze Gerade zu sich hin. Liegt der letzte Punkt bei&nbsp;0, wird aus der steigenden Geraden eine
+            waagerechte, obwohl die anderen vier noch da sind, wo sie waren.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Three equations, two unknowns", "Drei Gleichungen, zwei Unbekannte")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            Back to the plant. Two numbers are enough for a line: <var>m</var> says how much the plant grows per week, and <var>n</var> how tall it was at the beginning. Then every
+            measurement is an equation:
+        </p>
+        <ul>
+            <li>at the beginning: <span class="keep">0 · <var>m</var> + 1 · <var>n</var> = 1.5</span></li>
+            <li>after one week: <span class="keep">1 · <var>m</var> + 1 · <var>n</var> = 2</span></li>
+            <li>after two weeks: <span class="keep">2 · <var>m</var> + 1 · <var>n</var> = 5.5</span></li>
+        </ul>
+        <p>
+            The first one says <span class="keep"><var>n</var> = 1.5,</span> and then the second one says <span class="keep"><var>m</var> = 0.5.</span> But with these numbers, the third
+            one gives 2.5 and not&nbsp;5.5. The equations contradict each other, like the two receipts in <span class="keep"><ChapterLink Lang="Lang" Slug="equations" />.</span> There is no
+            solution. Read them in columns, as you did there:
+        </p>
+        <p>
+            <span class="keep"><var>m</var> · <Column Lang="Lang" X="0" Y="1" Z="2" /> + <var>n</var> · <Column Lang="Lang" X="1" Y="1" Z="1" /> = <Column Lang="Lang" X="1.5" Y="2" Z="5.5" /></span>
+        </p>
+        <p>
+            The first arrow is <var>a</var>. Its numbers are the weeks that have passed, and <var>m</var> says how much of it you take. The second arrow is <var>b</var>. It has a 1
+            everywhere, because the height at the beginning counts once in every measurement, and <var>n</var> says how much of it you take.
+        </p>
+    </En>
+    <De>
+        <p>
+            Zurück zur Pflanze. Für eine Gerade reichen zwei Zahlen: <var>m</var> sagt, wie viel die Pflanze pro Woche wächst, und <var>n</var>, wie groß sie am Anfang war. Dann ist jede
+            Messung eine Gleichung:
+        </p>
+        <ul>
+            <li>am Anfang: <span class="keep">0 · <var>m</var> + 1 · <var>n</var> = 1,5</span></li>
+            <li>nach einer Woche: <span class="keep">1 · <var>m</var> + 1 · <var>n</var> = 2</span></li>
+            <li>nach zwei Wochen: <span class="keep">2 · <var>m</var> + 1 · <var>n</var> = 5,5</span></li>
+        </ul>
+        <p>
+            Aus der ersten folgt <span class="keep"><var>n</var> = 1,5</span> und dann aus der zweiten <span class="keep"><var>m</var> = 0,5.</span> Mit diesen Zahlen ergibt die dritte aber
+            2,5 und nicht&nbsp;5,5. Die Gleichungen widersprechen sich, wie die beiden Kassenzettel in <span class="keep"><ChapterLink Lang="Lang" Slug="equations" />.</span> Es gibt keine
+            Lösung. Lies sie wie dort in Spalten:
+        </p>
+        <p>
+            <span class="keep"><var>m</var> · <Column Lang="Lang" X="0" Y="1" Z="2" /> + <var>n</var> · <Column Lang="Lang" X="1" Y="1" Z="1" /> = <Column Lang="Lang" X="1.5" Y="2" Z="5.5" /></span>
+        </p>
+        <p>
+            Der erste Pfeil ist <var>a</var>. Seine Zahlen sind die Wochen, die vergangen sind, und <var>m</var> sagt, wie viel du von ihm nimmst. Der zweite Pfeil ist <var>b</var>. Bei ihm
+            steht überall eine&nbsp;1, weil die Höhe am Anfang in jeder Messung einmal zählt, und <var>n</var> sagt, wie viel du von ihm nimmst.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("The goal lies beside the sheet", "Das Ziel liegt neben der Ebene")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            An arrow with three numbers lies in space. But this time, the three directions are not ways through your room. Each one is a measurement: to the right how tall the plant is at the
+            beginning, up how tall it is after one week, and forward how tall it is after two. So all three measured heights together are one single place,
+            <span class="keep">@Write.PlaceInSpace(Lang, new(1.5, 2, 5.5)).</span> This is the goal.
+        </p>
+        <p>
+            A line has three heights, too. With <span class="keep"><var>m</var> = 1</span> and <span class="keep"><var>n</var> = 1,</span> they are 1, 2 and&nbsp;3, so this line is the place
+            <span class="keep">@Write.PlaceInSpace(Lang, new(1, 2, 3)).</span> The mix <span class="keep">1 · <var>a</var> + 1 · <var>b</var></span> leads there. Every line is a mix of <var>a</var> and <var>b</var>, and in <ChapterLink Lang="Lang" Slug="space" /> you saw that the
+            mixes of two arrows only fill a flat sheet through&nbsp;0. The goal lies beside it. No mix leads there, so you look for the one that comes closest.
+        </p>
+        <p>
+            In the experiment, the same two numbers are a line on the left and a mix on the right.
+        </p>
+    </En>
+    <De>
+        <p>
+            Ein Pfeil mit drei Zahlen liegt im Raum. Aber diesmal sind die drei Richtungen keine Wege durch dein Zimmer. Jede ist eine Messung: nach rechts, wie groß die Pflanze am Anfang ist,
+            nach oben, wie groß sie nach einer Woche ist, und nach vorn, wie groß sie nach zwei Wochen ist. Alle drei gemessenen Höhen zusammen sind also ein einziger Ort,
+            <span class="keep">@Write.PlaceInSpace(Lang, new(1.5, 2, 5.5)).</span> Das ist das Ziel.
+        </p>
+        <p>
+            Auch eine Gerade hat drei Höhen. Mit <span class="keep"><var>m</var> = 1</span> und <span class="keep"><var>n</var> = 1</span> sind es 1, 2 und&nbsp;3, also ist diese Gerade der Ort
+            <span class="keep">@Write.PlaceInSpace(Lang, new(1, 2, 3)).</span> Die Mischung <span class="keep">1 · <var>a</var> + 1 · <var>b</var></span> führt dorthin. Jede Gerade ist eine Mischung aus <var>a</var> und <var>b</var>, und in <ChapterLink Lang="Lang" Slug="space" /> hast du
+            gesehen, dass die Mischungen zweier Pfeile nur eine Ebene durch&nbsp;0 füllen. Das Ziel liegt daneben. Keine Mischung führt dorthin, also suchst du die, die ihm am nächsten kommt.
+        </p>
+        <p>
+            Im Experiment sind dieselben zwei Zahlen links eine Gerade und rechts eine Mischung.
+        </p>
+    </De>
+</L>
+<Demo Lang="Lang"><FootDemo Lang="Lang" @rendermode="InteractiveWebAssembly" /></Demo>
+<h3>@Lang.Pick("Try this", "Probier das aus")</h3>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li><strong>Leave <var>n</var> at 1, and find the best <var>m</var>.</strong> Watch the squares on the left and the way to the goal on the right.</li>
+            <li><strong>Now move <var>n</var> as well.</strong> Does the sum become any smaller?</li>
+            <li><strong>Go back to the smallest sum, and press “Along the sheet”.</strong> You see the sheet from its edge, as a line. How does the way to the goal stand on it?</li>
+        </En>
+        <De>
+            <li><strong>Lass <var>n</var> auf 1 und such das beste <var>m</var>.</strong> Achte links auf die Quadrate und rechts auf den Weg zum Ziel.</li>
+            <li><strong>Beweg jetzt auch <var>n</var>.</strong> Wird die Summe noch kleiner?</li>
+            <li><strong>Geh zurück zur kleinsten Summe und drück auf „Entlang der Ebene“.</strong> Du siehst die Ebene von ihrer Kante aus, als Linie. Wie steht der Weg zum Ziel auf ihr?</li>
+        </De>
+    </L>
+</ul>
+<L Lang="Lang">
+    <En>
+        <p>
+            The smallest sum and the shortest way belong together. The way from the mix to the goal is an arrow, too, and its three numbers are the three mistakes, here
+            <span class="keep"><Column Lang="Lang" X="0.5" Y="-1" Z="0.5" />.</span> Its length times itself is its dot product with itself, as in <span class="keep"><ChapterLink Lang="Lang" Slug="shadows" />:</span>
+            <span class="keep">0.25 + 1 + 0.25 = 1.5.</span> These are the three squares. So the sum of the squares is the square of a distance.
+        </p>
+        <p>
+            And the shortest way from the goal to the sheet meets it at a right angle, like the light in <span class="keep"><ChapterLink Lang="Lang" Slug="shadows" />.</span> The best line is the shadow of the
+            goal, only this time on a flat sheet. You find this right angle in space and not on the left: there, the squares stand straight up and down, whatever the line does.
+        </p>
+    </En>
+    <De>
+        <p>
+            Die kleinste Summe und der kürzeste Weg gehören zusammen. Auch der Weg von der Mischung zum Ziel ist ein Pfeil, und seine drei Zahlen sind die drei Fehler, hier
+            <span class="keep"><Column Lang="Lang" X="0.5" Y="-1" Z="0.5" />.</span> Seine Länge mal seine Länge ist sein Skalarprodukt mit sich selbst, wie in <span class="keep"><ChapterLink Lang="Lang" Slug="shadows" />:</span>
+            <span class="keep">0,25 + 1 + 0,25 = 1,5.</span> Das sind die drei Quadrate. Die Summe der Quadrate ist also das Quadrat einer Entfernung.
+        </p>
+        <p>
+            Und der kürzeste Weg vom Ziel zur Ebene trifft sie im rechten Winkel, wie das Licht in <span class="keep"><ChapterLink Lang="Lang" Slug="shadows" />.</span> Die beste Gerade ist der Schatten des
+            Ziels, nur diesmal auf einer Ebene. Diesen rechten Winkel findest du im Raum und nicht links: Dort stehen die Quadrate senkrecht nach oben und unten, egal wie die Gerade liegt.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("The right angle does the work", "Der rechte Winkel nimmt dir die Arbeit ab")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            You do not have to search for the best line. If the way from the mix to the goal is at a right angle to <var>a</var>, the arrows to both of them cast the same shadow on the line of
+            <var>a</var>. So <var>a</var> has the same dot product with the mix as with the goal, and so does <var>b</var>:
+        </p>
+        <ul>
+            <li>With <var>a</var>: <span class="keep"><var>a</var> · <var>a</var> = 5</span> and <span class="keep"><var>a</var> · <var>b</var> = 3,</span> and with the goal it is
+                <span class="keep">0 · 1.5 + 1 · 2 + 2 · 5.5 = 13.</span> So <span class="keep">5<var>m</var> + 3<var>n</var> = 13.</span></li>
+            <li>With <var>b</var>: <span class="keep"><var>b</var> · <var>a</var> = 3</span> and <span class="keep"><var>b</var> · <var>b</var> = 3,</span> and with the goal it is
+                <span class="keep">1.5 + 2 + 5.5 = 9.</span> So <span class="keep">3<var>m</var> + 3<var>n</var> = 9.</span></li>
+        </ul>
+        <p>
+            These are two equations with two unknowns, and they do not contradict each other. Take the second one away from the first: <span class="keep">2<var>m</var> = 4,</span> so
+            <span class="keep"><var>m</var> = 2,</span> and then <span class="keep"><var>n</var> = 1.</span> The plant grows about 2&nbsp;cm a week.
+        </p>
+        <p>
+            With a hundred measurements, the goal has a hundred numbers, and nobody can draw it any more. But there are still only two arrows and two unknowns, so there are still only two
+            equations, even for thousands of points.
+        </p>
+    </En>
+    <De>
+        <p>
+            Du musst die beste Gerade nicht suchen. Steht der Weg von der Mischung zum Ziel im rechten Winkel zu <var>a</var>, werfen die Pfeile zu beiden denselben Schatten auf die Gerade von
+            <var>a</var>. Also hat <var>a</var> mit der Mischung dasselbe Skalarprodukt wie mit dem Ziel, und <var>b</var> auch:
+        </p>
+        <ul>
+            <li>Mit <var>a</var>: <span class="keep"><var>a</var> · <var>a</var> = 5</span> und <span class="keep"><var>a</var> · <var>b</var> = 3,</span> und mit dem Ziel sind es
+                <span class="keep">0 · 1,5 + 1 · 2 + 2 · 5,5 = 13.</span> Also ist <span class="keep">5<var>m</var> + 3<var>n</var> = 13.</span></li>
+            <li>Mit <var>b</var>: <span class="keep"><var>b</var> · <var>a</var> = 3</span> und <span class="keep"><var>b</var> · <var>b</var> = 3,</span> und mit dem Ziel sind es
+                <span class="keep">1,5 + 2 + 5,5 = 9.</span> Also ist <span class="keep">3<var>m</var> + 3<var>n</var> = 9.</span></li>
+        </ul>
+        <p>
+            Das sind zwei Gleichungen mit zwei Unbekannten, und sie widersprechen sich nicht. Zieh die zweite von der ersten ab: <span class="keep">2<var>m</var> = 4,</span> also ist
+            <span class="keep"><var>m</var> = 2</span> und damit <span class="keep"><var>n</var> = 1.</span> Die Pflanze wächst etwa 2&nbsp;cm pro Woche.
+        </p>
+        <p>
+            Bei hundert Messungen hat das Ziel hundert Zahlen, und niemand kann es mehr zeichnen. Aber es bleiben zwei Pfeile und zwei Unbekannte, also bleiben es auch zwei Gleichungen, selbst bei Tausenden von Punkten.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("What it is good for", "Wozu das gut ist")</h2>
+<L Lang="Lang">
+    <En>
+        <p>
+            If you measure more often than you have to, your measurements contradict each other a little. The method of least squares turns all of them into a single answer. In the Picture Lab in
+            <ChapterLink Lang="Lang" Slug="lab" />, four corners will give eight equations with eight unknowns, and nothing is left over. If you marked a fifth point, there would be more equations than unknowns, and it would take
+            this method.
+        </p>
+        <p>
+            The best line only says how the points lie, and not why they lie there. Whether your plant grew because of the sun or because of the water, it cannot tell you.
+        </p>
+    </En>
+    <De>
+        <p>
+            Misst du öfter als nötig, widersprechen sich deine Messungen ein wenig. Die Methode der kleinsten Quadrate macht aus allen zusammen eine einzige Antwort. Im Bildlabor in
+            <ChapterLink Lang="Lang" Slug="lab" /> werden vier Ecken acht Gleichungen mit acht Unbekannten liefern, und nichts bleibt übrig. Würdest du einen fünften Punkt markieren, wären es mehr Gleichungen als Unbekannte, und man bräuchte diese
+            Methode.
+        </p>
+        <p>
+            Die beste Gerade sagt nur, wie die Punkte liegen, und nicht, warum sie dort liegen. Ob deine Pflanze wegen der Sonne oder wegen des Wassers gewachsen ist, verrät sie dir nicht.
+        </p>
+    </De>
+</L>
+
+<h2>@Lang.Pick("Check yourself", "Teste dich selbst")</h2>
+<ol class="questions">
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>Which line fits the points <span class="keep">@Write.Place(Lang, new(0, 0)),</span> <span class="keep">@Write.Place(Lang, new(1, 1))</span> and <span class="keep">@Write.Place(Lang, new(2, 0))</span> best?</En>
+                <De>Welche Gerade passt am besten zu den Punkten <span class="keep">@Write.Place(Lang, new(0, 0)),</span> <span class="keep">@Write.Place(Lang, new(1, 1))</span> und <span class="keep">@Write.Place(Lang, new(2, 0))?</span></De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        The level line at height&nbsp;⅓. The arrows <var>a</var> and <var>b</var> are those of the plant, and only the goal is a new one: <Column Lang="Lang" X="0" Y="1" Z="0" />. Its dot product
+                        with each of them is&nbsp;1, so <span class="keep">5<var>m</var> + 3<var>n</var> = 1</span> and <span class="keep">3<var>m</var> + 3<var>n</var> = 1.</span> Take one away from the other:
+                        <span class="keep">2<var>m</var> = 0,</span> so <span class="keep"><var>m</var> = 0</span> and <span class="keep"><var>n</var> = ⅓.</span>
+                    </En>
+                    <De>
+                        Die waagerechte Gerade auf Höhe&nbsp;⅓. Die Pfeile <var>a</var> und <var>b</var> sind die der Pflanze, nur das Ziel ist neu: <Column Lang="Lang" X="0" Y="1" Z="0" />. Sein Skalarprodukt mit
+                        beiden ist&nbsp;1, also ist <span class="keep">5<var>m</var> + 3<var>n</var> = 1</span> und <span class="keep">3<var>m</var> + 3<var>n</var> = 1.</span> Zieh die eine von der anderen ab:
+                        <span class="keep">2<var>m</var> = 0,</span> also ist <span class="keep"><var>m</var> = 0</span> und <span class="keep"><var>n</var> = ⅓.</span>
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>When is the smallest sum of the squares&nbsp;0? And where does the goal lie then?</En>
+                <De>Wann ist die kleinste Summe der Quadrate&nbsp;0? Und wo liegt dann das Ziel?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        When all points lie on one line. No square is less than&nbsp;0, so the sum is only&nbsp;0 if every mistake is&nbsp;0. Then a mix leads exactly to the goal: it lies on the sheet, and the
+                        equations have a solution.
+                    </En>
+                    <De>
+                        Wenn alle Punkte auf einer Geraden liegen. Kein Quadrat ist kleiner als&nbsp;0, also ist die Summe nur dann&nbsp;0, wenn jeder Fehler 0 ist. Dann führt eine Mischung genau zum Ziel: Es
+                        liegt auf der Ebene, und die Gleichungen haben eine Lösung.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+    <li>
+        <p>
+            <L Lang="Lang">
+                <En>You have only two points, and they do not stand above each other. Which line is the best one?</En>
+                <De>Du hast nur zwei Punkte, und sie stehen nicht übereinander. Welche Gerade ist die beste?</De>
+            </L>
+        </p>
+        <Fold Title="@Lang.Pick("Answer", "Antwort")">
+            <p>
+                <L Lang="Lang">
+                    <En>
+                        The one through both. These are two equations with two unknowns, and they do not contradict each other. So every mistake is&nbsp;0. But then you also cannot see how exact your measurements
+                        were.
+                    </En>
+                    <De>
+                        Die durch beide. Das sind zwei Gleichungen mit zwei Unbekannten, und sie widersprechen sich nicht. Also ist jeder Fehler&nbsp;0. Aber dann siehst du auch nicht, wie genau deine Messungen
+                        waren.
+                    </De>
+                </L>
+            </p>
+        </Fold>
+    </li>
+</ol>
+
+<h2>@Lang.Pick("The formula", "Die Formel")</h2>
+<Fold Title="@Lang.Pick("Show the formulas", "Formeln anzeigen")">
+    <p>
+        <L Lang="Lang">
+            <En>
+                The matrix <var>A</var> has the columns <var>a</var> and <var>b</var>, with one row for each measurement, and <var>c</var> is the goal. Write the columns of <var>A</var> as rows, and you get
+                its <dfn id="transpose">transpose</dfn>:
+            </En>
+            <De>
+                Die Matrix <var>A</var> hat die Spalten <var>a</var> und <var>b</var>, mit einer Zeile für jede Messung, und <var>c</var> ist das Ziel. Schreib die Spalten von <var>A</var> als Zeilen, dann
+                bekommst du die <dfn id="transpose">transponierte Matrix</dfn>:
+            </De>
+        </L>
+    </p>
+    <math display="block" class="long">
+        <mi>A</mi><mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mspace width="1.5em" />
+        <msup><mi>A</mi><mi>T</mi></msup><mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                Row times column is a dot product. So the transpose times the way from the mix to the goal gives the dot products of the way with <var>a</var> and <var>b</var>, and at a right angle both are&nbsp;0:
+            </En>
+            <De>
+                Zeile mal Spalte ist ein Skalarprodukt. Die transponierte Matrix mal der Weg von der Mischung zum Ziel ergibt also die Skalarprodukte des Wegs mit <var>a</var> und <var>b</var>, und im rechten Winkel
+                sind beide&nbsp;0:
+            </De>
+        </L>
+    </p>
+    <math display="block" class="long">
+        <msup><mi>A</mi><mi>T</mi></msup><mo>·</mo>
+        <mrow><mo>(</mo><mi>c</mi><mo>−</mo><mi>A</mi><mo>·</mo><mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>m</mi></mtd></mtr><mtr><mtd><mi>n</mi></mtd></mtr></mtable><mo>)</mo></mrow><mo>)</mo></mrow>
+        <mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mn>0</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>Written differently, these are the two equations, for as many points as you like:</En>
+            <De>Anders geschrieben sind das die beiden Gleichungen, für beliebig viele Punkte:</De>
+        </L>
+    </p>
+    <math display="block">
+        <msup><mi>A</mi><mi>T</mi></msup><mo>·</mo><mi>A</mi><mo>·</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>m</mi></mtd></mtr><mtr><mtd><mi>n</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>=</mo><msup><mi>A</mi><mi>T</mi></msup><mo>·</mo><mi>c</mi>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>For the plant, they are:</En>
+            <De>Bei der Pflanze heißen sie:</De>
+        </L>
+    </p>
+    <math display="block">
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mn>5</mn></mtd><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>3</mn></mtd><mtd><mn>3</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>·</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mi>m</mi></mtd></mtr><mtr><mtd><mi>n</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>=</mo>
+        <mrow><mo>(</mo><mtable class="matrix"><mtr><mtd><mn>13</mn></mtd></mtr><mtr><mtd><mn>9</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+    </math>
+    <p>
+        <L Lang="Lang">
+            <En>
+                The matrix on the left side is invertible as long as <var>a</var> and <var>b</var> do not lie on one line. That only happens if all points stand above each other.
+            </En>
+            <De>
+                Die Matrix auf der linken Seite ist invertierbar, solange <var>a</var> und <var>b</var> nicht auf einer Geraden liegen. Das passiert nur, wenn alle Punkte übereinander stehen.
+            </De>
+        </L>
+    </p>
+</Fold>
+
+<h2>@Lang.Pick("In short", "Kurz gesagt")</h2>
+<ul>
+    <L Lang="Lang">
+        <En>
+            <li>More measurements than unknowns usually contradict each other. Then no line goes through all points.</li>
+            <li>The best line is the one with the smallest sum of the squares of all mistakes. That is a choice, and its price is that one point far away can pull the line towards it.</li>
+            <li>In columns, the goal lies beside the sheet of all mixes. The closest mix is its shadow: from there, the way to the goal is at a right angle to both arrows. That gives two equations with two unknowns.</li>
+            <li>A picture is made of thousands of numbers. Which few numbers come closest to it? That is what <ChapterLink Lang="Lang" Slug="layers" /> is about.</li>
+        </En>
+        <De>
+            <li>Mehr Messungen als Unbekannte widersprechen sich meistens. Dann geht keine Gerade durch alle Punkte.</li>
+            <li>Die beste Gerade ist die mit der kleinsten Summe der Quadrate aller Fehler. Das ist eine Entscheidung, und ihr Preis ist, dass ein einziger Punkt weit weg die Gerade zu sich hinziehen kann.</li>
+            <li>In Spalten liegt das Ziel neben der Ebene aller Mischungen. Die nächste Mischung ist sein Schatten: Von dort steht der Weg zum Ziel im rechten Winkel zu beiden Pfeilen. Das ergibt zwei Gleichungen mit zwei Unbekannten.</li>
+            <li>Ein Bild besteht aus Tausenden von Zahlen. Welche wenigen Zahlen kommen ihm am nächsten? Darum geht es in <ChapterLink Lang="Lang" Slug="layers" />.</li>
+        </De>
+    </L>
+</ul>
+
+<ChapterPager Lang="Lang" Slug="best-line" />

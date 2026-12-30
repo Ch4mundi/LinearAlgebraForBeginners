@@ -919,8 +919,11 @@ function eyes() {
     /** Without the characters that only keep a line together. */
     const clean = text => (text ?? '').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
 
+    /** Only those that can be seen: an experiment may have more of them than it shows. */
+    const ringsIn = element => [...element.querySelectorAll('.plane-handle')].filter(ring => ring.getClientRects().length > 0);
+
     const kinds = {
-        ring: demo => [...demo.querySelectorAll('.plane-handle:not([hidden])')].map(ring => [ring.ariaLabel, ring]),
+        ring: demo => ringsIn(demo).map(ring => [ring.ariaLabel, ring]),
         field: demo => [...demo.querySelectorAll('input[type="text"]')].map(field => [field.ariaLabel, field]),
         slider: demo => [...demo.querySelectorAll('input[type="range"]')].map(slider => [clean(slider.labels[0]?.textContent), slider]),
         button: demo => [...demo.querySelectorAll('button')].map(button => [clean(button.textContent), button]),
@@ -1133,7 +1136,7 @@ function eyes() {
             const plane = demoOf(name).querySelector(`.${picture}`);
             plane.scrollIntoView({ block: 'center' });
             const { left, top, right, bottom } = plane.getBoundingClientRect();
-            const rings = [...plane.querySelectorAll('.plane-handle:not([hidden])')].map(middleOf);
+            const rings = ringsIn(plane).map(middleOf);
             const isUp = scrollY + innerHeight + 100 < document.documentElement.scrollHeight;
             for (let x = left + 10; x < right - 10; x += 10) {
                 const from = [x, isUp ? bottom - 10 : top + 10];

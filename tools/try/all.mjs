@@ -15,8 +15,9 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { WINDOWS } from './try.mjs';
 
-// Chrome draws in software, and that keeps about two processors busy.
-const AT_ONCE = Math.max(1, Math.min(6, Math.floor(availableParallelism() / 2)));
+// Chrome draws in software, and that can keep two processors busy. But the longest tests mostly wait for movements to end, so there may be more
+// browsers than half of the processors.
+const AT_ONCE = Math.max(1, Math.min(8, Math.floor(availableParallelism() * 0.7)));
 
 const base = process.argv[2]?.replace(/\/$/, '');
 const atOnce = Number(process.argv[3] ?? AT_ONCE);

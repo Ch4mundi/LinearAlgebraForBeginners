@@ -168,6 +168,16 @@ public static class Glossary
             WordDe: "Dimension",
             TextEn: "How many numbers it takes to say where something is: 1 on a line, 2 in the plane and 3 in space. For calculating, there may be any number of them.",
             TextDe: "Wie viele Zahlen man braucht, um zu sagen, wo etwas ist: 1 auf einer Geraden, 2 in der Ebene und 3 im Raum. Zum Rechnen dürfen es beliebig viele sein."),
+        new("best-line", "least-squares",
+            WordEn: "Least squares",
+            WordDe: "Methode der kleinsten Quadrate",
+            TextEn: "A way to choose the line that fits some points best. Every mistake is multiplied by itself, and the sum of all these squares has to be as small as possible.",
+            TextDe: "Eine Art, die Gerade zu wählen, die am besten zu Punkten passt. Jeder Fehler wird mit sich selbst malgenommen, und die Summe dieser Quadrate soll so klein wie möglich sein."),
+        new("best-line", "transpose",
+            WordEn: "Transpose",
+            WordDe: "Transponierte Matrix",
+            TextEn: "A matrix whose columns have been written as rows: the first column becomes the first row, the second column the second row, and so on.",
+            TextDe: "Eine Matrix, deren Spalten als Zeilen geschrieben sind: Aus der ersten Spalte wird die erste Zeile, aus der zweiten die zweite und so weiter."),
     ];
 
     /// <summary>All entries in the alphabetical order of the language.</summary>

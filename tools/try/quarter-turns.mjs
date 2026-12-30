@@ -119,6 +119,12 @@ await tryPage('check', async page => {
         'So far: rolled. The F is in front, and its upper end points to the left. The side is right, but in the goal the F is turned differently.',
         'Bisher: gerollt. Das F ist vorn, und sein oberes Ende zeigt nach links. Die Seite stimmt, aber im Ziel ist das F anders gedreht.'));
 
+    // Nothing is drawn while nobody can see it. So the newest picture has to be there as soon as somebody scrolls to it.
+    await page.expect('the picture on the screen is the newest one', () => demo.isUpToDate(), true);
+    await demo.pressFarAway(pick(...VIEWS.above.names));
+    await page.expect('the picture on the screen after something has changed far away', await demo.isUpToDate(), true);
+    await view(VIEWS.front);
+
     // ---- The goals ----
 
     await demo.press(roll);
@@ -191,6 +197,11 @@ await tryPage('check', async page => {
         'Left, first tipped, then spun: F on top, upper end to the right. Right, first spun, then tipped: F on the left, upper end away from you. So in space, the order matters.',
         'Links, erst gekippt, dann gedreht: F oben, oberes Ende nach rechts. Rechts, erst gedreht, dann gekippt: F links, oberes Ende von dir weg. Die Reihenfolge zählt.'));
     await page.expect('below the two cubes', captions, [pick('tipped, spun', 'gekippt, gedreht'), pick('spun, tipped', 'gedreht, gekippt')]);
+    for (const width of [340, 270]) { // on a phone, and on a very small one
+        const words = (await demo.namesInWidth(width)).filter(({ text }) => text.length > 1).sort((one, other) => one.at[0] - other.at[0]);
+        const [one, other] = words.map(({ at, reach }) => [at[0] - reach[0], at[0] + reach[0]]);
+        await page.expect(`the words below the cubes beside each other in ${width} pixels`, words.length === 2 && one[0] >= 0 && one[1] + 5 < other[0] && other[1] <= width, true);
+    }
     await expectF('first tipped, then spun', VIEWS.slanted, { side: UP, up: RIGHT, right: HERE });
     await expectF('first spun, then tipped', VIEWS.slanted, { side: LEFT, up: AWAY, right: UP }, true);
     await page.expect('the matrix of the left cube', demo.numbersIn(pick('Left cube. a', 'Linker Würfel. a')), ['0', '0', '−1', '1', '0', '0', '0', '−1', '0']);

@@ -210,6 +210,11 @@ class Page {
         await this.ask('frames', 2);
     }
 
+    /** What is on the screen in this part of the page, as the browser shows it. */
+    async photograph([x, y, width, height]) {
+        return (await this.#send('Page.captureScreenshot', { format: 'png', clip: { x, y, width, height, scale: 1 } })).data;
+    }
+
     /** Lets so many milliseconds pass on the clock of the page, on which its movements run. For looking or acting in the middle of one. */
     async pause(milliseconds) {
         await this.ask('pause', milliseconds);
@@ -658,6 +663,26 @@ class Experiment {
         if (next.length === 0 || next.some(at => far(at, was) > far(at, began))) {
             this.#page.report(`${this.#name}: "${second}" in the middle of "${first}" makes the picture jump: ${name} went from ${listed([began])} to ${listed([was])}, and then it was at ${listed(next)}`);
         }
+    }
+
+    /** Photographs the screen, and says whether it shows the newest picture. All other questions draw it anew before they look, so they do not notice an old one. */
+    async isUpToDate() {
+        const box = await this.#ask('boxOfSpace');
+        const seen = await this.#page.photograph(box);
+        await this.#ask('namesInSpace'); // draws it
+        await this.#page.settle();
+        return seen === await this.#page.photograph(box);
+    }
+
+    /** Presses a button while the picture is far away from the window, waits until nothing moves any more, and scrolls back. */
+    async pressFarAway(button) {
+        await this.#ask('pressFarAway', button);
+        await this.#page.settle();
+    }
+
+    /** All names, as they would stand on a canvas with this width. */
+    namesInWidth(width) {
+        return this.#ask('namesInWidth', width);
     }
 
     /** What a screen reader says about the picture. */
@@ -1228,9 +1253,11 @@ function eyes() {
             module.create(id, '', '', '', [0, 0, 0, 0, 0, 0, 1], [-1, -1, 1, 1], [0, 0, -1]);
             module.updateDots(id, false, 'dots', places.flat(), colours.flatMap(colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16) / 255)));
             const seen = colours.map(colour => middleOfColour({ id, module, canvas: element.querySelector('canvas') }, colour, [100, 100], 200)?.map((value, i) => (i === 0 ? 1 : -1) * (value - 100) / 100));
+            module.updateDots(id, false, 'dots', [], []);
+            const left = module.picture(id).data.filter((value, i) => i % 4 === 3 && value > 0).length;
             module.dispose(id);
             element.remove();
-            return seen;
+            return { seen, left };
         },
         namesInSpace: async name => {
             const { space, id, module } = await spaceOf(name);
@@ -1238,6 +1265,36 @@ function eyes() {
             const style = getComputedStyle(space);
             const colours = ['first', 'second', 'result', 'chalk', 'chalk-soft'].map(colour => [style.getPropertyValue(`--${colour}`).trim().toLowerCase(), colour]);
             return (written.get(space.querySelector('.names')) ?? []).map(({ colour, ...one }) => ({ ...one, colour: new Map(colours).get(colour) }));
+        },
+        boxOfSpace: async name => {
+            const { left, top, width, height } = (await spaceOf(name)).space.getBoundingClientRect();
+            return [left + scrollX, top + scrollY, width, height];
+        },
+        pressFarAway: async (name, button) => {
+            const { space } = await spaceOf(name);
+            scrollTo({ top: 0, behavior: 'instant' });
+            if (space.getBoundingClientRect().top < 2 * innerHeight) {
+                stop(`${name}: the picture is not far enough away`);
+            }
+            const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+            await wait(200); // the page notices that nobody sees it
+            find(name, 'button', button).click();
+            await wait(900);
+            space.scrollIntoView({ block: 'start', behavior: 'instant' });
+        },
+        namesInWidth: async (name, width) => {
+            const { space, id, module } = await spaceOf(name);
+            const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+            space.style.height = `${space.getBoundingClientRect().height}px`; // or the page would jump
+            space.style.width = `${width}px`;
+            await frame();
+            await frame();
+            module.picture(id);
+            const names = written.get(space.querySelector('.names'));
+            space.style.width = space.style.height = '';
+            await frame();
+            await frame();
+            return names;
         },
         pressOnItsWay: async (name, first, second, label, distance) => {
             const { space, id, module } = await spaceOf(name);

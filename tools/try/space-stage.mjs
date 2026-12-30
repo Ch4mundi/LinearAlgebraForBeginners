@@ -123,8 +123,9 @@ await tryPage('check', async page => {
     await page.expect('the picture after a key in the middle of its way', await demo.direction(), held);
 
     // Through a window pane, what is twice as far away is seen half as far from the middle.
-    const seen = await page.ask('seenThroughPane', [[1, 1, 2], [1, -1, 4], [-1.6, 0.8, 2]], ['#ff8000', '#00cc33', '#b366ff']);
+    const { seen, left } = await page.ask('seenThroughPane', [[1, 1, 2], [1, -1, 4], [-1.6, 0.8, 2]], ['#ff8000', '#00cc33', '#b366ff']);
     await page.expect('dots seen through a window pane', seen, [[0.5, 0.5], [0.25, -0.25], [-0.8, 0.4]]);
+    await page.expect('pixels that are left when there is no dot any more', left, 0);
 
     // Everything is given back when the visitor leaves.
     await page.expect('there are pictures in space to give back', await page.ask('rememberSpaces') > 0, true);

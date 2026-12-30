@@ -31,6 +31,8 @@ const TIP = 9; // around the point of an arrow, no name should stand
 const MARGIN = 24; // around a picture with names
 const NARROW_MARGIN = 6; // around one without
 const CAPTION_HEIGHT = 26;
+const CAPTION_EDGE = 2; // between a caption and the edge of the canvas
+const CAPTION_GAP = 12; // between two captions
 
 // Light and shade. What faces the viewer has nearly its exact colour, so that yellow is the same yellow as on the plane, and the rest is a little darker.
 const EVERYWHERE = 0.5;
@@ -376,17 +378,11 @@ class Space extends Stage {
         }
         pen.setTransform(ratio, 0, 0, ratio, 0, 0);
         pen.clearRect(0, 0, this.width, this.height);
-        pen.font = `600 ${NAME_SIZE}px ${this.#css('--font-ui')}`;
         pen.textBaseline = 'middle';
         pen.lineJoin = 'round';
 
-        this.#captions.forEach((text, i) => {
-            if (text && (i === 0 || this.#besideSize > 0)) {
-                const half = pen.measureText(text).width / 2;
-                const middle = Math.min(Math.max(this.#parts[i].centre, half + 2), this.width - half - 2);
-                this.#write(text, [middle - half, this.height - CAPTION_HEIGHT / 2], '--chalk');
-            }
-        });
+        this.#writeCaptions();
+        this.#useFont(NAME_SIZE);
 
         for (const part of this.#parts.filter(({ group }) => group.visible)) {
             const items = [...part.items.values()];
@@ -404,6 +400,30 @@ class Space extends Stage {
                 this.#write(label, [middle[0] - half[0], middle[1]], item.colour);
             }
         }
+    }
+
+    /** Below the middle of each picture. Where there is too little room for both, as for long German words on a small phone, they move apart and get smaller. */
+    #writeCaptions() {
+        const shown = this.#captions.map((text, i) => ({ text, centre: this.#parts[i].centre })).filter(({ text }, i) => text && (i === 0 || this.#besideSize > 0));
+        const measure = () => shown.map(({ text }) => this.#pen.measureText(text).width);
+        const sum = widths => widths.reduce((all, width) => all + width, 0);
+        this.#useFont(NAME_SIZE);
+        const room = this.width - 2 * CAPTION_EDGE - (shown.length - 1) * CAPTION_GAP;
+        this.#useFont(NAME_SIZE * Math.min(1, room / Math.max(sum(measure()), 1)));
+
+        const widths = measure();
+        let left = CAPTION_EDGE; // where the next one may begin
+        shown.forEach(({ text, centre }, i) => {
+            const others = widths.slice(i + 1); // they need room on the right
+            const right = this.width - CAPTION_EDGE - sum(others) - others.length * CAPTION_GAP;
+            const x = Math.max(left, Math.min(centre - widths[i] / 2, right - widths[i]));
+            this.#write(text, [x, this.height - CAPTION_HEIGHT / 2], '--chalk');
+            left = x + widths[i] + CAPTION_GAP;
+        });
+    }
+
+    #useFont(size) {
+        this.#pen.font = `600 ${size}px ${this.#css('--font-ui')}`;
     }
 
     /** The direction to the viewer in the numbers of a picture. */
@@ -756,8 +776,9 @@ class Dots extends Item {
         const before = this.points.length;
         super.update(data);
         const each = BALL.getAttribute('position').count;
-        if (this.points.length > 0 && (!this.#shape || before !== this.points.length)) {
-            this.#make(each);
+        if (before !== this.points.length) {
+            this.discardShapes(); // also if there is no dot any more
+            this.#shape = this.points.length > 0 ? this.#make(each) : null;
         }
         this.#sizes = []; // their places may have changed
         const colours = this.#shape?.getAttribute('color');
@@ -790,11 +811,11 @@ class Dots extends Item {
     }
 
     #make(each) {
-        this.discardShapes();
-        this.#shape = this.shape(each * this.points.length, this.materials.own(), ['position', 'color']);
+        const shape = this.shape(each * this.points.length, this.materials.own(), ['position', 'color']);
         const sides = BALL.getIndex();
         const all = Array.from({ length: sides.count * this.points.length }, (_, i) => sides.getX(i % sides.count) + each * Math.floor(i / sides.count));
-        this.#shape.setIndex(all);
+        shape.setIndex(all);
+        return shape;
     }
 }
 
